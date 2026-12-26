@@ -33,6 +33,7 @@ public final class RequestLimiter implements RequestHandler {
 	private final RequestHandler handler;
 	private final int limit;
 	private final Semaphore permits;
+	private volatile boolean stopping;
 
 	public RequestLimiter(RequestHandler handler, ServerOptions options) {
 		this.handler = handler;
@@ -55,6 +56,9 @@ public final class RequestLimiter implements RequestHandler {
 
 	/** Only virtual threads wait. The threads of a servlet container are rare, others need them too. */
 	private boolean acquire() {
+		if (stopping) {
+			return false;
+		}
 		if (permits.tryAcquire()) {
 			return true;
 		}
@@ -66,10 +70,14 @@ public final class RequestLimiter implements RequestHandler {
 		}
 	}
 
-	private static void reject(Exchange exchange) {
+	private void reject(Exchange exchange) {
 		try {
 			Headers<String> headers = new Headers<>();
 			headers.putSingle(HttpHeaders.RETRY_AFTER, "1");
+			if (stopping) {
+				// the client has to use another connection for the next attempt
+				headers.putSingle("Connection", "close");
+			}
 			exchange.commit(503, headers, 0).close();
 			exchange.close();
 		} catch (IOException e) {
@@ -78,8 +86,12 @@ public final class RequestLimiter implements RequestHandler {
 		}
 	}
 
-	/** Waits until all requests are complete. New ones are rejected after this call. */
+	/**
+	 * Waits until all requests are complete. New ones are rejected from now on, also for a server which
+	 * cannot close its port first. Otherwise they would get the permits this method waits for.
+	 */
 	public void awaitIdle(int seconds) {
+		stopping = true;
 		try {
 			permits.tryAcquire(limit, seconds, TimeUnit.SECONDS);
 		} catch (InterruptedException e) {

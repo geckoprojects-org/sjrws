@@ -16,9 +16,11 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.security.Principal;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
+import org.eclipse.osgitech.sjrws.server.transport.Watchdog;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpsExchange;
@@ -26,16 +28,120 @@ import com.sun.net.httpserver.HttpsExchange;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.SecurityContext;
 
-final class JdkExchange implements Exchange {
+final class JdkExchange implements Exchange, Watchdog.Watched {
+
+	/** Larger writes are split, so that the time for each of them says whether the client still reads. */
+	private static final int WRITE_SIZE = 16 * 1024;
 
 	private final HttpExchange exchange;
 	private final Headers<String> headers;
+	private final Watchdog watchdog;
+	private final long writeTimeoutNanos;
 	private final CountDownLatch ended = new CountDownLatch(1);
+	private final AtomicBoolean complete = new AtomicBoolean();
 	private volatile boolean broken;
 
-	JdkExchange(HttpExchange exchange) {
+	/** The thread which sends a part of the response right now. Guarded by this, like the two below. */
+	private Thread writer;
+	private long writeStarted;
+	private boolean stuck;
+
+	/**
+	 * @param watchdog         ends writes which take too long, {@code null} if the server is not ours
+	 * @param writeTimeoutNanos how long a part of the response may take
+	 */
+	JdkExchange(HttpExchange exchange, Watchdog watchdog, long writeTimeoutNanos) {
 		this.exchange = exchange;
 		this.headers = Headers.copyOf(exchange.getRequestHeaders());
+		this.watchdog = watchdog;
+		this.writeTimeoutNanos = writeTimeoutNanos;
+	}
+
+	/**
+	 * Before a part of the response is sent. The server of the JDK has no timeout for a write, only
+	 * one for the whole response, which would also end event streams. So the thread is interrupted
+	 * if the client does not read. That closes the socket and the server forgets the connection.
+	 */
+	private void beforeWrite() {
+		if (watchdog != null) {
+			synchronized (this) {
+				writer = Thread.currentThread();
+				writeStarted = System.nanoTime();
+			}
+		}
+	}
+
+	/** After a part of the response was sent or failed. */
+	private void afterWrite() throws IOException {
+		if (watchdog != null) {
+			synchronized (this) {
+				writer = null;
+				if (stuck) {
+					// the interrupt was meant for the write only
+					Thread.interrupted();
+					throw new IOException("The client does not read the response");
+				}
+			}
+		}
+	}
+
+	@Override
+	public synchronized void check(long now) {
+		if (writer != null && !stuck && now - writeStarted >= writeTimeoutNanos) {
+			stuck = true;
+			writer.interrupt();
+		}
+	}
+
+	private final class GuardedBody extends OutputStream {
+
+		private final OutputStream out;
+
+		GuardedBody(OutputStream out) {
+			this.out = out;
+		}
+
+		@Override
+		public void write(int b) throws IOException {
+			beforeWrite();
+			try {
+				out.write(b);
+			} finally {
+				afterWrite();
+			}
+		}
+
+		@Override
+		public void write(byte[] bytes, int offset, int length) throws IOException {
+			for (int done = 0; done < length; done += WRITE_SIZE) {
+				beforeWrite();
+				try {
+					out.write(bytes, offset + done, Math.min(WRITE_SIZE, length - done));
+				} finally {
+					afterWrite();
+				}
+			}
+		}
+
+		@Override
+		public void flush() throws IOException {
+			beforeWrite();
+			try {
+				out.flush();
+			} finally {
+				afterWrite();
+			}
+		}
+
+		@Override
+		public void close() throws IOException {
+			beforeWrite();
+			try {
+				out.close();
+			} finally {
+				afterWrite();
+			}
+		}
 	}
 
 	@Override
@@ -106,17 +212,31 @@ final class JdkExchange implements Exchange {
 		responseHeaders.forEach((name, values) -> values.forEach(v -> exchange.getResponseHeaders().add(name, v)));
 		// the server closes the connection if one of the streams was never requested
 		exchange.getRequestBody();
+		if (watchdog != null) {
+			watchdog.add(this);
+		}
 		// 0 means chunked here, and -1 no content
-		exchange.sendResponseHeaders(status, length == 0 ? -1 : length < 0 ? 0 : length);
+		beforeWrite();
+		try {
+			exchange.sendResponseHeaders(status, length == 0 ? -1 : length < 0 ? 0 : length);
+		} finally {
+			afterWrite();
+		}
 		OutputStream body = exchange.getResponseBody();
-		return length == 0 ? OutputStream.nullOutputStream() : body;
+		return length == 0 ? OutputStream.nullOutputStream() : watchdog == null ? body : new GuardedBody(body);
 	}
 
 	@Override
 	public void close() {
 		try {
-			exchange.getRequestBody().close();
-			exchange.getResponseBody().close();
+			beforeWrite();
+			try {
+				// reads what is left of the request, and sends what is left of the response
+				exchange.getRequestBody().close();
+				exchange.getResponseBody().close();
+			} finally {
+				afterWrite();
+			}
 			end(false);
 		} catch (IOException e) {
 			end(true);
@@ -128,9 +248,15 @@ final class JdkExchange implements Exchange {
 		end(true);
 	}
 
+	/** Only the first call counts, an exchange which was closed completely cannot be aborted any more. */
 	private void end(boolean incomplete) {
-		broken = incomplete;
-		ended.countDown();
+		if (complete.compareAndSet(false, true)) {
+			if (watchdog != null) {
+				watchdog.remove(this);
+			}
+			broken = incomplete;
+			ended.countDown();
+		}
 	}
 
 	/**

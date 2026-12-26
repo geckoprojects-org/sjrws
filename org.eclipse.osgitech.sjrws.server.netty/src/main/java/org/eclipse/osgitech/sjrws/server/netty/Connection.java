@@ -17,6 +17,7 @@ import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 
 import io.netty.buffer.Unpooled;
+import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
@@ -47,6 +48,9 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	/** Whether somebody waits for a message. */
 	private boolean wanted;
 
+	/** Whether the next request is only read when the client has taken the responses so far. */
+	private boolean blocked;
+
 	Connection(RequestHandler requests, ServerOptions options, Executor executor) {
 		this.requests = requests;
 		this.options = options;
@@ -66,7 +70,20 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	private void next(ChannelHandlerContext context, int seconds) {
 		body = null;
 		timeout = context.executor().schedule(() -> context.close(), seconds, TimeUnit.SECONDS);
-		read(context);
+		// a client which sends requests but reads no response would otherwise fill the memory with responses
+		blocked = !context.channel().isWritable();
+		if (!blocked) {
+			read(context);
+		}
+	}
+
+	@Override
+	public void channelWritabilityChanged(ChannelHandlerContext context) {
+		if (blocked && context.channel().isWritable()) {
+			blocked = false;
+			read(context);
+		}
+		context.fireChannelWritabilityChanged();
 	}
 
 	private void read(ChannelHandlerContext context) {
@@ -106,6 +123,15 @@ final class Connection extends ChannelInboundHandlerAdapter {
 				ReferenceCountUtil.release(message);
 				return;
 			}
+			if (request.protocolVersion().majorVersion() != 1) {
+				reject(context, HttpResponseStatus.HTTP_VERSION_NOT_SUPPORTED);
+				return;
+			}
+			// required by RFC 9112, section 3.2
+			if (request.protocolVersion().isKeepAliveDefault() && !request.headers().contains(HttpHeaderNames.HOST)) {
+				reject(context, HttpResponseStatus.BAD_REQUEST);
+				return;
+			}
 			body = new RequestBody(this, context, options.requestTimeout());
 			NettyExchange exchange = new NettyExchange(this, context, request, body, options);
 			try {
@@ -128,10 +154,24 @@ final class Connection extends ChannelInboundHandlerAdapter {
 		};
 	}
 
-	private static void reject(ChannelHandlerContext context, HttpResponseStatus status) {
+	private void reject(ChannelHandlerContext context, HttpResponseStatus status) {
 		DefaultFullHttpResponse response = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, status, Unpooled.EMPTY_BUFFER);
-		response.headers().set(HttpHeaderNames.CONTENT_LENGTH, 0).set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE);
-		context.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE);
+		response.headers().set(HttpHeaderNames.CONTENT_LENGTH, 0).set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE)
+				.set(HttpHeaderNames.DATE, HttpDate.now());
+		closeAfter(context, context.writeAndFlush(response));
+	}
+
+	/**
+	 * Closes the connection when everything is sent. A client which does not read it must not keep
+	 * the connection for ever, so it is also closed after the time for a request. Called by any thread.
+	 */
+	void closeAfter(ChannelHandlerContext context, ChannelFuture sent) {
+		sent.addListener(ChannelFutureListener.CLOSE);
+		if (!sent.isDone()) {
+			Future<?> late = context.executor().schedule(() -> context.close(), options.requestTimeout(), TimeUnit.SECONDS);
+			// also when the connection is closed, which fails what is not sent
+			sent.addListener(done -> late.cancel(false));
+		}
 	}
 
 	@Override

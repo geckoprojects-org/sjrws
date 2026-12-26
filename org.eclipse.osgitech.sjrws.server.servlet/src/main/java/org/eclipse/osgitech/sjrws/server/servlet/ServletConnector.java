@@ -10,13 +10,16 @@
 package org.eclipse.osgitech.sjrws.server.servlet;
 
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
 import org.eclipse.osgitech.sjrws.server.transport.RequestLimiter;
@@ -56,14 +59,20 @@ final class ServletConnector implements Connector {
 		}
 	}
 
+	/** Makes the names unique for all connectors of this bundle. */
+	private static final AtomicInteger COUNTER = new AtomicInteger();
+
 	private final BundleContext context;
 	private final RequestLimiter requests;
 	private final List<URI> endpoints;
 	private final Map<String, Object> given;
 	private final boolean shared;
-	/** By the path. Guarded by this. */
+	/** By the path. Guarded by this, like the three below. */
 	private final Map<String, Registration> registrations = new HashMap<>();
-	private int count;
+	/** The paths which some thread registers right now. */
+	private final Set<String> pending = new HashSet<>();
+	private Set<String> wanted = Set.of();
+	private boolean stopped;
 
 	/**
 	 * @param given  service properties from the configuration
@@ -88,32 +97,67 @@ final class ServletConnector implements Connector {
 		return endpoints;
 	}
 
-	/** The paths contain the one of the container, which is the same for all servlets. */
+	/**
+	 * The paths contain the one of the container, which is the same for all servlets.
+	 * <p>
+	 * Services are registered and unregistered without the lock: the HTTP whiteboard calls foreign
+	 * code and takes its own locks for it.
+	 */
 	@Override
-	public synchronized void setApplications(Collection<String> basePaths) {
+	public void setApplications(Collection<String> basePaths) {
 		String outer = endpoints.isEmpty() ? "" : withoutSlash(endpoints.get(0).getPath());
 		// the root answers requests which belong to no application, and must not wait for one
-		Set<String> wanted = new TreeSet<>(Set.of(""));
+		Set<String> paths = new TreeSet<>(Set.of(""));
 		if (!shared) {
-			basePaths.forEach(p -> wanted.add(p.startsWith(outer) ? p.substring(outer.length()) : p));
+			basePaths.forEach(p -> paths.add(p.startsWith(outer) ? p.substring(outer.length()) : p));
 		}
-		wanted.forEach(p -> registrations.computeIfAbsent(p, this::register));
-		registrations.entrySet().removeIf(e -> {
-			boolean remove = !wanted.contains(e.getKey());
-			if (remove) {
-				e.getValue().remove();
+		List<Registration> obsolete = new ArrayList<>();
+		List<String> missing = new ArrayList<>();
+		synchronized (this) {
+			if (stopped) {
+				return;
 			}
-			return remove;
-		});
+			wanted = paths;
+			registrations.entrySet().removeIf(e -> !paths.contains(e.getKey()) && obsolete.add(e.getValue()));
+			for (String path : paths) {
+				if (!registrations.containsKey(path) && pending.add(path)) {
+					missing.add(path);
+				}
+			}
+		}
+		obsolete.forEach(Registration::remove);
+		for (String path : missing) {
+			Registration registration = null;
+			try {
+				registration = register(path);
+			} finally {
+				// the applications can have changed in the meantime, or the connector was stopped
+				boolean keep;
+				synchronized (this) {
+					pending.remove(path);
+					keep = registration != null && !stopped && wanted.contains(path);
+					if (keep) {
+						registrations.put(path, registration);
+					}
+				}
+				if (!keep && registration != null) {
+					registration.remove();
+				}
+			}
+		}
 	}
 
 	private static String withoutSlash(String path) {
 		return path == null ? "" : path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
 	}
 
+	/**
+	 * The names are unique for all whiteboards on an HTTP whiteboard, which would otherwise ignore
+	 * all but one of the servlets or contexts with the same name.
+	 */
 	private Registration register(String path) {
 		Hashtable<String, Object> properties = new Hashtable<>();
-		String name = path.isEmpty() ? "sjrws" : "sjrws." + ++count;
+		String name = "sjrws." + context.getBundle().getBundleId() + "." + COUNTER.incrementAndGet();
 		properties.put(PREFIX + "servlet.pattern", "/*");
 		properties.put(PREFIX + "servlet.name", name);
 		properties.put(PREFIX + "servlet.asyncSupported", true);
@@ -128,15 +172,23 @@ final class ServletConnector implements Connector {
 			// the default allows all requests and offers no resources
 		}, helper);
 		properties.put(PREFIX + "context.select", "(" + PREFIX + "context.name=" + name + ")");
-		return new Registration(own, context.registerService(Servlet.class, new RestServlet(requests), properties));
+		try {
+			return new Registration(own, context.registerService(Servlet.class, new RestServlet(requests), properties));
+		} catch (RuntimeException e) {
+			Registration.unregister(own);
+			throw e;
+		}
 	}
 
 	@Override
 	public void stop(int graceSeconds) {
+		List<Registration> all;
 		synchronized (this) {
-			registrations.values().forEach(Registration::remove);
+			stopped = true;
+			all = new ArrayList<>(registrations.values());
 			registrations.clear();
 		}
+		all.forEach(Registration::remove);
 		requests.awaitIdle(graceSeconds);
 	}
 }

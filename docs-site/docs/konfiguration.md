@@ -13,9 +13,9 @@ Alles hat einen Standardwert. Ist eine Zahl ungültig oder außerhalb ihres Bere
 | `sjrws.max.header.size` | `32768` | alle Header zusammen in Bytes |
 | `sjrws.max.requests` | `64` | gleichzeitig bearbeitete Requests. Weitere warten bis zu einer Sekunde, dann gibt es 503 |
 | `sjrws.max.connections` | `256` | offene Verbindungen |
-| `sjrws.request.timeout` | `30` | Sekunden, bis ein Request ganz empfangen sein muss |
+| `sjrws.request.timeout` | `30` | Sekunden, bis ein Request mit Headern und Body ganz empfangen sein muss. Genauso lange wartet der Server auf einen Client, der die Antwort nicht abnimmt. Danach schließt er die Verbindung |
 | `sjrws.idle.timeout` | `30` | Sekunden, die eine unbenutzte Verbindung offen bleibt |
-| `sjrws.shutdown.timeout` | `5` | Sekunden, die laufende Requests beim Stoppen noch bekommen |
+| `sjrws.shutdown.timeout` | `5` | Sekunden, die laufende Requests beim Stoppen noch bekommen. Neue Requests werden in dieser Zeit abgelehnt |
 | `sjrws.security.headers` | `true` | setzt die Header aus [Sicherheit](./sicherheit) |
 | `sjrws.session.shared` | `false` | nur im Servlet Whiteboard: alle Anwendungen teilen sich die [Sessions](./osgi#sessions) |
 | `sjrws.tls.*` | aus | siehe [TLS](./tls) |
@@ -24,9 +24,9 @@ Alles hat einen Standardwert. Ist eine Zahl ungültig oder außerhalb ihres Bere
 In der Voreinstellung lauscht der Server auf `localhost`. **In einem Container ist er damit von außen nicht erreichbar**, auch wenn der Port freigegeben ist. Für Zugriffe aus dem Netz setzt man `sjrws.host=0.0.0.0`. Beim Start steht im Log, wenn der Server nur lokal erreichbar ist.
 :::
 
-Lauscht der Server nur auf Loopback, sind im `Host`-Header nur `localhost`, `127.0.0.1` und `[::1]` erlaubt. Das schützt vor DNS-Rebinding. Ein Request mit einem anderen Namen bekommt 421. Steht ein Reverse Proxy auf demselben Rechner davor, gehört der öffentliche Name in `sjrws.allowed.hosts`.
+Lauscht der Server nur auf Loopback, sind im `Host`-Header nur `localhost`, `127.0.0.1`, `[::1]` und die eingestellte Adresse erlaubt. Das schützt vor DNS-Rebinding. Es zählt die Adresse und nicht ihre Schreibweise: auch `127.0.0.2`, `0:0:0:0:0:0:0:1` oder ein Name, der auf eine solche Adresse zeigt, sind Loopback. Ein Request mit einem anderen Namen bekommt 421. Steht ein Reverse Proxy auf demselben Rechner davor, gehört der öffentliche Name in `sjrws.allowed.hosts`.
 
-In einem Servlet-Container entscheidet der Container über Adresse, Verbindungen und TLS. Der `Host`-Header wird dort nur geprüft, wenn `sjrws.allowed.hosts` gesetzt ist.
+In einem Servlet-Container entscheidet der Container über Adresse, Verbindungen, Zeitlimits, die Größe der Header und TLS. Der `Host`-Header wird dort nur geprüft, wenn `sjrws.allowed.hosts` gesetzt ist. Im Servlet Whiteboard von OSGi meldet `server.servlet` ein Servlet mit dem Muster `/*` im Standard-Kontext an, das Requests ohne passende Anwendung mit 404 beantwortet, und je Anwendung einen eigenen Kontext. Die Namen der Servlets und Kontexte beginnen mit `sjrws.` und sind je Whiteboard eindeutig.
 
 ### Ohne OSGi
 
@@ -104,4 +104,16 @@ Schickt ein Server nach seiner Antwort weitere Daten, schließen alle Transporte
 
 ## Einstellungen des JDK-Servers
 
-Der Server des JDK kennt einige Grenzen nur als System Property und liest sie einmal je Prozess. `server.jdk` setzt sie aus der ersten Konfiguration, wenn sie noch nicht gesetzt sind. Wer mehrere Server mit verschiedenen Grenzen in einem Prozess braucht, nimmt Jetty oder Netty.
+Der Server des JDK kennt einige Grenzen nur als System Property und liest sie einmal je Prozess. `server.jdk` setzt sie aus der ersten Konfiguration, wenn sie noch nicht gesetzt sind:
+
+| Eigenschaft | System Property des JDK |
+|---|---|
+| `sjrws.request.timeout` | `sun.net.httpserver.maxReqTime` |
+| `sjrws.idle.timeout` | `sun.net.httpserver.idleInterval` |
+| `sjrws.max.connections` | `jdk.httpserver.maxConnections` |
+| `sjrws.max.header.size` | `sun.net.httpserver.maxReqHeaderSize` |
+
+- Ein zweiter Server im selben Prozess und jede spätere Änderung der Konfiguration laufen mit den Werten des ersten. Weicht ein Wert ab, steht beim Start eine Warnung im Log, die ihn und die System Property nennt. Abhilfe: die System Properties beim Start der JVM setzen. Wer mehrere Server mit verschiedenen Grenzen in einem Prozess braucht, nimmt Jetty oder Netty.
+- Die Properties bleiben nach dem Stoppen gesetzt, weil das JDK sie nicht noch einmal liest. So erfährt der nächste Server, was wirklich gilt.
+- Die Zahl der Header begrenzt das JDK selbst auf 200 (`sun.net.httpserver.maxReqHeaders`). Dafür gibt es keine Einstellung in SJRWS, auf den anderen Transporten begrenzt allein `sjrws.max.header.size`.
+- Die Zeit für einen Client, der die Antwort nicht abnimmt, überwacht `server.jdk` selbst. Sie gilt je Server.

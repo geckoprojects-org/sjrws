@@ -12,6 +12,7 @@ package org.eclipse.osgitech.sjrws.server.jetty;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.jetty.http.HttpField;
 import org.eclipse.jetty.http.HttpHeader;
@@ -30,13 +31,18 @@ final class JettyExchange implements Exchange {
 	private final Request request;
 	private final Response response;
 	private final Callback callback;
+	private final Deadline deadline;
 	private final Headers<String> headers = new Headers<>();
+	private final AtomicBoolean ended = new AtomicBoolean();
+	private InputStream body;
 	private OutputStream out;
 
-	JettyExchange(Request request, Response response, Callback callback) {
+	/** @param deadline for the body of the request, {@code null} if the server has its own means */
+	JettyExchange(Request request, Response response, Callback callback, Deadline deadline) {
 		this.request = request;
 		this.response = response;
 		this.callback = callback;
+		this.deadline = deadline;
 		for (HttpField field : request.getHeaders()) {
 			headers.add(field.getName(), field.getValue() == null ? "" : field.getValue());
 		}
@@ -62,9 +68,56 @@ final class JettyExchange implements Exchange {
 		return headers;
 	}
 
+	/** Fails if the client takes too long for the body. */
+	private static final class TimedBody extends InputStream {
+
+		private final InputStream in;
+		private final Deadline deadline;
+
+		TimedBody(InputStream in, Deadline deadline) {
+			this.in = in;
+			this.deadline = deadline;
+		}
+
+		@Override
+		public int read() throws IOException {
+			deadline.beforeRead();
+			try {
+				return in.read();
+			} finally {
+				deadline.afterRead();
+			}
+		}
+
+		@Override
+		public int read(byte[] target, int offset, int length) throws IOException {
+			deadline.beforeRead();
+			try {
+				return in.read(target, offset, length);
+			} finally {
+				deadline.afterRead();
+			}
+		}
+
+		@Override
+		public int available() throws IOException {
+			return in.available();
+		}
+
+		@Override
+		public void close() throws IOException {
+			in.close();
+		}
+	}
+
+	/** Always the same stream, a second one would not know what the first has read. */
 	@Override
 	public InputStream body() {
-		return Content.Source.asInputStream(request);
+		if (body == null) {
+			InputStream in = Content.Source.asInputStream(request);
+			body = deadline == null ? in : new TimedBody(in, deadline);
+		}
+		return body;
 	}
 
 	@Override
@@ -96,18 +149,34 @@ final class JettyExchange implements Exchange {
 
 	@Override
 	public void close() {
+		Throwable failure = null;
 		try {
 			if (out != null) {
 				out.close();
 			}
-			callback.succeeded();
 		} catch (IOException e) {
-			callback.failed(e);
+			failure = e;
 		}
+		end(failure);
 	}
 
 	@Override
 	public void abort() {
-		callback.failed(new EofException("The response is not complete"));
+		end(new EofException("The response is not complete"));
+	}
+
+	/** Jetty must be told only once, also if the exchange is aborted after it was closed. */
+	private void end(Throwable failure) {
+		if (!ended.compareAndSet(false, true)) {
+			return;
+		}
+		if (deadline != null) {
+			deadline.requestCompleted();
+		}
+		if (failure == null) {
+			callback.succeeded();
+		} else {
+			callback.failed(failure);
+		}
 	}
 }

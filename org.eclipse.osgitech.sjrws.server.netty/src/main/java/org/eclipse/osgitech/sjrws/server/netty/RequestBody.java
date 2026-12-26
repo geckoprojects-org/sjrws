@@ -39,7 +39,7 @@ final class RequestBody extends InputStream {
 	private final ChannelHandlerContext context;
 	private final long deadline;
 	private final BlockingQueue<HttpContent> received = new LinkedBlockingQueue<>();
-	private boolean continueExpected;
+	private volatile boolean continueExpected;
 	private ByteBuf current;
 	private boolean complete;
 	private volatile boolean released;
@@ -53,6 +53,11 @@ final class RequestBody extends InputStream {
 
 	void expectContinue() {
 		continueExpected = true;
+	}
+
+	/** Whether the client still waits for the permission to send the body. Must not wait for a thread which reads. */
+	boolean isContinueExpected() {
+		return continueExpected;
 	}
 
 	/** Called by the I/O thread. */

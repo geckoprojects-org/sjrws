@@ -16,7 +16,9 @@ Für jeden Request erzeugt der Transport ein `Exchange` und ruft `handler.handle
 | Pflicht des Transports | Hilfe |
 |---|---|
 | alle Werte aus `ServerOptions` anwenden | |
-| höchstens `maxRequests` gleichzeitig | `RequestLimiter` übernimmt das und die Antwort 503 |
+| höchstens `maxRequests` gleichzeitig | `RequestLimiter` übernimmt das und die Antwort 503. Beim Stoppen lehnt er neue Requests ab |
+| `requestTimeout` für Header, Body und für Clients, die die Antwort nicht abnehmen | `Watchdog` beendet mit einem virtuellen Thread je Server, was zu lange dauert, falls der Webserver dafür kein Zeitlimit hat |
+| setzt die Antwort `Connection: close`, die Verbindung danach schließen | der Kern verlangt das bei jedem 400, weil das Ende eines solchen Requests nicht feststeht |
 | `rawPath()` unverändert liefern | der Kern prüft und normalisiert |
 | `flush()` sendet bis zum Client | wichtig für Event-Streams |
 | `abort()` beendet die Verbindung, auch während ein anderer Thread schreibt | der Client muss eine unvollständige Antwort erkennen |
@@ -41,6 +43,41 @@ Für jeden Request erzeugt der Transport ein `Exchange` und ruft `handler.handle
 ```
 
 Das Modul wird nicht veröffentlicht, sondern gehört zum Quellcode.
+
+### Unterschiede der mitgelieferten Transporte
+
+Alle bestehen dieselben Tests. Wo HTTP Spielraum lässt oder der Webserver selbst antwortet, bevor SJRWS den Request sieht, verhalten sie sich verschieden:
+
+| Fall | `server.jdk` | `server.jetty` | `server.netty` |
+|---|---|---|---|
+| Request, den der Webserver nicht lesen kann | 400 mit einer kurzen englischen Seite des JDK, ohne die Header aus [Sicherheit](./sicherheit). Sie nennt den Fehler und manchmal eine Java-Exception, aber keine Daten der Anwendung | 400 ohne Body | 400 ohne Body |
+| Header größer als `sjrws.max.header.size` | Verbindung wird ohne Antwort geschlossen | 431 | 431 |
+| Client nimmt die Antwort nicht ab | Ende nach `sjrws.request.timeout` | Ende nach `sjrws.idle.timeout` | Ende nach `sjrws.request.timeout` |
+| HTTP/1.0 | Verbindung endet nach der Antwort, außer mit `Connection: keep-alive` und bekannter Länge | wie `server.jdk` | Verbindung endet immer nach der Antwort |
+| andere Version als HTTP/1.x, etwa `HTTP/9.9` | wird wie HTTP/1.1 behandelt | 505 | 505 |
+| `Expect` mit anderem Wert als `100-continue` | wird ignoriert | 417 | wird ignoriert |
+| `Expect: 100-continue`, die Anwendung liest den Body nicht | sendet `100 Continue` und liest den Body | Antwort mit `Connection: close` | Antwort mit `Connection: close` |
+| Trailer nach dem letzten Chunk | 500 | werden ignoriert | werden ignoriert |
+| ungültige Chunk-Größe | 400 | 400 | Verbindung wird ohne Antwort geschlossen |
+| Header über mehrere Zeilen (obs-fold) | wird zusammengefügt | 400 | wird zusammengefügt |
+| `OPTIONS *` | 404 | 400 | 400 |
+| `CONNECT` | Verbindung wird ohne Antwort geschlossen | 405 | 400 |
+
+Meldet ein `Content-Length` einen zu großen Body, kommt 413 auf allen Transporten erst, wenn der Body da ist oder `sjrws.request.timeout` abläuft. Bis zu einer Grenze wird er gelesen, damit der Client die Antwort sieht.
+
+In einem Servlet-Container gilt, was der Container tut.
+
+Die virtuellen Threads für Requests brauchen keine eigenen Plattform-Threads. Diese hier startet der jeweilige Webserver, und `stop()` beendet sie:
+
+| Transport | Plattform-Threads | Wozu |
+|---|---|---|
+| `server.jdk` | `HTTP-Dispatcher` | nimmt Verbindungen an und wartet auf Requests |
+| | `idle-timeout-task`, `req-rsp-timeout-task` | Timer des JDK für unbenutzte Verbindungen und für `sjrws.request.timeout` |
+| `server.jetty` | `Scheduler` | Zeitlimits von Jetty |
+| | `jetty-virtual-thread-pool-keepalive` | hält die JVM am Leben, denn virtuelle Threads tun das nicht |
+| `server.netty` | `sjrws-netty` (Daemon) | der eine I/O-Thread, mehr mit `sjrws.netty.threads` |
+
+Die Threads des JDK und der Keepalive-Thread von Jetty sind keine Daemons. Die JVM endet deshalb erst, wenn der Server gestoppt ist.
 
 ## Client
 

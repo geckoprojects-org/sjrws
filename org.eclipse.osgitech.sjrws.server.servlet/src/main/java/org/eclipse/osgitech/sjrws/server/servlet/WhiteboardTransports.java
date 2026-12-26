@@ -12,10 +12,10 @@ package org.eclipse.osgitech.sjrws.server.servlet;
 import java.net.URI;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import org.eclipse.osgitech.sjrws.server.transport.ServerTransport;
@@ -40,8 +40,21 @@ public final class WhiteboardTransports {
 	private static final String RUNTIME = "(objectClass=org.osgi.service.servlet.runtime.HttpServiceRuntime)";
 	private static final String ENDPOINT = "osgi.http.endpoint";
 
+	/** The transport for one HTTP whiteboard with the addresses it was created for. */
+	private static final class Transport {
+
+		final List<URI> endpoints;
+		/** {@code null} while the service is registered. Guarded by the lock of the component. */
+		ServiceRegistration<ServerTransport> registration;
+
+		Transport(List<URI> endpoints) {
+			this.endpoints = endpoints;
+		}
+	}
+
 	private final BundleContext context;
-	private final Map<ServiceReference<?>, ServiceRegistration<ServerTransport>> transports = new ConcurrentHashMap<>();
+	/** Guarded by this. */
+	private final Map<ServiceReference<?>, Transport> transports = new HashMap<>();
 
 	@Activate
 	public WhiteboardTransports(BundleContext context) {
@@ -50,22 +63,62 @@ public final class WhiteboardTransports {
 
 	/** The service itself is not needed, so its interface does not have to be available here. */
 	@Reference(service = AnyService.class, target = RUNTIME, cardinality = ReferenceCardinality.AT_LEAST_ONE, policy = ReferencePolicy.DYNAMIC)
-	synchronized void bindRuntime(ServiceReference<?> reference) {
-		List<URI> endpoints = endpoints(reference.getProperty(ENDPOINT));
-		// a server without an address is not started yet
-		if (!endpoints.isEmpty() && !transports.containsKey(reference)) {
-			transports.put(reference,
-					context.registerService(ServerTransport.class, new WhiteboardTransport(context, endpoints), new Hashtable<>()));
-		}
+	void bindRuntime(ServiceReference<?> reference) {
+		update(reference, endpoints(reference.getProperty(ENDPOINT)));
 	}
 
-	/** Other changes than the first address are frequent and of no interest here. */
+	/**
+	 * The properties change with every servlet, which is of no interest here. If the addresses change,
+	 * the transport is replaced, so that the whiteboard starts again and announces the new ones.
+	 */
 	void updatedRuntime(ServiceReference<?> reference) {
-		bindRuntime(reference);
+		update(reference, endpoints(reference.getProperty(ENDPOINT)));
 	}
 
 	void unbindRuntime(ServiceReference<?> reference) {
-		ServiceRegistration<ServerTransport> registration = transports.remove(reference);
+		update(reference, List.of());
+	}
+
+	/**
+	 * Services are registered and unregistered without the lock, because that calls the whiteboard.
+	 * So another thread can change the same runtime in the meantime, and the last change has to win.
+	 *
+	 * @param endpoints empty for a server which is gone or not started yet
+	 */
+	private void update(ServiceReference<?> reference, List<URI> endpoints) {
+		Transport next = null;
+		ServiceRegistration<ServerTransport> previous = null;
+		synchronized (this) {
+			Transport current = transports.get(reference);
+			if (current == null ? endpoints.isEmpty() : current.endpoints.equals(endpoints)) {
+				return;
+			}
+			if (current != null) {
+				previous = current.registration;
+				transports.remove(reference);
+			}
+			if (!endpoints.isEmpty()) {
+				next = new Transport(endpoints);
+				transports.put(reference, next);
+			}
+		}
+		unregister(previous);
+		if (next == null) {
+			return;
+		}
+		ServiceRegistration<ServerTransport> registration = context.registerService(ServerTransport.class,
+				new WhiteboardTransport(context, endpoints), new Hashtable<>());
+		synchronized (this) {
+			if (transports.get(reference) == next) {
+				next.registration = registration;
+				return;
+			}
+		}
+		// replaced or removed while it was registered
+		unregister(registration);
+	}
+
+	private static void unregister(ServiceRegistration<ServerTransport> registration) {
 		if (registration != null) {
 			try {
 				registration.unregister();
