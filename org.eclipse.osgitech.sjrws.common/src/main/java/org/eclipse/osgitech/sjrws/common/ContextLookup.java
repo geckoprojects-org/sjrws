@@ -29,4 +29,14 @@ public interface ContextLookup {
 	default Object value(InjectionProvider.Injection injection) {
 		return null;
 	}
+
+	/**
+	 * The value which can be handed to what lives only as long as this request, and which stays valid in
+	 * every thread until the request is complete.
+	 *
+	 * @return {@code null} if there is no such value, then a proxy for the current thread is used
+	 */
+	default Object direct(Class<?> type) {
+		return null;
+	}
 }

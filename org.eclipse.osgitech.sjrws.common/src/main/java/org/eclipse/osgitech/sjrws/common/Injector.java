@@ -9,6 +9,8 @@
  */
 package org.eclipse.osgitech.sjrws.common;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Constructor;
@@ -21,7 +23,10 @@ import java.lang.reflect.Parameter;
 import java.lang.reflect.Proxy;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 import org.eclipse.osgitech.sjrws.spi.InjectionProvider;
 import org.eclipse.osgitech.sjrws.spi.InjectionProvider.Injection;
@@ -35,7 +40,8 @@ import jakarta.ws.rs.core.Context;
  * <p>
  * {@code @Context} interfaces are injected as a small proxy which looks the value up on every
  * call. So one instance can serve concurrent requests, and one OSGi service can belong to
- * several applications.
+ * several applications. What belongs to a single request gets the value of this request instead,
+ * if the request offers it, so that it also works in threads which the application starts.
  */
 public final class Injector {
 
@@ -63,11 +69,17 @@ public final class Injector {
 		SHARED
 	}
 
+	private static final Logger LOG = System.getLogger(Injector.class.getName());
 	private static final String INJECT = "jakarta.inject.Inject";
+	private static final String POST_CONSTRUCT = "jakarta.annotation.PostConstruct";
+	private static final String PRE_DESTROY = "jakarta.annotation.PreDestroy";
 	private static final Resolver CONTEXT_ONLY = (element, type, genericType, annotations) -> null;
 
 	private final ContextLookup fallback;
 	private final InjectionProvider injections;
+
+	/** The {@code @PreDestroy} calls for the shared instances, {@code null} if the lifecycle is not managed. */
+	private final List<Runnable> destroys;
 
 	public Injector(ContextLookup fallback) {
 		this(fallback, null);
@@ -75,13 +87,51 @@ public final class Injector {
 
 	/** @param injections provides the values for {@code @Inject}, can be {@code null} */
 	public Injector(ContextLookup fallback, InjectionProvider injections) {
-		this.fallback = fallback;
-		this.injections = injections;
+		this(fallback, injections, false);
 	}
 
-	/** Creates an instance outside of a request and injects its members. */
+	/**
+	 * @param injections provides the values for {@code @Inject}, can be {@code null}
+	 * @param managed    whether {@code @PostConstruct} and {@code @PreDestroy} methods of the created instances are
+	 *                   called. The owner then has to call {@link #destroy()} at its end
+	 */
+	public Injector(ContextLookup fallback, InjectionProvider injections, boolean managed) {
+		this.fallback = fallback;
+		this.injections = injections;
+		this.destroys = managed ? new ArrayList<>() : null;
+	}
+
+	/** Creates an instance outside of a request and injects its members. It lives as long as this injector. */
 	public <T> T create(Class<T> type) {
-		return plan(type, CONTEXT_ONLY, Use.SHARED).create(null);
+		Plan<T> plan = plan(type, CONTEXT_ONLY, Use.SHARED);
+		T instance = plan.create(null);
+		if (plan.hasPreDestroy()) {
+			synchronized (destroys) {
+				destroys.add(() -> plan.destroy(instance));
+			}
+		}
+		return instance;
+	}
+
+	/** Calls the {@code @PreDestroy} methods of the instances from {@link #create}, the last one first. */
+	public void destroy() {
+		if (destroys == null) {
+			return;
+		}
+		List<Runnable> pending;
+		synchronized (destroys) {
+			pending = new ArrayList<>(destroys);
+			destroys.clear();
+		}
+		for (int i = pending.size() - 1; i >= 0; i--) {
+			try {
+				pending.get(i).run();
+			} catch (RuntimeException e) {
+				// the others must be told nevertheless
+				LOG.log(Level.WARNING, "A @PreDestroy method failed, so the component may keep what it holds. "
+						+ "Correct the method", e);
+			}
+		}
 	}
 
 	/** Injects the {@code @Context} members. */
@@ -102,17 +152,23 @@ public final class Injector {
 
 		private final Class<T> type;
 		private final List<Member> members = new ArrayList<>();
+		private final List<Method> postConstruct = new ArrayList<>(0);
+		private final List<Method> preDestroy = new ArrayList<>(0);
 		private Constructor<?> constructor;
 		private Value[] arguments;
 
 		private Plan(Class<T> type, Resolver resolver, Use use) {
 			this.type = type;
+			Set<String> overridden = new HashSet<>();
 			for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
 				for (Field field : c.getDeclaredFields()) {
 					addField(field, resolver, use);
 				}
 				for (Method method : c.getDeclaredMethods()) {
 					addMethod(method, resolver, use);
+					if (destroys != null && use != Use.FOREIGN) {
+						addCallback(method, overridden);
+					}
 				}
 			}
 			findConstructor(resolver, use);
@@ -159,6 +215,28 @@ public final class Injector {
 			if (value != null) {
 				method.setAccessible(true);
 				members.add(new Member(null, method, value));
+			}
+		}
+
+		/** Lifecycle callbacks are found by the name of the annotation, so that its API is not needed. */
+		private void addCallback(Method method, Set<String> overridden) {
+			if (method.getParameterCount() != 0 || method.isBridge() || Modifier.isStatic(method.getModifiers())) {
+				return;
+			}
+			// a method which a subclass overrides is called once, and only if the subclass keeps the annotation
+			if (!Modifier.isPrivate(method.getModifiers()) && !overridden.add(method.getName())) {
+				return;
+			}
+			for (Annotation annotation : method.getAnnotations()) {
+				String name = annotation.annotationType().getName();
+				if (name.equals(POST_CONSTRUCT)) {
+					method.setAccessible(true);
+					// those of the superclass first
+					postConstruct.add(0, method);
+				} else if (name.equals(PRE_DESTROY)) {
+					method.setAccessible(true);
+					preDestroy.add(method);
+				}
 			}
 		}
 
@@ -223,11 +301,32 @@ public final class Injector {
 				}
 				T instance = type.cast(constructor.newInstance(values));
 				inject(instance, request);
+				for (Method method : postConstruct) {
+					method.invoke(instance);
+				}
 				return instance;
 			} catch (InvocationTargetException e) {
 				throw unchecked(e.getCause());
 			} catch (ReflectiveOperationException e) {
 				throw new ProcessingException("Cannot create an instance of " + type.getName(), e);
+			}
+		}
+
+		/** Tells whether {@link #destroy} has to be called at the end of an instance from {@link #create}. */
+		public boolean hasPreDestroy() {
+			return !preDestroy.isEmpty();
+		}
+
+		/** Calls the {@code @PreDestroy} methods. */
+		public void destroy(Object instance) {
+			for (Method method : preDestroy) {
+				try {
+					method.invoke(instance);
+				} catch (InvocationTargetException e) {
+					throw unchecked(e.getCause());
+				} catch (ReflectiveOperationException e) {
+					throw new ProcessingException("Cannot call " + method, e);
+				}
 			}
 		}
 
@@ -283,7 +382,11 @@ public final class Injector {
 					+ "server application with the bundle org.eclipse.osgitech.sjrws.inject");
 		}
 		if (use == Use.SHARED && !type.isInterface()) {
-			throw new IllegalArgumentException(place + " is shared by all requests, so the type must be an interface");
+			throw new IllegalArgumentException(place + " is shared by all requests and gets a proxy for the service of "
+					+ "the current request, so the type must be an interface. " + (type == Optional.class
+							? "Optional is a class. Inject the interface of the service, then a request fails with status 503 "
+									+ "while the service is missing, or use Optional in a resource class which is created for each request"
+							: "Inject an interface of the service"));
 		}
 		Injection injection = injections.resolve(element, owner, type, genericType);
 		if (use == Use.REQUEST) {
@@ -347,7 +450,11 @@ public final class Injector {
 			}
 			return method.invoke(value, parameters);
 		});
-		return request -> proxy;
+		return request -> {
+			// the value of the request stays valid in other threads, the proxy needs the thread of the request
+			Object direct = request == null ? null : request.direct(type);
+			return direct == null ? proxy : direct;
+		};
 	}
 
 	private Object lookup(Class<?> type) {
