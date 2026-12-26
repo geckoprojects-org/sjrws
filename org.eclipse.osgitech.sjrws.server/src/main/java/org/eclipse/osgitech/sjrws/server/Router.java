@@ -23,6 +23,7 @@ import java.util.Locale;
 import org.eclipse.osgitech.sjrws.common.HeaderUtil;
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.common.UriUtil;
+import org.eclipse.osgitech.sjrws.server.ApplicationHandler.Result;
 
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MultivaluedMap;
@@ -67,16 +68,25 @@ public final class Router implements RequestHandler {
 				reject(exchange, 400);
 				return;
 			}
-			ApplicationHandler application;
+			Result result;
 			do {
-				application = find(path);
+				ApplicationHandler application = find(path);
 				if (application == null) {
 					reject(exchange, 404);
 					return;
 				}
-			} while (!application.handle(exchange, path, options));
-		} catch (IOException | RuntimeException e) {
+				result = application.handle(exchange, path, options);
+			} while (result == Result.RETIRED);
+			if (result == Result.INVALID) {
+				reject(exchange, 400);
+			}
+		} catch (IOException e) {
 			LOG.log(Level.DEBUG, "The request was aborted", e);
+			exchange.abort();
+		} catch (RuntimeException e) {
+			// a defect of this implementation or of a transport, which must not go unnoticed
+			LOG.log(Level.ERROR, "A request failed outside of the application and its connection is terminated. "
+					+ "The cause is named below", e);
 			exchange.abort();
 		}
 	}

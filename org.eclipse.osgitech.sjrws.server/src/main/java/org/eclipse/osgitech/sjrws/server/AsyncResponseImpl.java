@@ -9,16 +9,20 @@
  */
 package org.eclipse.osgitech.sjrws.server;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import org.eclipse.osgitech.sjrws.common.ContextLookup;
 import org.eclipse.osgitech.sjrws.common.HeaderDelegates;
 
 import jakarta.ws.rs.ServiceUnavailableException;
@@ -34,12 +38,15 @@ import jakarta.ws.rs.core.Response.Status;
 /** State of a suspended request. */
 final class AsyncResponseImpl implements AsyncResponse {
 
+	private static final Logger LOG = System.getLogger(AsyncResponseImpl.class.getName());
+
 	private enum State {
 		SUSPENDED, RESUMED, CANCELLED
 	}
 
 	private final ServerRequest request;
-	private final List<ConnectionCallback> connectionCallbacks = new ArrayList<>(0);
+	/** Registered by any thread while another one completes the request. */
+	private final List<ConnectionCallback> connectionCallbacks = new CopyOnWriteArrayList<>();
 	private State state = State.SUSPENDED;
 	private TimeoutHandler timeoutHandler;
 	private Future<?> timeout;
@@ -150,7 +157,8 @@ final class AsyncResponseImpl implements AsyncResponse {
 		}
 		if (handler != null) {
 			try {
-				handler.handleTimeout(this);
+				// the handler runs in a thread of its own and may use what was injected with @Context
+				ScopedValue.where(ContextLookup.CURRENT, request).run(() -> handler.handleTimeout(this));
 			} catch (RuntimeException e) {
 				resume(e);
 				return;
@@ -171,7 +179,7 @@ final class AsyncResponseImpl implements AsyncResponse {
 
 	@Override
 	public Collection<Class<?>> register(Class<?> callback) {
-		return register(request.application.injector().create(callback));
+		return register(request.application.create(callback, request));
 	}
 
 	@Override
@@ -211,7 +219,15 @@ final class AsyncResponseImpl implements AsyncResponse {
 		return result;
 	}
 
+	/** Tells the application that the client is gone. A failing callback must not stop the others. */
 	void disconnected() {
-		connectionCallbacks.forEach(c -> c.onDisconnect(this));
+		for (ConnectionCallback callback : connectionCallbacks) {
+			try {
+				callback.onDisconnect(this);
+			} catch (RuntimeException e) {
+				LOG.log(Level.WARNING, "A connection callback failed. The request is completed nevertheless, "
+						+ "but the callback may not have cleaned up. Correct the callback", e);
+			}
+		}
 	}
 }

@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.net.ssl.SSLContext;
 
@@ -102,11 +103,11 @@ public final class Bootstrap implements ServerProvider {
 		properties.put(ServerOptions.HOST, configuration.host());
 		properties.put(ServerOptions.PORT, port != Configuration.DEFAULT_PORT ? port : https ? HTTPS_PORT : HTTP_PORT);
 		Router router = new Router(ServerOptions.of(properties, https ? tls(configuration) : null));
-		router.setApplications(
-				List.of(ApplicationHandler.of(application, ApplicationHandler.normalizeBase(configuration.rootPath()))));
+		ApplicationHandler handler = ApplicationHandler.of(application, ApplicationHandler.normalizeBase(configuration.rootPath()));
+		router.setApplications(List.of(handler));
 		try {
 			Connector connector = transport().start(router, router.options());
-			return new Instance(connector, new ActualConfiguration(configuration, connector.port()));
+			return new Instance(connector, new ActualConfiguration(configuration, connector.port()), handler, new AtomicBoolean());
 		} catch (IOException e) {
 			throw new IllegalStateException("The server cannot be started", e);
 		}
@@ -128,7 +129,8 @@ public final class Bootstrap implements ServerProvider {
 		}
 	}
 
-	private record Instance(Connector connector, Configuration configuration) implements SeBootstrap.Instance {
+	private record Instance(Connector connector, Configuration configuration, ApplicationHandler handler, AtomicBoolean retired)
+			implements SeBootstrap.Instance {
 
 		private static final int GRACE_SECONDS = 1;
 
@@ -144,6 +146,11 @@ public final class Bootstrap implements ServerProvider {
 		public CompletionStage<StopResult> stop() {
 			return CompletableFuture.supplyAsync(() -> {
 				connector.stop(GRACE_SECONDS);
+				if (retired.compareAndSet(false, true)) {
+					// ends the components of the application as soon as its last request is complete
+					handler.retire(() -> {
+					});
+				}
 				return new Result(connector);
 			}, Thread::startVirtualThread);
 		}

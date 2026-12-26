@@ -38,7 +38,6 @@ import java.util.stream.Stream;
 import org.eclipse.osgitech.sjrws.common.Config;
 import org.eclipse.osgitech.sjrws.common.Config.Registration;
 import org.eclipse.osgitech.sjrws.common.ContextLookup;
-import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.common.Injector;
 import org.eclipse.osgitech.sjrws.common.Injector.Plan;
 import org.eclipse.osgitech.sjrws.common.Injector.Use;
@@ -58,7 +57,6 @@ import org.eclipse.osgitech.sjrws.spi.InjectionProvider;
 import jakarta.ws.rs.ApplicationPath;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Encoded;
-import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.RuntimeType;
 import jakarta.ws.rs.WebApplicationException;
@@ -117,7 +115,7 @@ public final class ApplicationHandler {
 
 		@Override
 		public <T> T getResource(Class<T> type) {
-			return plan(type).create(ContextLookup.CURRENT.get());
+			return create(type, Parameters.request(ContextLookup.CURRENT.get()));
 		}
 
 		@Override
@@ -145,7 +143,18 @@ public final class ApplicationHandler {
 	private Runnable onIdle;
 	private volatile boolean disconnected;
 
+	/** What {@link #handle} did with a request. */
+	enum Result {
+		/** The response is sent or will be sent. */
+		HANDLED,
+		/** This handler was replaced a moment ago, so that the caller has to use the new one. */
+		RETIRED,
+		/** The request target is not valid, the caller has to reject the request. */
+		INVALID
+	}
+
 	private final String basePath;
+	private final String templateBase;
 	private final Application application;
 	private final Config config;
 	private final Injector injector;
@@ -175,20 +184,34 @@ public final class ApplicationHandler {
 	 * @param resources           root resource classes
 	 * @param asyncReturnAdapters additional asynchronous return types
 	 */
-	@SuppressWarnings("rawtypes")
 	public ApplicationHandler(String basePath, Application application, Config config, Collection<ResourceClass> resources,
 			List<AsyncReturnAdapter> asyncReturnAdapters) {
+		this(basePath, basePath, application, config, resources, asyncReturnAdapters);
+	}
+
+	/**
+	 * @param basePath            encoded path of the application without trailing slash, "" for the root
+	 * @param templateBase        the part of the base path which belongs to the application itself and not to
+	 *                            the server, it starts {@code UriInfo.getMatchedResourceTemplate()}
+	 * @param config              registered components, the features are applied here
+	 * @param resources           root resource classes
+	 * @param asyncReturnAdapters additional asynchronous return types
+	 */
+	@SuppressWarnings("rawtypes")
+	public ApplicationHandler(String basePath, String templateBase, Application application, Config config,
+			Collection<ResourceClass> resources, List<AsyncReturnAdapter> asyncReturnAdapters) {
 		this.basePath = basePath;
+		this.templateBase = templateBase;
 		this.application = application;
 		this.config = config;
 		this.resources = List.copyOf(resources);
 		this.asyncReturnAdapters = Stream.concat(Stream.of(AsyncReturnAdapter.COMPLETION_STAGE), asyncReturnAdapters.stream())
 				.toList();
-		injector = new Injector(this::lookup, injectionProvider(config));
+		injector = new Injector(this::lookup, injectionProvider(config), true);
 		injector.inject(application);
 		config.configureFeatures(injector);
 		providers = new ProviderRegistry(config, injector);
-		applicationBindings = Set.copyOf(Types.nameBindings(application.getClass().getAnnotations()));
+		applicationBindings = Set.copyOf(ResourceClass.hierarchyBindings(application.getClass()));
 		requestFilters = bound(config, ContainerRequestFilter.class, false);
 		responseFilters = bound(config, ContainerResponseFilter.class, true);
 		readerInterceptors = bound(config, ReaderInterceptor.class, false);
@@ -234,7 +257,8 @@ public final class ApplicationHandler {
 				}
 			}
 		}
-		return new ApplicationHandler(contextPath + applicationPath(application.getClass()), application, config, resources, List.of());
+		String applicationPath = applicationPath(application.getClass());
+		return new ApplicationHandler(contextPath + applicationPath, applicationPath, application, config, resources, List.of());
 	}
 
 	/** Adds the classes and singletons of an application to its configuration and resources. */
@@ -471,6 +495,16 @@ public final class ApplicationHandler {
 				t -> injector.plan(t, parameters.resolver(t.isAnnotationPresent(Encoded.class)), Use.REQUEST));
 	}
 
+	/** Creates an instance which lives as long as the request. */
+	<T> T create(Class<T> type, ServerRequest request) {
+		Plan<T> plan = plan(type);
+		T instance = plan.create(request);
+		if (plan.hasPreDestroy()) {
+			request.onRelease(() -> plan.destroy(instance));
+		}
+		return instance;
+	}
+
 	ResourceClass subResource(Class<?> type) {
 		return subResources.computeIfAbsent(type, t -> {
 			ResourceClass resource = ResourceClass.of(t, null);
@@ -491,7 +525,7 @@ public final class ApplicationHandler {
 	Object instance(ServerRequest request, ResourceClass resource) {
 		InstanceProvider instances = resource.instances();
 		if (instances == null) {
-			return plan(resource.type()).create(request);
+			return create(resource.type(), request);
 		}
 		Object instance = instances.get();
 		if (instance == null) {
@@ -503,15 +537,20 @@ public final class ApplicationHandler {
 		if (!instances.isShared()) {
 			injectForeign(instance, request);
 		} else if (resource.injected != instance) {
-			injector.inject(instance);
-			resource.injected = instance;
+			// the first requests can arrive at the same time, and nobody may see a half injected instance
+			synchronized (resource) {
+				if (resource.injected != instance) {
+					injector.inject(instance);
+					resource.injected = instance;
+				}
+			}
 		}
 		return instance;
 	}
 
 	Object locate(ServerRequest request, ResourceMethod locator, Object instance) {
 		Object result = invoke(request, locator, instance);
-		return result instanceof Class<?> type ? plan(type).create(request) : result;
+		return result instanceof Class<?> type ? create(type, request) : result;
 	}
 
 	private static Object invoke(ServerRequest request, ResourceMethod method, Object instance) {
@@ -524,7 +563,8 @@ public final class ApplicationHandler {
 		} catch (InvocationTargetException e) {
 			throw sneaky(e.getCause());
 		} catch (IllegalAccessException e) {
-			throw new InternalServerErrorException(e);
+			// not a WebApplicationException, so that it is logged with an error id
+			throw new IllegalStateException("The resource method cannot be called", e);
 		}
 	}
 
@@ -572,7 +612,13 @@ public final class ApplicationHandler {
 			idle = --running == 0 ? onIdle : null;
 		}
 		if (idle != null) {
-			idle.run();
+			try {
+				idle.run();
+			} catch (RuntimeException e) {
+				// the request which happened to be the last one is not the cause
+				LOG.log(Level.ERROR, "The retired application could not be cleaned up, so something it used may stay "
+						+ "in use. The cause is named below", e);
+			}
 		}
 	}
 
@@ -582,16 +628,24 @@ public final class ApplicationHandler {
 	 * @param idle called once when no request is running any more
 	 */
 	public void retire(Runnable idle) {
+		Runnable end = () -> {
+			try {
+				// the providers and singletons which this handler created from classes
+				injector.destroy();
+			} finally {
+				idle.run();
+			}
+		};
 		synchronized (this) {
 			if (onIdle != null) {
 				throw new IllegalStateException("The application is already retired");
 			}
-			onIdle = idle;
+			onIdle = end;
 			if (running > 0) {
 				return;
 			}
 		}
-		idle.run();
+		end.run();
 	}
 
 	/**
@@ -625,22 +679,17 @@ public final class ApplicationHandler {
 		}
 	}
 
-	/** @return false if this handler was replaced a moment ago, so that the caller has to use the new one */
-	boolean handle(Exchange exchange, String path, ServerOptions options) throws IOException {
+	Result handle(Exchange exchange, String path, ServerOptions options) {
 		if (!enter()) {
-			return false;
+			return Result.RETIRED;
 		}
 		ServerRequest request;
 		try {
 			request = new ServerRequest(this, exchange, path, options);
 		} catch (BadRequestException e) {
-			try {
-				exchange.commit(400, new Headers<>(), 0).close();
-				exchange.close();
-			} finally {
-				leave();
-			}
-			return true;
+			// rejected by the caller like every other request which is not valid
+			leave();
+			return Result.INVALID;
 		} catch (RuntimeException e) {
 			leave();
 			throw e;
@@ -651,7 +700,7 @@ public final class ApplicationHandler {
 		} finally {
 			finished(request);
 		}
-		return true;
+		return Result.HANDLED;
 	}
 
 	/** A request ends when the response is complete and the resource method has returned, in any order. */
@@ -671,8 +720,9 @@ public final class ApplicationHandler {
 			if (!filter(request, preMatchingFilters)) {
 				return;
 			}
+			request.phase = ServerRequest.Phase.MATCHING;
 			Response options = matcher.match(request);
-			request.uriInfo().prependTemplate(applicationPath(application.getClass()));
+			request.uriInfo().prependTemplate(templateBase);
 			request.phase = ServerRequest.Phase.MATCHED;
 			ResourceMethod method = request.resourceMethod;
 			if (!filter(request, request.chain().requestFilters())) {
@@ -706,24 +756,34 @@ public final class ApplicationHandler {
 				disconnect(request);
 			}
 		} catch (Throwable e) {
-			if (request.asyncResponse != null) {
-				request.asyncResponse.resume(e);
-			} else {
-				complete(request, null, e);
-				if (request.eventSink != null) {
-					request.eventSink.close();
-				}
+			boolean reported = request.asyncResponse != null ? request.asyncResponse.resume(e) : complete(request, null, e);
+			if (!reported) {
+				// the client already has its response, so the log is the only place where this can be seen
+				LOG.log(Level.WARNING, "The method " + (request.resourceMethod == null ? "of a request" : request.resourceMethod.method())
+						+ " failed after its response was sent. The client does not learn about it. The cause is named below", e);
+			}
+			if (request.asyncResponse == null && request.eventSink != null) {
+				request.eventSink.close();
 			}
 		}
 	}
 
 	private void await(ServerRequest request, CompletionStage<?> stage) {
-		if (!stage.toCompletableFuture().isDone()) {
+		if (!done(stage)) {
 			request.exchange.suspend();
 			request.awaiting = true;
 		}
 		stage.whenComplete((value, failure) -> complete(request, value,
 				failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure));
+	}
+
+	private static boolean done(CompletionStage<?> stage) {
+		try {
+			return stage.toCompletableFuture().isDone();
+		} catch (UnsupportedOperationException e) {
+			// an own implementation need not support this, then the result is simply awaited
+			return false;
+		}
 	}
 
 	/** @return false if a filter aborted the request */
@@ -738,15 +798,20 @@ public final class ApplicationHandler {
 		return true;
 	}
 
-	/** Sends the response, exactly once for a request. Can be called by any thread. */
-	void complete(ServerRequest request, Object result, Throwable failure) {
+	/**
+	 * Sends the response, exactly once for a request. Can be called by any thread.
+	 *
+	 * @return false if the response was already sent, so that the result or failure is dropped
+	 */
+	boolean complete(ServerRequest request, Object result, Throwable failure) {
 		if (!request.responded.compareAndSet(false, true)) {
 			if (failure != null) {
 				LOG.log(Level.DEBUG, "Failure after the response was sent", failure);
 			}
-			return;
+			return false;
 		}
 		ScopedValue.where(ContextLookup.CURRENT, request).run(() -> respond(request, result, failure));
+		return true;
 	}
 
 	private void respond(ServerRequest request, Object result, Throwable failure) {
@@ -857,8 +922,9 @@ public final class ApplicationHandler {
 			return response == null ? Response.noContent().build() : response;
 		} catch (RuntimeException e) {
 			e.addSuppressed(failure);
-			LOG.log(Level.ERROR, "The exception mapper " + mapper.getClass().getName() + " failed", e);
-			return Response.serverError().build();
+			String id = UUID.randomUUID().toString();
+			LOG.log(Level.ERROR, "Unexpected error " + id + ": the exception mapper " + mapper.getClass().getName() + " failed", e);
+			return Response.serverError().header(ERROR_ID, id).build();
 		}
 	}
 
@@ -918,10 +984,10 @@ public final class ApplicationHandler {
 		return RequestMatcher.responseType(request.getAcceptableMediaTypes(), produced);
 	}
 
-	/** Sends the headers of an event stream. */
+	/** Sends the headers of an event stream. Returns {@code null} if another response was already sent. */
 	OutputStream openEventStream(ServerRequest request) throws IOException {
 		if (!request.responded.compareAndSet(false, true)) {
-			throw new IOException("The response was already sent");
+			return null;
 		}
 		ResponseImpl response = ResponseImpl.of(Response.ok().type(MediaType.SERVER_SENT_EVENTS_TYPE).build());
 		CommitStream stream = new CommitStream(request, response);
@@ -939,16 +1005,25 @@ public final class ApplicationHandler {
 		if (!request.released.compareAndSet(false, true)) {
 			return;
 		}
-		if (abort && request.asyncResponse != null) {
-			request.asyncResponse.disconnected();
-		}
-		for (CompletionCallback callback : request.completionCallbacks) {
-			try {
-				callback.onComplete(unmapped);
-			} catch (RuntimeException e) {
-				LOG.log(Level.WARNING, "A completion callback failed", e);
+		try {
+			if (abort && request.asyncResponse != null) {
+				request.asyncResponse.disconnected();
 			}
+			for (CompletionCallback callback : request.completionCallbacks) {
+				try {
+					callback.onComplete(unmapped);
+				} catch (RuntimeException e) {
+					LOG.log(Level.WARNING, "A completion callback failed. The request is completed nevertheless, "
+							+ "but the callback may not have cleaned up. Correct the callback", e);
+				}
+			}
+		} finally {
+			// whatever the callbacks do, the exchange must end and the request must be counted as finished
+			end(request, abort);
 		}
+	}
+
+	private void end(ServerRequest request, boolean abort) {
 		try {
 			if (abort) {
 				request.exchange.abort();

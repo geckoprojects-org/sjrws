@@ -22,8 +22,8 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Date;
 import java.util.Deque;
 import java.util.HashMap;
@@ -31,6 +31,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
@@ -39,6 +41,7 @@ import org.eclipse.osgitech.sjrws.common.ContextLookup;
 import org.eclipse.osgitech.sjrws.common.HeaderDelegates;
 import org.eclipse.osgitech.sjrws.common.HeaderUtil;
 import org.eclipse.osgitech.sjrws.common.Headers;
+import org.eclipse.osgitech.sjrws.common.MediaTypes;
 import org.eclipse.osgitech.sjrws.common.MessageHeaders;
 import org.eclipse.osgitech.sjrws.common.UriUtil;
 import org.eclipse.osgitech.sjrws.common.Variants;
@@ -70,8 +73,11 @@ import jakarta.ws.rs.sse.SseEventSink;
 final class ServerRequest implements ContainerRequestContext, HttpHeaders, Request, ResourceInfo, ContextLookup {
 
 	enum Phase {
-		PRE_MATCHING, MATCHED, RESPONSE
+		PRE_MATCHING, MATCHING, MATCHED, RESPONSE
 	}
+
+	/** More alternatives are never needed, and comparing them with the methods costs time (CWE-407). */
+	static final int MAX_ACCEPT = 32;
 
 	private record ContextValue<T>(ContextValueProvider<T> provider, T value) {
 	}
@@ -82,7 +88,8 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 	final Exchange exchange;
 	final ServerOptions options;
 	final AtomicBoolean responded = new AtomicBoolean();
-	final List<CompletionCallback> completionCallbacks = new ArrayList<>(0);
+	/** Registered by any thread while another one completes the request. */
+	final List<CompletionCallback> completionCallbacks = new CopyOnWriteArrayList<>();
 	final Map<String, Object> properties = new HashMap<>();
 	Phase phase = Phase.PRE_MATCHING;
 	Response abortResponse;
@@ -118,6 +125,9 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 	private SecurityContext securityContext;
 	private FormData form;
 	private Map<Class<?>, ContextValue<?>> contextValues;
+	private SecurityContext currentSecurity;
+	private List<String> acceptHeader;
+	private List<MediaType> accepted;
 
 	ServerRequest(ApplicationHandler application, Exchange exchange, String path, ServerOptions options) {
 		this.application = application;
@@ -178,6 +188,30 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 		}
 	}
 
+	/** Always shows the security context of the request, also after a filter replaced it. */
+	private final class CurrentSecurity implements SecurityContext {
+
+		@Override
+		public Principal getUserPrincipal() {
+			return securityContext.getUserPrincipal();
+		}
+
+		@Override
+		public boolean isUserInRole(String role) {
+			return securityContext.isUserInRole(role);
+		}
+
+		@Override
+		public boolean isSecure() {
+			return securityContext.isSecure();
+		}
+
+		@Override
+		public String getAuthenticationScheme() {
+			return securityContext.getAuthenticationScheme();
+		}
+	}
+
 	/** Stops reading when the entity is larger than allowed, for requests without Content-Length (CWE-770). */
 	private static final class LimitedInputStream extends InputStream {
 
@@ -233,34 +267,46 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 		return resourceMethod == null ? application.globalChain() : resourceMethod.chain;
 	}
 
-	/** Runs the action when the response is complete. */
+	/** Runs the action when the response is complete, at once if it already is. */
 	void onRelease(Runnable action) {
 		synchronized (releases) {
-			releases.push(action);
+			if (!complete) {
+				releases.push(action);
+				return;
+			}
 		}
+		action.run();
 	}
 
-	/** Services stay in use until the request is complete, each of them is only acquired once. */
+	/** Services stay in use until the request is complete, each of them is kept only once. */
 	@Override
-	public synchronized Object value(Injection injection) {
-		Lease lease = leases == null ? null : leases.get(injection);
-		if (lease == null) {
-			lease = injection.acquire();
-			synchronized (releases) {
-				if (!complete) {
-					releases.push(lease::release);
-				}
+	public Object value(Injection injection) {
+		synchronized (releases) {
+			Lease lease = leases == null ? null : leases.get(injection);
+			if (lease != null) {
+				return lease.value();
 			}
-			if (complete) {
-				lease.release();
-				throw new IllegalStateException("The request is already complete");
-			}
-			if (leases == null) {
-				leases = new IdentityHashMap<>(4);
-			}
-			leases.put(injection, lease);
 		}
-		return lease.value();
+		// code of others must not run while the request is locked
+		Lease acquired = injection.acquire();
+		Lease kept;
+		synchronized (releases) {
+			kept = complete ? null : leases == null ? null : leases.get(injection);
+			if (kept == null && !complete) {
+				if (leases == null) {
+					leases = new IdentityHashMap<>(4);
+				}
+				leases.put(injection, acquired);
+				releases.push(acquired::release);
+				return acquired.value();
+			}
+		}
+		// another thread was faster, or the request ended meanwhile
+		acquired.release();
+		if (kept == null) {
+			throw new IllegalStateException("The request is already complete");
+		}
+		return kept.value();
 	}
 
 	void release() {
@@ -282,6 +328,25 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 		}
 	}
 
+	/** Values which stay the same and valid in every thread once the pre-matching filters are done. */
+	@Override
+	public Object direct(Class<?> type) {
+		if (phase == Phase.PRE_MATCHING) {
+			// a filter can still replace the URI
+			return null;
+		} else if (type == UriInfo.class) {
+			return uriInfo;
+		} else if (type == HttpHeaders.class || type == Request.class || type == ContainerRequestContext.class
+				|| type == ResourceInfo.class) {
+			return this;
+		} else if (type == SecurityContext.class) {
+			if (currentSecurity == null) {
+				currentSecurity = new CurrentSecurity();
+			}
+			return currentSecurity;
+		}
+		return application.lookup(type);
+	}
 
 	@Override
 	public Object lookup(Class<?> type) {
@@ -304,23 +369,38 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 		return value == null ? exchange.unwrap(type) : value;
 	}
 
-	private synchronized Object contextValue(Class<?> type) {
-		ContextValue<?> existing = contextValues == null ? null : contextValues.get(type);
-		if (existing != null) {
-			return existing.value();
+	private Object contextValue(Class<?> type) {
+		synchronized (releases) {
+			ContextValue<?> existing = contextValues == null ? null : contextValues.get(type);
+			if (existing != null) {
+				return existing.value();
+			}
 		}
 		ContextValueProvider<?> provider = application.contextValueProvider(type);
 		return provider == null ? null : create(type, provider);
 	}
 
-	private <T> T create(Class<?> type, ContextValueProvider<T> provider) {
+	private <T> Object create(Class<?> type, ContextValueProvider<T> provider) {
+		// code of others must not run while the request is locked
 		T value = provider.create(this);
-		if (contextValues == null) {
-			contextValues = new HashMap<>(4);
+		ContextValue<?> kept;
+		synchronized (releases) {
+			kept = complete ? null : contextValues == null ? null : contextValues.get(type);
+			if (kept == null && !complete) {
+				if (contextValues == null) {
+					contextValues = new HashMap<>(4);
+				}
+				contextValues.put(type, new ContextValue<>(provider, value));
+				releases.push(() -> provider.release(value, this));
+				return value;
+			}
 		}
-		contextValues.put(type, new ContextValue<>(provider, value));
-		onRelease(() -> provider.release(value, this));
-		return value;
+		// another thread was faster, or the request ended meanwhile
+		provider.release(value, this);
+		if (kept == null) {
+			throw new IllegalStateException("The request is already complete");
+		}
+		return kept.value();
 	}
 
 	/** The form in the entity. The entity can still be read afterwards. */
@@ -468,7 +548,17 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 
 	@Override
 	public List<MediaType> getAcceptableMediaTypes() {
-		return valid(() -> MessageHeaders.acceptableMediaTypes(headers));
+		// parsed once, unless a filter changes the header
+		List<String> header = headers.get(HttpHeaders.ACCEPT);
+		if (accepted == null || !Objects.equals(header, acceptHeader)) {
+			List<MediaType> parsed = valid(() -> MessageHeaders.acceptableMediaTypes(headers));
+			if (parsed.size() > MAX_ACCEPT) {
+				throw new BadRequestException("The Accept header has more than " + MAX_ACCEPT + " media types");
+			}
+			acceptHeader = header == null ? null : List.copyOf(header);
+			accepted = parsed == MediaTypes.ANY ? parsed : Collections.unmodifiableList(parsed);
+		}
+		return accepted;
 	}
 
 	@Override
