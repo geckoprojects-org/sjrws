@@ -14,9 +14,11 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Parameter;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -41,7 +43,6 @@ import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.Encoded;
 import jakarta.ws.rs.FormParam;
 import jakarta.ws.rs.HeaderParam;
-import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.MatrixParam;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.PathParam;
@@ -112,6 +113,40 @@ final class Parameters {
 			}
 		}
 		boolean decode = !raw;
+		try {
+			return resolve(type, genericType, annotations, outerEncoded, defaultValue, source, decode);
+		} catch (NoConverterException e) {
+			// found when the application is set up, a request would only get a status 500
+			throw new IllegalArgumentException("The values of " + source + " cannot be converted to " + e.type.getName() + " for "
+					+ describe(element) + ": the type has no ParamConverter, no public constructor with one String parameter "
+					+ "and no static method valueOf(String) or fromString(String). So the application cannot be used. "
+					+ "Register a ParamConverterProvider for the type or use another type");
+		}
+	}
+
+	/** The type of a parameter for which there is no conversion from a string. */
+	private static final class NoConverterException extends RuntimeException {
+
+		private static final long serialVersionUID = 1L;
+		private final transient Class<?> type;
+
+		NoConverterException(Class<?> type) {
+			super(null, null, false, false);
+			this.type = type;
+		}
+	}
+
+	private static String describe(AnnotatedElement element) {
+		return switch (element) {
+		case Parameter p -> "a parameter of " + p.getDeclaringExecutable();
+		case Field f -> "the field " + f;
+		case Method m -> "the method " + m;
+		default -> element.toString();
+		};
+	}
+
+	private Value resolve(Class<?> type, Type genericType, Annotation[] annotations, boolean outerEncoded, String defaultValue,
+			Annotation source, boolean decode) {
 		return switch (source) {
 		case null -> null;
 		case BeanParam p -> {
@@ -181,7 +216,7 @@ final class Parameters {
 			if (collection != null) {
 				Class<?> element = type.isArray() ? type.getComponentType() : Types.raw(Types.argument(genericType));
 				Type elementType = type.isArray() ? element : Types.argument(genericType);
-				Function<String, Object> converter = converter(element, elementType, annotations);
+				Function<String, Object> converter = required(converter(element, elementType, annotations), element);
 				return request -> {
 					List<String> values = source.apply(request(request));
 					if (values == null || values.isEmpty()) {
@@ -189,26 +224,30 @@ final class Parameters {
 					}
 					List<Object> converted = new ArrayList<>(values.size());
 					for (String value : values) {
-						converted.add(convert(converter, value, element, inUri));
+						converted.add(convert(converter, value, inUri));
 					}
 					return collection.apply(converted);
 				};
 			}
 		}
-		Function<String, Object> converter = whole == null ? converter(type, genericType, annotations) : whole;
+		Function<String, Object> converter = whole == null ? required(converter(type, genericType, annotations), type) : whole;
 		Object missing = type.isPrimitive() ? Array.get(Array.newInstance(type, 1), 0) : null;
 		return request -> {
 			List<String> values = source.apply(request(request));
 			String value = values == null || values.isEmpty() ? defaultValue : values.get(0);
-			return value == null ? missing : convert(converter, value, type, inUri);
+			return value == null ? missing : convert(converter, value, inUri);
 		};
 	}
 
-	/** Errors in the URI are answered with 404, all others with 400. The value itself is not disclosed. */
-	private static Object convert(Function<String, Object> converter, String value, Class<?> type, boolean inUri) {
+	private static Function<String, Object> required(Function<String, Object> converter, Class<?> type) {
 		if (converter == null) {
-			throw new InternalServerErrorException("Cannot convert parameters to " + type.getName());
+			throw new NoConverterException(type);
 		}
+		return converter;
+	}
+
+	/** Errors in the URI are answered with 404, all others with 400. The value itself is not disclosed. */
+	private static Object convert(Function<String, Object> converter, String value, boolean inUri) {
 		try {
 			return converter.apply(value);
 		} catch (WebApplicationException e) {
@@ -251,7 +290,7 @@ final class Parameters {
 		return null;
 	}
 
-	/** The conversions of chapter 3.2. {@code null} if there is none, which only matters if there is a value. */
+	/** The conversions of chapter 3.2. {@code null} if there is none. */
 	private Function<String, Object> converter(Class<?> type, Type genericType, Annotation[] annotations) {
 		Function<String, Object> provided = provided(type, genericType, annotations);
 		if (provided != null) {
