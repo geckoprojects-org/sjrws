@@ -39,6 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
+import org.osgi.framework.ServiceReference;
 import org.osgi.service.cm.ConfigurationAdmin;
 import org.osgi.test.common.annotation.InjectBundleContext;
 import org.osgi.test.common.annotation.InjectService;
@@ -69,7 +70,13 @@ class ConfigurationTest {
 
 	@AfterEach
 	void close() throws IOException, InterruptedException {
-		configure(Map.of("sjrws.port", 0));
+		// the change is applied later: without waiting for it, the server is replaced under the next test
+		String mark = Long.toString(System.nanoTime());
+		configure(Map.of("sjrws.port", 0, "test.mark", mark));
+		await(() -> {
+			ServiceReference<?> current = whiteboard.reference();
+			return current != null && mark.equals(current.getProperty("test.mark"));
+		});
 		whiteboard.close();
 		// the next test needs the server
 		new WhiteboardFixture(context).close();
@@ -99,7 +106,8 @@ class ConfigurationTest {
 		await(() -> whiteboard.runtime() == null);
 		assertFalse(isAvailable(endpoint.resolve("hello")));
 		configure(Map.of("sjrws.port", 0));
-		await(() -> whiteboard.runtime() != null);
+		// the runtime is announced before its applications are routed
+		await(() -> whiteboard.runtime() != null && whiteboard.status("hello") == 200);
 		assertEquals("a", whiteboard.get("hello").body());
 	}
 
