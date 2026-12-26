@@ -15,18 +15,18 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
 import java.io.Reader;
 import java.net.URI;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CountDownLatch;
+import java.util.TreeSet;
 import java.util.concurrent.Future;
 
+import org.eclipse.osgitech.sjrws.client.ClientImpl.Lease;
 import org.eclipse.osgitech.sjrws.client.transport.TransportRequest;
 import org.eclipse.osgitech.sjrws.client.transport.TransportResponse;
 import org.eclipse.osgitech.sjrws.common.Config;
@@ -74,6 +74,22 @@ final class InvocationImpl implements Invocation {
 			"transfer-encoding");
 	private static final String COOKIE = "Cookie";
 	private static final String USER_AGENT = "User-Agent";
+	/** The characters of a token in RFC 9110: methods and the names of headers consist of them. */
+	private static final boolean[] TOKEN = new boolean[128];
+	/**
+	 * How much of the entity of an error is kept for the exception. The application did not ask for it, so a
+	 * server must not be able to fill the memory with it (CWE-770).
+	 */
+	private static final int MAX_ERROR_ENTITY = 64 * 1024;
+
+	static {
+		for (char c = '0'; c <= 'z'; c++) {
+			TOKEN[c] = Character.isLetterOrDigit(c);
+		}
+		for (char c : "!#$%&'*+-.^_`|~".toCharArray()) {
+			TOKEN[c] = true;
+		}
+	}
 
 	private final ClientImpl client;
 	private final Config config;
@@ -106,14 +122,20 @@ final class InvocationImpl implements Invocation {
 	}
 
 	/** @param endless whether the response is an event stream, which can be silent for any time */
-	Response invoke(boolean endless) {
+	ResponseImpl invoke(boolean endless) {
 		Headers<Object> copy = new Headers<>();
 		headers.forEach(copy::addAll);
-		return client.with(config,
-				runtime -> exchange(runtime, new ClientRequest(client, runtime, uri, method, copy, entity, properties), endless));
+		Lease lease = client.enter(config);
+		try {
+			return lease.call(runtime -> exchange(runtime, lease,
+					new ClientRequest(client, runtime, uri, method, copy, entity, properties), endless));
+		} finally {
+			// a response has got a hold of its own, until it is read or closed
+			lease.release();
+		}
 	}
 
-	private Response exchange(ClientRuntime runtime, ClientRequest request, boolean endless) {
+	private ResponseImpl exchange(ClientRuntime runtime, Lease lease, ClientRequest request, boolean endless) {
 		try {
 			for (ClientRequestFilter filter : runtime.requestFilters()) {
 				filter.filter(request);
@@ -121,7 +143,8 @@ final class InvocationImpl implements Invocation {
 					break;
 				}
 			}
-			ResponseImpl response = request.abortResponse() == null ? send(runtime, request, endless) : aborted(runtime, request);
+			ResponseImpl response = request.abortResponse() == null ? send(runtime, lease, request, endless)
+					: aborted(runtime, request);
 			ClientResponse context = new ClientResponse(response);
 			try {
 				for (ClientResponseFilter filter : runtime.responseFilters()) {
@@ -163,28 +186,143 @@ final class InvocationImpl implements Invocation {
 					given.getEntityAnnotations(), type, copy, out, request.properties());
 			content = out.toByteArray();
 		}
-		return response(request, given.getStatusInfo(), copy, new ByteArrayInputStream(content));
+		return response(request, null, given.getStatusInfo(), copy, new ByteArrayInputStream(content));
 	}
 
-	private ResponseImpl send(ClientRuntime runtime, ClientRequest request, boolean endless) throws IOException, InterruptedException {
+	/**
+	 * Methods and names of headers go to the connection as they are, and not every HTTP client checks
+	 * them. Without this, a value from outside could add a request line or headers (CWE-113).
+	 */
+	private static String token(String value, String what) {
+		for (int i = 0; i < value.length(); i++) {
+			char c = value.charAt(i);
+			if (c >= TOKEN.length || !TOKEN[c]) {
+				throw new IllegalArgumentException("The " + what + " contains a character which is not allowed there, at index "
+						+ i + ". The request was not sent. Only letters, digits and some signs like - are possible");
+			}
+		}
+		if (value.isEmpty()) {
+			throw new IllegalArgumentException("The " + what + " is empty. The request was not sent");
+		}
+		return value;
+	}
+
+	/** Some HTTP clients only send the lower byte of a character, which can be a line break. */
+	private static String value(String value) {
+		for (int i = 0; i < value.length(); i++) {
+			if (value.charAt(i) > 0xff) {
+				throw new IllegalArgumentException("The value of a header contains a character which cannot be sent, at index "
+						+ i + ". The request was not sent. Encode the value, for example as in RFC 8187");
+			}
+		}
+		return HeaderUtil.checked(value);
+	}
+
+	private ResponseImpl send(ClientRuntime runtime, Lease lease, ClientRequest request, boolean endless)
+			throws IOException, InterruptedException {
+		long start = System.nanoTime();
+		String verb = token(request.getMethod(), "HTTP method");
 		Body body = body(runtime, request);
-		Headers<String> sent = new Headers<>();
-		request.getStringHeaders().forEach((name, values) -> {
-			if (name.equalsIgnoreCase(COOKIE)) {
-				sent.putSingle(name, HeaderUtil.checked(String.join("; ", values)));
-			} else if (!MANAGED.contains(name.toLowerCase(Locale.ROOT))) {
-				values.forEach(v -> sent.add(name, HeaderUtil.checked(v)));
+		boolean success = false;
+		try {
+			Headers<String> sent = new Headers<>();
+			request.getStringHeaders().forEach((name, values) -> {
+				token(name, "name of a header");
+				if (name.equalsIgnoreCase(COOKIE)) {
+					sent.putSingle(name, value(String.join("; ", values)));
+				} else if (!MANAGED.contains(name.toLowerCase(Locale.ROOT))) {
+					values.forEach(v -> sent.add(name, value(v)));
+				}
+			});
+			if (!sent.containsKey(USER_AGENT)) {
+				// the default of a transport could disclose the exact versions
+				sent.putSingle(USER_AGENT, "sjrws");
+			}
+			Connections connections = client.connections();
+			TransportResponse response;
+			try {
+				response = client.connector().send(new TransportRequest(verb, request.getUri(), sent, body.content(), body.length()));
+			} catch (IOException e) {
+				throw new ProcessingException(Failures.describe(e, request.getUri(), connections.options(), client.isClosed()), e);
+			}
+			Headers<Object> received = headers(response.headers());
+			boolean events = endless && response.status() == 200;
+			InputStream content;
+			if (empty(verb, response.status(), received)) {
+				// nothing to read and nothing to wait for, also if the application never closes the response
+				close(response.body());
+				close(body.content());
+				content = InputStream.nullInputStream();
+			} else {
+				content = content(response.body(), events, lease, body.streamed() ? body.content() : null, start);
+			}
+			if (contradicting(received.get(HttpHeaders.CONTENT_LENGTH))) {
+				close(content);
+				throw new ProcessingException("The response has several Content-Length headers which differ, so its end is not "
+						+ "known and it was dropped. Check the server and the proxies on the way to it");
+			}
+			success = true;
+			return response(request, events ? null : lease, StatusLine.of(response.status()), received, content);
+		} finally {
+			if (!success) {
+				// no transport can forget it then, and the thread which writes the entity ends
+				close(body.content());
+			}
+		}
+	}
+
+	/**
+	 * @param events whether the entity is an event stream. Nobody knows when it ends, so it gets no timeout
+	 *               and does not keep the extensions
+	 * @param sent   the entity of the request if another thread writes it, otherwise {@code null}
+	 */
+	private InputStream content(InputStream in, boolean events, Lease lease, InputStream sent, long start) {
+		Connections connections = client.connections();
+		Duration read = events ? Duration.ZERO : connections.options().readTimeout();
+		Duration total = events ? Duration.ZERO : connections.totalTimeout();
+		if (events && sent == null) {
+			return in;
+		}
+		boolean held = !events && lease.retain();
+		return new ResponseStream(in, connections.timeouts(), read, total, start, () -> {
+			close(sent);
+			if (held) {
+				lease.release();
 			}
 		});
-		if (!sent.containsKey(USER_AGENT)) {
-			// the default of a transport could disclose the exact versions
-			sent.putSingle(USER_AGENT, "sjrws");
+	}
+
+	/** Whether the headers say that there is no entity. */
+	private static boolean empty(String verb, int status, Headers<Object> received) {
+		if (verb.equals("HEAD") || status == 204 || status == 304) {
+			return true;
 		}
-		TransportResponse response = client.connector()
-				.send(new TransportRequest(request.getMethod(), request.getUri(), sent, body.content(), body.length()));
-		InputStream content = endless || client.readTimeout().isZero() ? response.body()
-				: new TimeoutInputStream(response.body(), client.readTimeout());
-		return response(request, StatusLine.of(response.status()), headers(response.headers()), content);
+		List<Object> lengths = received.get(HttpHeaders.CONTENT_LENGTH);
+		return lengths != null && lengths.size() == 1 && "0".equals(lengths.get(0).toString().trim());
+	}
+
+	private static void close(InputStream stream) {
+		if (stream != null) {
+			try {
+				stream.close();
+			} catch (IOException e) {
+				// nobody reads it any more
+			}
+		}
+	}
+
+	/** A response with two lengths is read differently by different parties (CWE-444). */
+	private static boolean contradicting(List<Object> lengths) {
+		if (lengths == null || lengths.size() == 1 && lengths.get(0).toString().indexOf(',') < 0) {
+			return false;
+		}
+		Set<String> distinct = new TreeSet<>();
+		for (Object length : lengths) {
+			for (String part : length.toString().split(",")) {
+				distinct.add(part.trim());
+			}
+		}
+		return distinct.size() > 1;
 	}
 
 	private static Headers<Object> headers(Map<String, List<String>> received) {
@@ -213,129 +351,73 @@ final class InvocationImpl implements Invocation {
 		return new String(chars);
 	}
 
-	private ResponseImpl response(ClientRequest request, Response.StatusType status, Headers<Object> received,
+	/** @param lease what the request used and the entity still holds, {@code null} if there is nothing like that */
+	private ResponseImpl response(ClientRequest request, Lease lease, Response.StatusType status, Headers<Object> received,
 			InputStream content) {
 		return new ResponseImpl(status, received, content, (type, genericType, annotations, in) -> {
 			MediaType mediaType = MessageHeaders.mediaType(received);
-			// this can be much later than the request, so extensions may have been replaced in the meantime
-			return client.<Object, IOException>with(config, runtime -> MessageBodies.read(runtime.providers(),
+			ClientImpl.Task<Object, IOException> read = runtime -> MessageBodies.read(runtime.providers(),
 					runtime.readerInterceptors(), type, genericType, annotations,
 					mediaType == null ? MediaType.APPLICATION_OCTET_STREAM_TYPE : mediaType,
-					Headers.copyOf(Headers.toStrings(received)), in, request.properties()));
-		});
+					Headers.copyOf(Headers.toStrings(received)), in, request.properties());
+			if (lease != null && lease.retain()) {
+				// the entity is read with the extensions of its request, they are kept until its end
+				try {
+					return lease.call(read);
+				} finally {
+					lease.release();
+				}
+			}
+			// a buffered entity can be read much later, so extensions may have been replaced in the meantime
+			return client.with(config, read);
+		}, client.connections().maxEntitySize());
 	}
 
-	/** The content is {@code null} if there is no body, the length is -1 if it is not known. */
-	private record Body(InputStream content, long length) {
+	/**
+	 * The content is {@code null} if there is no body, the length is -1 if it is not known.
+	 *
+	 * @param streamed whether another thread writes the content while it is sent
+	 */
+	private record Body(InputStream content, long length, boolean streamed) {
 	}
 
 	private Body body(ClientRuntime runtime, ClientRequest request) throws IOException, InterruptedException {
 		Object value = request.getEntity();
 		if (value == null) {
-			return new Body(null, 0);
+			return new Body(null, 0, false);
 		}
 		if (!(value instanceof InputStream || value instanceof StreamingOutput || value instanceof File || value instanceof Path
 				|| value instanceof Reader)) {
 			ByteArrayOutputStream out = new ByteArrayOutputStream();
 			write(runtime, request, out);
-			return new Body(new ByteArrayInputStream(out.toByteArray()), out.size());
+			return new Body(new ByteArrayInputStream(out.toByteArray()), out.size(), false);
 		}
-		// entities of any size: another thread writes them while they are sent
-		PipedInputStream in = new PipedInputStream(8 * 1024);
-		PipedOutputStream pipe = new PipedOutputStream(in);
-		CountDownLatch started = new CountDownLatch(1);
-		IOException[] failure = new IOException[1];
-		Future<?> writer = client.executor().submit(() -> {
-			try (OutputStream out = new SignallingStream(pipe, started)) {
-				ScopedValue.where(ContextLookup.CURRENT, runtime).<Void, IOException>call(() -> {
-					write(runtime, request, out);
-					return null;
-				});
-			} catch (IOException | RuntimeException e) {
-				failure[0] = e instanceof IOException io ? io : new IOException(e);
-			} finally {
-				started.countDown();
-			}
-		});
-		// the headers are complete when the first byte is written
-		started.await();
-		return new Body(new FailingStream(in, writer, failure), -1);
-	}
-
-	private static final class SignallingStream extends OutputStream {
-
-		private final OutputStream out;
-		private final CountDownLatch started;
-
-		SignallingStream(OutputStream out, CountDownLatch started) {
-			this.out = out;
-			this.started = started;
-		}
-
-		@Override
-		public void write(int b) throws IOException {
-			started.countDown();
-			out.write(b);
-		}
-
-		@Override
-		public void write(byte[] bytes, int offset, int length) throws IOException {
-			started.countDown();
-			out.write(bytes, offset, length);
-		}
-
-		@Override
-		public void flush() throws IOException {
-			out.flush();
-		}
-
-		@Override
-		public void close() throws IOException {
-			out.close();
-		}
-	}
-
-	/** Reports a failure of the writer at the end of the stream, otherwise a part would look complete. */
-	private static final class FailingStream extends InputStream {
-
-		private final InputStream in;
-		private final Future<?> writer;
-		private final IOException[] failure;
-
-		FailingStream(InputStream in, Future<?> writer, IOException[] failure) {
-			this.in = in;
-			this.writer = writer;
-			this.failure = failure;
-		}
-
-		private int check(int n) throws IOException {
-			if (n < 0) {
+		// entities of any size: another thread writes them while they are sent. It is one of the client, as an
+		// executor of the application may have no thread left, and the caller would wait for ever
+		BodyPipe pipe = new BodyPipe();
+		boolean success = false;
+		try {
+			pipe.writer(client.connections().internal().submit(() -> {
+				IOException failure = null;
 				try {
-					writer.get();
-				} catch (Exception e) {
-					throw new IOException(e);
+					ScopedValue.where(ContextLookup.CURRENT, runtime).<Void, IOException>call(() -> {
+						write(runtime, request, pipe.out());
+						return null;
+					});
+				} catch (IOException | RuntimeException e) {
+					failure = e instanceof IOException io ? io : new IOException(e);
+				} finally {
+					pipe.finish(failure);
 				}
-				if (failure[0] != null) {
-					throw failure[0];
-				}
+			}));
+			// the headers are complete when the first byte is written
+			pipe.awaitStart();
+			success = true;
+			return new Body(pipe.in(), -1, true);
+		} finally {
+			if (!success) {
+				pipe.close();
 			}
-			return n;
-		}
-
-		@Override
-		public int read() throws IOException {
-			return check(in.read());
-		}
-
-		@Override
-		public int read(byte[] buffer, int offset, int length) throws IOException {
-			return check(in.read(buffer, offset, length));
-		}
-
-		@Override
-		public void close() throws IOException {
-			in.close();
-			writer.cancel(true);
 		}
 	}
 
@@ -361,16 +443,24 @@ final class InvocationImpl implements Invocation {
 	@Override
 	@SuppressWarnings("unchecked")
 	public <T> T invoke(GenericType<T> type) {
-		Response response = invoke();
+		ResponseImpl response = invoke(false);
 		if (type.getRawType() == Response.class) {
 			return (T) response;
 		}
 		if (response.getStatusInfo().getFamily() == Family.SUCCESSFUL) {
 			return response.readEntity(type);
 		}
-		// the exception can be kept for a long time, so do not keep the connection with it
-		response.bufferEntity();
-		throw exception(response);
+		throw exception(buffered(client, response));
+	}
+
+	/**
+	 * Reads the beginning of the entity of an error, so that the exception does not keep the connection.
+	 * The read timeout is enough time for all of it, as nobody waits for this entity.
+	 */
+	static Response buffered(ClientImpl client, ResponseImpl response) {
+		Connections connections = client.connections();
+		response.bufferPrefix(Math.min(MAX_ERROR_ENTITY, connections.maxEntitySize()), connections.options().readTimeout());
+		return response;
 	}
 
 	static WebApplicationException exception(Response response) {
