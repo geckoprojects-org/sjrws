@@ -79,7 +79,7 @@ Für Instanzen, die SJRWS selbst erzeugt, ruft es Methoden ohne Parameter mit `j
 | Resource oder Sub-Resource aus einer Klasse, je Request | nach der Injektion, vor der Methode | sobald die Antwort vollständig ist, auch nach Fehlern und Abbrüchen |
 | Provider oder Feature aus `Application.getClasses()` | wenn die Anwendung eingerichtet wird | wenn die Anwendung ersetzt oder beendet ist und ihr letzter Request fertig ist |
 
-Für OSGi-Services und für Instanzen aus `getSingletons()` gilt das nicht, ihren Lebenszyklus bestimmt, wer sie erzeugt hat. Im Servlet-Container ohne OSGi wird `@PreDestroy` der Provider noch nicht aufgerufen.
+Für OSGi-Services und für Instanzen aus `getSingletons()` gilt das nicht, ihren Lebenszyklus bestimmt, wer sie erzeugt hat.
 
 ## Servlet Whiteboard
 

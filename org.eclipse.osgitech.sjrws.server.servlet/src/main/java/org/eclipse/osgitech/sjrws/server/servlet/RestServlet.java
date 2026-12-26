@@ -47,6 +47,7 @@ public class RestServlet extends HttpServlet {
 
 	/** Only if the servlet was created by the container, otherwise the creator ends the requests. */
 	private transient ApplicationHandler handler;
+	private transient Router router;
 	private transient int shutdownTimeout;
 
 	/** The application is an init parameter. */
@@ -73,7 +74,7 @@ public class RestServlet extends HttpServlet {
 		}
 		Map<String, Object> properties = new HashMap<>(application.getProperties());
 		getServletConfig().getInitParameterNames().asIterator().forEachRemaining(n -> properties.put(n, getInitParameter(n)));
-		Router router = new Router(ServerOptions.of(properties).withoutHostDefaults());
+		router = new Router(ServerOptions.of(properties).withoutHostDefaults());
 		handler = ApplicationHandler.of(application, getServletContext().getContextPath() + mapping());
 		router.setApplications(List.of(handler));
 		shutdownTimeout = router.options().shutdownTimeout();
@@ -82,7 +83,8 @@ public class RestServlet extends HttpServlet {
 
 	/**
 	 * The container only waits for requests which are in the servlet. Event streams and suspended
-	 * requests would use the application after it was removed, so they are ended here.
+	 * requests would use the application after it was removed, so they are ended here. Nobody else
+	 * knows the providers which were created for the application, so they are ended as well.
 	 */
 	@Override
 	public void destroy() {
@@ -91,7 +93,13 @@ public class RestServlet extends HttpServlet {
 		}
 		requests.awaitIdle(shutdownTimeout);
 		handler.disconnect(true);
+		// a retired handler must not get requests any more
+		router.setApplications(List.of());
+		// calls @PreDestroy as soon as the last request is complete
+		handler.retire(() -> {
+		});
 		handler = null;
+		router = null;
 		// the container may initialize the servlet again
 		requests = null;
 	}

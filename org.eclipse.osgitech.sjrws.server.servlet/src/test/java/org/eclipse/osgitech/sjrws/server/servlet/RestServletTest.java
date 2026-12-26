@@ -29,7 +29,11 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.ClientBuilder;
+import jakarta.annotation.PreDestroy;
 import jakarta.ws.rs.container.AsyncResponse;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerResponseContext;
+import jakarta.ws.rs.container.ContainerResponseFilter;
 import jakarta.ws.rs.container.Suspended;
 import jakarta.ws.rs.core.Application;
 import jakarta.ws.rs.core.Response;
@@ -54,6 +58,52 @@ class RestServletTest {
 		public void later(@Suspended AsyncResponse response) {
 			this.response = response;
 			suspended.countDown();
+		}
+	}
+
+	/** A provider which the servlet creates and therefore has to end. */
+	public static class Closing implements ContainerResponseFilter {
+
+		static final CountDownLatch DESTROYED = new CountDownLatch(1);
+
+		@PreDestroy
+		void end() {
+			DESTROYED.countDown();
+		}
+
+		@Override
+		public void filter(ContainerRequestContext request, ContainerResponseContext response) {
+			// only its end matters
+		}
+	}
+
+	/** Nobody else knows the providers of the application, so they would never be told that it is over. */
+	@Test
+	void destroyEndsTheProviders() throws Exception {
+		Server server = new Server();
+		ServerConnector connector = new ServerConnector(server);
+		connector.setHost("localhost");
+		server.addConnector(connector);
+		ServletContextHandler context = new ServletContextHandler("/");
+		ServletHolder holder = new ServletHolder(new RestServlet(new Application() {
+
+			@Override
+			public Set<Class<?>> getClasses() {
+				return Set.of(Service.class, Closing.class);
+			}
+		}));
+		holder.setAsyncSupported(true);
+		context.addServlet(holder, "/*");
+		server.setHandler(context);
+		server.start();
+		try (Client client = ClientBuilder.newClient()) {
+			URI base = URI.create("http://localhost:" + connector.getLocalPort() + "/");
+			assertEquals("ok", client.target(base).request().get(String.class));
+			assertEquals(1, Closing.DESTROYED.getCount());
+			context.stop();
+			assertTrue(Closing.DESTROYED.await(10, TimeUnit.SECONDS), "@PreDestroy was not called");
+		} finally {
+			server.stop();
 		}
 	}
 
