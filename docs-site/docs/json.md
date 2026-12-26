@@ -29,7 +29,7 @@ Die Message Body Reader und Writer von Eclipse Fennec (`org.eclipse.fennec.codec
 - Das Bundle importiert `jakarta.ws.rs` nur bis Version 4 (ausschließlich) und Jersey-Pakete als Pflicht.
 - `CodecResourceSetFeature` stellt das `ResourceSet` über HK2 bereit.
 
-Mit angepassten Importen laufen die HTTP-Tests von Fennec Codec auch mit SJRWS. An die Stelle des Features tritt ein [`ContextValueProvider`](#eigene-typen-fur-context).
+Mit angepassten Importen laufen die HTTP-Tests von Fennec Codec und die Filter-Tests des Fennec Model Atlas auch mit SJRWS. An die Stelle des Features tritt ein [`ContextValueProvider`](#eigene-typen-fur-context).
 
 ## Eigene Typen für `@Context`
 
