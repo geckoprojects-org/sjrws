@@ -11,6 +11,7 @@ package org.eclipse.osgitech.sjrws.client.netty;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -61,6 +62,9 @@ final class Exchange {
 	private boolean complete;
 	private boolean wanted = true;
 
+	/** Why the request could not be sent completely. Only used by the thread which sends. */
+	private IOException unsent;
+
 	Exchange(Connection connection) {
 		this.connection = connection;
 	}
@@ -87,7 +91,17 @@ final class Exchange {
 			} else {
 				upload(request, written, deadline);
 			}
-			TransportResponse result = response(deadline);
+			TransportResponse result;
+			try {
+				result = response(deadline);
+			} catch (IOException e) {
+				if (unsent != null && !(e instanceof SocketTimeoutException)) {
+					// there is no response either, and this is where it began
+					unsent.addSuppressed(e);
+					throw unsent;
+				}
+				throw e;
+			}
 			success = true;
 			return result;
 		} finally {
@@ -152,7 +166,14 @@ final class Exchange {
 		}
 	}
 
-	/** @return {@code false} if the server answered without waiting for the rest of the body */
+	/**
+	 * A request which cannot be sent is no reason to give up: a server which does not want the body
+	 * answers and closes the connection, which fails the upload, but its response has arrived or is on
+	 * the way. So the response decides, and only without one the request has failed.
+	 *
+	 * @return {@code false} if the server answered without waiting for the rest of the body, or does
+	 *         not take it any more
+	 */
 	private boolean await(ChannelFuture written, Deadline deadline) throws IOException, InterruptedException {
 		if (!written.isDone()) {
 			written.addListener(f -> signal());
@@ -172,7 +193,8 @@ final class Exchange {
 			lock.unlock();
 		}
 		if (!written.isSuccess()) {
-			throw new IOException("The request could not be sent", written.cause());
+			unsent = new IOException("The request could not be sent", written.cause());
+			return false;
 		}
 		return true;
 	}

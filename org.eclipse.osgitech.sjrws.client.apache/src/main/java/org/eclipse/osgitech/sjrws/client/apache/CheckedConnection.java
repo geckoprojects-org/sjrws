@@ -11,6 +11,8 @@ package org.eclipse.osgitech.sjrws.client.apache;
 
 import java.io.IOException;
 import java.net.Socket;
+import java.io.FilterInputStream;
+import java.io.InputStream;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.apache.hc.client5.http.impl.io.DefaultHttpResponseParserFactory;
@@ -55,7 +57,49 @@ final class CheckedConnection extends DefaultManagedHttpClientConnection {
 		}
 	}
 
+	/** The body of a request, which tells when it cannot be read: that is not the fault of the connection. */
+	static final class Source extends FilterInputStream {
+
+		/** A failure of the body and not of the connection. Its cause is what the body has thrown. */
+		static final class Failure extends IOException {
+
+			private static final long serialVersionUID = 1L;
+
+			Failure(IOException cause) {
+				super(cause);
+			}
+		}
+
+		Source(InputStream body) {
+			super(body);
+		}
+
+		@Override
+		public int read() throws IOException {
+			try {
+				return super.read();
+			} catch (IOException e) {
+				throw new Failure(e);
+			}
+		}
+
+		@Override
+		public int read(byte[] buffer, int offset, int length) throws IOException {
+			try {
+				return super.read(buffer, offset, length);
+			} catch (IOException e) {
+				throw new Failure(e);
+			}
+		}
+	}
+
 	private final Probe probe;
+
+	/** Why the body of the current request could not be sent, {@code null} if it was or is being sent. */
+	private volatile IOException unsent;
+
+	/** The thread which sends the body of a request right now. */
+	private volatile Thread sender;
 
 	private CheckedConnection(Probe probe) {
 		super("sjrws-" + IDS.incrementAndGet(), null, null, null, null, null, null, probe);
@@ -79,6 +123,65 @@ final class CheckedConnection extends DefaultManagedHttpClientConnection {
 			throw new IOException("The server sent data after the end of its previous response. The connection was closed "
 					+ "and the request was not sent on it. Check the server and the proxies on the way to it");
 		}
+		unsent = null;
 		super.sendRequestHeader(request);
+	}
+
+	/**
+	 * A body which cannot be sent is no reason to give up: a server which does not want it answers and
+	 * closes the connection, which fails the upload, but its response has arrived or is on the way.
+	 * This client reads nothing before the request is sent. So the response is read after the
+	 * failure, and only without one the request has failed.
+	 */
+	@Override
+	public void sendRequestEntity(ClassicHttpRequest request) throws HttpException, IOException {
+		sender = Thread.currentThread();
+		try {
+			super.sendRequestEntity(request);
+		} catch (Source.Failure | RuntimeException e) {
+			// the server waits for the rest and will not answer
+			sender = null;
+			close(CloseMode.IMMEDIATE);
+			throw e;
+		} catch (IOException e) {
+			unsent = e;
+		} finally {
+			sender = null;
+		}
+	}
+
+	/** The connection closes itself when the body cannot be sent, which would drop the response. Others can still cancel. */
+	@Override
+	public void close(CloseMode mode) {
+		if (Thread.currentThread() != sender) {
+			super.close(mode);
+		}
+	}
+
+	@Override
+	public void flush() throws IOException {
+		if (unsent == null) {
+			super.flush();
+		}
+	}
+
+	@Override
+	public ClassicHttpResponse receiveResponseHeader() throws HttpException, IOException {
+		IOException failure = unsent;
+		if (failure == null) {
+			return super.receiveResponseHeader();
+		}
+		try {
+			return super.receiveResponseHeader();
+		} catch (HttpException | IOException | RuntimeException e) {
+			failure.addSuppressed(e);
+			throw failure;
+		}
+	}
+
+	/** Half a request was sent on this connection, so the pool must not use it again. */
+	@Override
+	public boolean isConsistent() {
+		return unsent == null && super.isConsistent();
 	}
 }

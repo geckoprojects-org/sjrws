@@ -46,6 +46,8 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	private boolean interim;
 	private boolean keepAlive;
 	private boolean uploading;
+	/** Whether something could not be sent. The connection stays open for the response, but is not used again. */
+	private boolean broken;
 
 	Connection(NettyConnector connector, Address address) {
 		this.connector = connector;
@@ -73,7 +75,7 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	}
 
 	ChannelFuture write(Object message) {
-		return context.writeAndFlush(message);
+		return context.writeAndFlush(message).addListener(sent -> broken |= !sent.isSuccess());
 	}
 
 	void read() {
@@ -134,7 +136,7 @@ final class Connection extends ChannelInboundHandlerAdapter {
 			current.receive(ByteBufUtil.getBytes(content.content()));
 		}
 		if (object instanceof LastHttpContent) {
-			if (keepAlive && !uploading) {
+			if (keepAlive && !uploading && !broken) {
 				release(ctx);
 			} else {
 				synchronized (this) {
