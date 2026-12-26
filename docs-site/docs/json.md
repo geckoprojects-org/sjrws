@@ -20,7 +20,11 @@ public Map<String, Object> status() {
 - Die Provider der Anwendung haben immer Vorrang, auch die vorgeschriebenen Standard-Provider.
 - Ungültiges JSON beantwortet der Server mit 400. Beim Client gibt es eine `ProcessingException`.
 - `json.nano` erlaubt höchstens 100 Ebenen, damit tief verschachtelte Daten den Stack nicht füllen.
+- `json.nano` erlaubt höchstens 1000 Zeichen je Zahl, denn längere Zahlen kosten beim Umwandeln viel Rechenzeit. Die Antwort ist 400.
+- `json.nano` liefert die Elemente in der deklarierten Klasse: `List<Long>` enthält `Long`, auch bei kleinen Zahlen. Möglich sind `Object`, `String`, `Boolean`, `Number`, `Integer`, `Long`, `Short`, `Byte`, `Double`, `Float`, `BigInteger`, `BigDecimal` sowie `Map`, `List` und `Collection` davon. Passt ein Element nicht, zum Beispiel ein Text oder `1.5` in `List<Long>`, ist die Antwort 400. Andere Elementklassen bleiben anderen Providern überlassen.
 - Eine eigene `Jsonb`-Instanz liefert ein `ContextResolver<Jsonb>`.
+- `json.b` sucht die Implementierung beim ersten JSON-Entity. Fehlt sie, ist die Antwort 500 mit einer Meldung im Log, und das nächste Entity sucht erneut. In OSGi gibt das Modul `Jsonb` und die Fabriken von JSON-P frei, sobald ein Bundle stoppt, aktualisiert oder entfernt wird. Eine ausgetauschte Implementierung gilt deshalb ohne Neustart.
+- Ohne OSGi hat jeder Client und jeder Server seine eigene `Jsonb`-Instanz. Clients sollten deshalb wiederverwendet werden.
 
 ## Bundles für eigene Klassen
 

@@ -14,7 +14,9 @@ import jakarta.ws.rs.core.Feature;
 import jakarta.ws.rs.core.FeatureContext;
 
 import org.osgi.framework.Constants;
+import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Deactivate;
 
 /**
  * Adds JSON-B and JSON-P entities. Servers and clients find this feature by themselves. In OSGi it is an
@@ -26,12 +28,27 @@ import org.osgi.service.component.annotations.Component;
 		Constants.SERVICE_RANKING + ":Integer=-1000" })
 public final class JsonBindingFeature implements Feature {
 
+	/** Belongs to this feature: without OSGi it goes away with the client or server, in OSGi with the component. */
+	private final Implementations implementations = new Implementations();
+	private Runnable watch;
+
+	@Activate
+	void activate() {
+		watch = ImplementationWatch.start(implementations);
+	}
+
+	@Deactivate
+	void deactivate() {
+		watch.run();
+		implementations.release();
+	}
+
 	@Override
 	public boolean configure(FeatureContext context) {
 		RuntimeType runtime = context.getConfiguration().getRuntimeType();
 		// after the standard providers
-		context.register(new JsonValueProvider(runtime), Integer.MAX_VALUE);
-		context.register(new JsonBindingProvider(runtime), Integer.MAX_VALUE);
+		context.register(new JsonValueProvider(runtime, implementations), Integer.MAX_VALUE);
+		context.register(new JsonBindingProvider(runtime, implementations), Integer.MAX_VALUE);
 		return true;
 	}
 }
