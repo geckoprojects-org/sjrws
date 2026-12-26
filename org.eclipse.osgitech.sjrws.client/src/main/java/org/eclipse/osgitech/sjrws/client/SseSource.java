@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import org.eclipse.osgitech.sjrws.common.HeaderDelegates;
+import org.eclipse.osgitech.sjrws.common.ResponseImpl;
 
 import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.client.WebTarget;
@@ -36,6 +37,8 @@ public final class SseSource implements SseEventSource {
 
 	/** A single event cannot fill the memory (CWE-770). */
 	private static final int MAX_EVENT_SIZE = 1024 * 1024;
+	/** Milliseconds. A server can ask for patience, but not silence the source for ever. */
+	private static final long MAX_RETRY_AFTER = 60 * 60 * 1000;
 
 	private record Listener(Consumer<InboundSseEvent> onEvent, Consumer<Throwable> onError, Runnable onComplete) {
 	}
@@ -44,6 +47,8 @@ public final class SseSource implements SseEventSource {
 	private final List<Listener> listeners = new CopyOnWriteArrayList<>();
 	private final CountDownLatch connected = new CountDownLatch(1);
 	private volatile long reconnectDelay;
+	/** Milliseconds the server asked for with its last response, only for the next attempt. Negative if it did not. */
+	private long retryAfter = -1;
 	private volatile Response response;
 	private volatile boolean closed;
 	private Thread thread;
@@ -130,7 +135,9 @@ public final class SseSource implements SseEventSource {
 	private void run() {
 		try {
 			while (!closed && connect()) {
-				Thread.sleep(reconnectDelay);
+				long delay = retryAfter < 0 ? reconnectDelay : retryAfter;
+				retryAfter = -1;
+				Thread.sleep(delay);
 			}
 		} catch (InterruptedException e) {
 			// closed while waiting
@@ -147,51 +154,69 @@ public final class SseSource implements SseEventSource {
 
 	/** @return whether to connect again */
 	private boolean connect() {
-		InvocationBuilder request = (InvocationBuilder) target.request(MediaType.SERVER_SENT_EVENTS_TYPE);
-		request.header(HttpHeaders.CACHE_CONTROL, "no-cache");
-		if (lastEventId != null) {
-			request.header(HttpHeaders.LAST_EVENT_ID_HEADER, lastEventId);
-		}
-		try (Response current = request.build("GET").invoke(true)) {
-			response = current;
-			if (closed || current.getStatus() == 204) {
-				return false;
+		try {
+			InvocationBuilder request = (InvocationBuilder) target.request(MediaType.SERVER_SENT_EVENTS_TYPE);
+			request.header(HttpHeaders.CACHE_CONTROL, "no-cache");
+			if (lastEventId != null) {
+				request.header(HttpHeaders.LAST_EVENT_ID_HEADER, lastEventId);
 			}
-			if (current.getStatus() == 503 && current.getHeaderString(HttpHeaders.RETRY_AFTER) != null) {
-				reconnectDelay = retryAfter(current.getHeaderString(HttpHeaders.RETRY_AFTER));
-				return true;
+			try (ResponseImpl current = request.build("GET").invoke(true)) {
+				response = current;
+				return !closed && receive(current);
 			}
-			if (current.getStatus() != 200) {
-				current.bufferEntity();
-				error(InvocationImpl.exception(current));
-				return false;
-			}
-			if (!MediaType.SERVER_SENT_EVENTS_TYPE.isCompatible(current.getMediaType())) {
-				error(new ProcessingException("The response is not an event stream"));
-				return false;
-			}
-			connected.countDown();
-			try (InputStream in = new BufferedInputStream(current.readEntity(InputStream.class))) {
-				read(in);
-			}
-			return true;
+		} catch (IllegalStateException e) {
+			// the client is closed or was replaced, and that does not change
+			return failed(e, false);
 		} catch (IOException | RuntimeException e) {
-			if (!closed) {
-				error(e);
-			}
-			return !closed;
+			return failed(e, !(e.getCause() instanceof IllegalStateException));
 		} finally {
 			connected.countDown();
 		}
 	}
 
+	private boolean failed(Exception failure, boolean again) {
+		if (!closed) {
+			error(failure);
+		}
+		return again && !closed;
+	}
+
+	/** @return whether to connect again */
+	private boolean receive(ResponseImpl current) throws IOException {
+		if (current.getStatus() == 204) {
+			return false;
+		}
+		if (current.getStatus() == 503 && current.getHeaderString(HttpHeaders.RETRY_AFTER) != null) {
+			retryAfter = retryAfter(current.getHeaderString(HttpHeaders.RETRY_AFTER));
+			return true;
+		}
+		if (current.getStatus() != 200) {
+			// only its beginning: the server can send an error without an end
+			error(InvocationImpl.exception(InvocationImpl.buffered(target.client(), current)));
+			return false;
+		}
+		if (!MediaType.SERVER_SENT_EVENTS_TYPE.isCompatible(current.getMediaType())) {
+			error(new ProcessingException("The response is not an event stream, so the event source ends. Check the address: "
+					+ "the resource has to produce " + MediaType.SERVER_SENT_EVENTS));
+			return false;
+		}
+		connected.countDown();
+		try (InputStream in = new BufferedInputStream(current.readEntity(InputStream.class))) {
+			read(in);
+		}
+		return true;
+	}
+
+	/** @return milliseconds, never more than {@link #MAX_RETRY_AFTER} */
 	private static long retryAfter(String value) {
+		long seconds;
 		try {
-			return Math.max(0, Long.parseLong(value.trim())) * 1000;
+			seconds = Long.parseLong(value.trim());
 		} catch (NumberFormatException e) {
 			Date date = HeaderDelegates.parseDate(value);
-			return Math.max(0, date.getTime() - System.currentTimeMillis());
+			return Math.clamp(date.getTime() - System.currentTimeMillis(), 0, MAX_RETRY_AFTER);
 		}
+		return Math.clamp(seconds, 0, MAX_RETRY_AFTER / 1000) * 1000;
 	}
 
 	private void error(Throwable failure) {
