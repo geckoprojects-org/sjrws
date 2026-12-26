@@ -16,6 +16,11 @@
 	<dependencies>
 		<dependency>
 			<groupId>org.geckoprojects.sjrws</groupId>
+			<artifactId>org.eclipse.osgitech.sjrws.json.nano</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.geckoprojects.sjrws</groupId>
 			<artifactId>org.eclipse.osgitech.sjrws.common</artifactId>
 			<version>${project.version}</version>
 		</dependency>
