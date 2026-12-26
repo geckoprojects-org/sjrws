@@ -67,6 +67,7 @@
 		<module>org.eclipse.osgitech.sjrws.server.jetty</module>
 		<module>org.eclipse.osgitech.sjrws.server.netty</module>
 		<module>org.eclipse.osgitech.sjrws.server.servlet</module>
+		<module>org.eclipse.osgitech.sjrws.inject</module>
 		<module>org.eclipse.osgitech.sjrws.json.nano</module>
 		<module>org.eclipse.osgitech.sjrws.json.b</module>
 		<module>org.eclipse.osgitech.sjrws.whiteboard</module>

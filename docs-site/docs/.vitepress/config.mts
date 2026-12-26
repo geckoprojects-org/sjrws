@@ -23,6 +23,7 @@ export default defineConfig({
       { text: 'OSGi', items: [
         { text: 'Whiteboard', link: '/osgi' },
         { text: 'Clients und Client-Bindung', link: '/osgi-client' },
+        { text: 'Services mit @Inject', link: '/inject' },
         { text: 'Dynamik der Services', link: '/dynamik' },
         { text: 'Fehler finden', link: '/fehler' },
       ] },

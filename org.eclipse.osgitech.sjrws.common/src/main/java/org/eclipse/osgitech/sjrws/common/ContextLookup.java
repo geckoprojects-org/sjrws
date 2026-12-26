@@ -9,6 +9,8 @@
  */
 package org.eclipse.osgitech.sjrws.common;
 
+import org.eclipse.osgitech.sjrws.spi.InjectionProvider;
+
 /** Source of the values for {@code @Context} injection. */
 @FunctionalInterface
 public interface ContextLookup {
@@ -18,4 +20,13 @@ public interface ContextLookup {
 
 	/** @return the value or {@code null} if this lookup does not know the type */
 	Object lookup(Class<?> type);
+
+	/**
+	 * The value for the rest of the request, which is released at its end.
+	 *
+	 * @return {@code null} if this lookup has no end
+	 */
+	default Object value(InjectionProvider.Injection injection) {
+		return null;
+	}
 }

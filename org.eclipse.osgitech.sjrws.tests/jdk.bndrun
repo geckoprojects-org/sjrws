@@ -3,6 +3,7 @@
 -runblacklist.servlet: bnd.identity;id='org.apache.felix.http.servlet-api'
 -runrequires: \
 	bnd.identity;id='org.eclipse.osgitech.sjrws.json.nano',\
+	bnd.identity;id='org.eclipse.osgitech.sjrws.inject',\
 	bnd.identity;id='org.eclipse.osgitech.sjrws.tests',\
 	bnd.identity;id='org.eclipse.osgitech.sjrws.whiteboard',\
 	bnd.identity;id='org.eclipse.osgitech.sjrws.client',\

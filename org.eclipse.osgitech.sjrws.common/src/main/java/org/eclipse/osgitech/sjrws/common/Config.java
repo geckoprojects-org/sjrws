@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.osgitech.sjrws.spi.ContextValueProvider;
+import org.eclipse.osgitech.sjrws.spi.InjectionProvider;
 
 import jakarta.ws.rs.ConstrainedTo;
 import jakarta.ws.rs.RuntimeType;
@@ -51,7 +52,7 @@ public final class Config implements Configuration {
 
 	private static final List<Class<?>> SERVER_CONTRACTS = List.of(ContainerRequestFilter.class,
 			ContainerResponseFilter.class, DynamicFeature.class, ExceptionMapper.class, ParamConverterProvider.class,
-			ContextValueProvider.class);
+			ContextValueProvider.class, InjectionProvider.class);
 	private static final List<Class<?>> CLIENT_CONTRACTS = List.of(ClientRequestFilter.class, ClientResponseFilter.class,
 			RxInvokerProvider.class);
 	private static final List<Class<?>> COMMON_CONTRACTS = List.of(Feature.class, MessageBodyReader.class,

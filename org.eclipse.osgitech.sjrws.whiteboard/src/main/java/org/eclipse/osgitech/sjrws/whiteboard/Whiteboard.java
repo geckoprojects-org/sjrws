@@ -108,6 +108,8 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 	/** The failures which are in the log. */
 	private Map<String, Failure> reported = Map.of();
 	private long changeCount;
+	/** Service ids. A component which could not be set up is tried again with other extensions. */
+	private List<Long> knownExtensions = List.of();
 
 	/** @throws IllegalArgumentException if a value is not valid */
 	@Activate
@@ -259,7 +261,11 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 		holders.forEach(h -> known.add(h.properties()));
 		failures.keySet().retainAll(known);
 		// maybe it works now
-		failures.values().removeIf(f -> f.reason() == DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE);
+		List<Long> extensions = known.stream().filter(p -> p.flag(JakartarsWhiteboardConstants.JAKARTA_RS_EXTENSION))
+				.map(WhiteboardService.Properties::id).sorted().toList();
+		boolean retry = !extensions.equals(knownExtensions);
+		knownExtensions = extensions;
+		failures.values().removeIf(f -> retry || f.reason() == DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE);
 		List<Deployment> created = new ArrayList<>();
 		for (;;) {
 			Selection selection = new Selection(holders, runtimeProperties, this);

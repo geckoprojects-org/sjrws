@@ -27,6 +27,7 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -42,6 +43,8 @@ import org.eclipse.osgitech.sjrws.common.MessageHeaders;
 import org.eclipse.osgitech.sjrws.common.UriUtil;
 import org.eclipse.osgitech.sjrws.common.Variants;
 import org.eclipse.osgitech.sjrws.spi.ContextValueProvider;
+import org.eclipse.osgitech.sjrws.spi.InjectionProvider.Injection;
+import org.eclipse.osgitech.sjrws.spi.InjectionProvider.Lease;
 
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ClientErrorException;
@@ -106,6 +109,8 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 
 	private final MultivaluedMap<String, String> headers;
 	private final Deque<Runnable> releases = new ArrayDeque<>(2);
+	private volatile boolean complete;
+	private Map<Injection, Lease> leases;
 	private String method;
 	private UriInfoImpl uriInfo;
 	private InputStream entity;
@@ -235,11 +240,35 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 		}
 	}
 
+	/** Services stay in use until the request is complete, each of them is only acquired once. */
+	@Override
+	public synchronized Object value(Injection injection) {
+		Lease lease = leases == null ? null : leases.get(injection);
+		if (lease == null) {
+			lease = injection.acquire();
+			synchronized (releases) {
+				if (!complete) {
+					releases.push(lease::release);
+				}
+			}
+			if (complete) {
+				lease.release();
+				throw new IllegalStateException("The request is already complete");
+			}
+			if (leases == null) {
+				leases = new IdentityHashMap<>(4);
+			}
+			leases.put(injection, lease);
+		}
+		return lease.value();
+	}
+
 	void release() {
 		for (;;) {
 			Runnable action;
 			synchronized (releases) {
 				action = releases.poll();
+				complete = action == null;
 			}
 			if (action == null) {
 				return;

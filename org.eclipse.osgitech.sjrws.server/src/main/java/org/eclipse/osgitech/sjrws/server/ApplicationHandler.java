@@ -36,10 +36,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import org.eclipse.osgitech.sjrws.common.Config;
+import org.eclipse.osgitech.sjrws.common.Config.Registration;
 import org.eclipse.osgitech.sjrws.common.ContextLookup;
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.common.Injector;
 import org.eclipse.osgitech.sjrws.common.Injector.Plan;
+import org.eclipse.osgitech.sjrws.common.Injector.Use;
 import org.eclipse.osgitech.sjrws.common.Injector.Value;
 import org.eclipse.osgitech.sjrws.common.InvalidComponentException;
 import org.eclipse.osgitech.sjrws.common.MessageBodies;
@@ -51,6 +53,7 @@ import org.eclipse.osgitech.sjrws.common.UriUtil.Component;
 import org.eclipse.osgitech.sjrws.server.ResourceMethod.Chain;
 import org.eclipse.osgitech.sjrws.server.ResourceMethod.Kind;
 import org.eclipse.osgitech.sjrws.spi.ContextValueProvider;
+import org.eclipse.osgitech.sjrws.spi.InjectionProvider;
 
 import jakarta.ws.rs.ApplicationPath;
 import jakarta.ws.rs.BadRequestException;
@@ -119,7 +122,7 @@ public final class ApplicationHandler {
 
 		@Override
 		public <T> T initResource(T resource) {
-			plan(resource.getClass()).inject(resource, ContextLookup.CURRENT.get());
+			injectForeign(resource, ContextLookup.CURRENT.get());
 			return resource;
 		}
 	}
@@ -155,6 +158,7 @@ public final class ApplicationHandler {
 	private final Sse sse = new Events();
 	private final Map<Class<?>, ResourceClass> subResources = new ConcurrentHashMap<>();
 	private final Map<Class<?>, Plan<?>> plans = new ConcurrentHashMap<>();
+	private final Map<Class<?>, Plan<?>> foreignPlans = new ConcurrentHashMap<>();
 	private final Map<Class<?>, ContextValueProvider<?>> contextValueProviders = new ConcurrentHashMap<>();
 	private final List<Bound<ContainerRequestFilter>> requestFilters;
 	private final List<Bound<ContainerResponseFilter>> responseFilters;
@@ -180,7 +184,7 @@ public final class ApplicationHandler {
 		this.resources = List.copyOf(resources);
 		this.asyncReturnAdapters = Stream.concat(Stream.of(AsyncReturnAdapter.COMPLETION_STAGE), asyncReturnAdapters.stream())
 				.toList();
-		injector = new Injector(this::lookup);
+		injector = new Injector(this::lookup, injectionProvider(config));
 		injector.inject(application);
 		config.configureFeatures(injector);
 		providers = new ProviderRegistry(config, injector);
@@ -205,6 +209,16 @@ public final class ApplicationHandler {
 			}
 		}
 		matcher = new RequestMatcher(this, this.resources);
+	}
+
+	/** Must be known before anything is created. */
+	private static InjectionProvider injectionProvider(Config config) {
+		for (Registration registration : config.registrations()) {
+			if (registration.contracts().containsKey(InjectionProvider.class)) {
+				return InjectionProvider.class.cast(config.instance(registration, new Injector(t -> null)));
+			}
+		}
+		return null;
 	}
 
 	/** Creates the handler for the classes and singletons of an application. */
@@ -454,7 +468,7 @@ public final class ApplicationHandler {
 	@SuppressWarnings("unchecked")
 	private <T> Plan<T> plan(Class<T> type) {
 		return (Plan<T>) plans.computeIfAbsent(type,
-				t -> injector.plan(t, parameters.resolver(t.isAnnotationPresent(Encoded.class))));
+				t -> injector.plan(t, parameters.resolver(t.isAnnotationPresent(Encoded.class)), Use.REQUEST));
 	}
 
 	ResourceClass subResource(Class<?> type) {
@@ -465,10 +479,12 @@ public final class ApplicationHandler {
 		});
 	}
 
-	private <T> void injectAll(T instance, ServerRequest request) {
-		@SuppressWarnings("unchecked")
-		Class<T> type = (Class<T>) instance.getClass();
-		plan(type).inject(instance, request);
+	/** For instances which are used by one request, but were created by somebody else. */
+	@SuppressWarnings("unchecked")
+	private <T> void injectForeign(T instance, ContextLookup request) {
+		Plan<T> plan = (Plan<T>) foreignPlans.computeIfAbsent(instance.getClass(),
+				t -> injector.plan(t, parameters.resolver(t.isAnnotationPresent(Encoded.class)), Use.FOREIGN));
+		plan.inject(instance, request);
 	}
 
 	/** The instance which handles the request, released together with it. */
@@ -485,7 +501,7 @@ public final class ApplicationHandler {
 		request.instances = instances;
 		request.onRelease(() -> instances.release(instance));
 		if (!instances.isShared()) {
-			injectAll(instance, request);
+			injectForeign(instance, request);
 		} else if (resource.injected != instance) {
 			injector.inject(instance);
 			resource.injected = instance;

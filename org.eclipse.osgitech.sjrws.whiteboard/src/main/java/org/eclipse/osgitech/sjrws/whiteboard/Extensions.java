@@ -13,6 +13,7 @@ import java.util.List;
 
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService;
 import org.eclipse.osgitech.sjrws.spi.ContextValueProvider;
+import org.eclipse.osgitech.sjrws.spi.InjectionProvider;
 
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.container.ContainerResponseFilter;
@@ -32,7 +33,7 @@ final class Extensions {
 	private static final List<Class<?>> TYPES = List.of(ContainerRequestFilter.class, ContainerResponseFilter.class,
 			ReaderInterceptor.class, WriterInterceptor.class, MessageBodyReader.class, MessageBodyWriter.class,
 			ContextResolver.class, ExceptionMapper.class, ParamConverterProvider.class, Feature.class, DynamicFeature.class,
-			ContextValueProvider.class);
+			ContextValueProvider.class, InjectionProvider.class);
 
 	private Extensions() {
 	}

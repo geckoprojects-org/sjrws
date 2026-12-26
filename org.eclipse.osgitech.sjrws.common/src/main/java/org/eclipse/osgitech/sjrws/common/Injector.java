@@ -23,6 +23,10 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.eclipse.osgitech.sjrws.spi.InjectionProvider;
+import org.eclipse.osgitech.sjrws.spi.InjectionProvider.Injection;
+import org.eclipse.osgitech.sjrws.spi.InjectionProvider.Lease;
+
 import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.core.Context;
 
@@ -49,27 +53,45 @@ public final class Injector {
 		Value resolve(AnnotatedElement element, Class<?> type, Type genericType, Annotation[] annotations);
 	}
 
+	/** What happens with {@code @Inject}. */
+	public enum Use {
+		/** Not touched, because the instance was created by somebody else. */
+		FOREIGN,
+		/** The instance is used by one request and gets the values of it. */
+		REQUEST,
+		/** The instance is shared by all requests and gets proxies. */
+		SHARED
+	}
+
+	private static final String INJECT = "jakarta.inject.Inject";
 	private static final Resolver CONTEXT_ONLY = (element, type, genericType, annotations) -> null;
 
 	private final ContextLookup fallback;
+	private final InjectionProvider injections;
 
 	public Injector(ContextLookup fallback) {
-		this.fallback = fallback;
+		this(fallback, null);
 	}
 
-	/** Creates an instance outside of a request and injects its {@code @Context} members. */
+	/** @param injections provides the values for {@code @Inject}, can be {@code null} */
+	public Injector(ContextLookup fallback, InjectionProvider injections) {
+		this.fallback = fallback;
+		this.injections = injections;
+	}
+
+	/** Creates an instance outside of a request and injects its members. */
 	public <T> T create(Class<T> type) {
-		return plan(type, CONTEXT_ONLY).create(null);
+		return plan(type, CONTEXT_ONLY, Use.SHARED).create(null);
 	}
 
 	/** Injects the {@code @Context} members. */
 	public void inject(Object target) {
-		plan(target.getClass(), CONTEXT_ONLY).inject(target, null);
+		plan(target.getClass(), CONTEXT_ONLY, Use.FOREIGN).inject(target, null);
 	}
 
 	/** Does all the reflection for a class once, so that creating instances is cheap. */
-	public <T> Plan<T> plan(Class<T> type, Resolver resolver) {
-		return new Plan<>(type, resolver);
+	public <T> Plan<T> plan(Class<T> type, Resolver resolver, Use use) {
+		return new Plan<>(type, resolver, use);
 	}
 
 	private record Member(Field field, Method setter, Value value) {
@@ -83,33 +105,74 @@ public final class Injector {
 		private Constructor<?> constructor;
 		private Value[] arguments;
 
-		private Plan(Class<T> type, Resolver resolver) {
+		private Plan(Class<T> type, Resolver resolver, Use use) {
 			this.type = type;
 			for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
 				for (Field field : c.getDeclaredFields()) {
-					if (!Modifier.isStatic(field.getModifiers()) && !Modifier.isFinal(field.getModifiers())) {
-						Value value = value(field, field.getType(), field.getGenericType(), field.getAnnotations(), resolver);
-						if (value != null) {
-							field.setAccessible(true);
-							members.add(new Member(field, null, value));
-						}
-					}
+					addField(field, resolver, use);
 				}
 				for (Method method : c.getDeclaredMethods()) {
-					if (method.getParameterCount() == 1 && !Modifier.isStatic(method.getModifiers())
-							&& method.getName().startsWith("set") && !method.isBridge()) {
-						Value value = value(method, method.getParameterTypes()[0], method.getGenericParameterTypes()[0],
-								method.getAnnotations(), resolver);
-						if (value != null) {
-							method.setAccessible(true);
-							members.add(new Member(null, method, value));
-						}
-					}
+					addMethod(method, resolver, use);
+				}
+			}
+			findConstructor(resolver, use);
+			if (constructor != null) {
+				constructor.setAccessible(true);
+			}
+		}
+
+		private void addField(Field field, Resolver resolver, Use use) {
+			boolean injected = isInjected(field, use);
+			if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) {
+				if (injected) {
+					throw new IllegalArgumentException("@Inject is not possible for the static or final field " + field);
+				}
+				return;
+			}
+			Value value = injected ? injectedValue(field, field.getDeclaringClass(), field.getType(), field.getGenericType(), use)
+					: value(field, field.getType(), field.getGenericType(), field.getAnnotations(), resolver);
+			if (value != null) {
+				field.setAccessible(true);
+				members.add(new Member(field, null, value));
+			}
+		}
+
+		private void addMethod(Method method, Resolver resolver, Use use) {
+			if (method.isBridge()) {
+				return;
+			}
+			boolean injected = isInjected(method, use);
+			if (method.getParameterCount() != 1 || Modifier.isStatic(method.getModifiers())) {
+				if (injected) {
+					throw new IllegalArgumentException("@Inject needs a method with one parameter which is not static: " + method);
+				}
+				return;
+			}
+			Value value = null;
+			if (injected) {
+				value = injectedValue(method.getParameters()[0], method.getDeclaringClass(), method.getParameterTypes()[0],
+						method.getGenericParameterTypes()[0], use);
+			} else if (method.getName().startsWith("set")) {
+				value = value(method, method.getParameterTypes()[0], method.getGenericParameterTypes()[0],
+						method.getAnnotations(), resolver);
+			}
+			if (value != null) {
+				method.setAccessible(true);
+				members.add(new Member(null, method, value));
+			}
+		}
+
+		private void findConstructor(Resolver resolver, Use use) {
+			for (Constructor<?> candidate : type.getDeclaredConstructors()) {
+				if (isInjected(candidate, use)) {
+					constructor = candidate;
+					arguments = arguments(candidate, resolver, use, true);
+					return;
 				}
 			}
 			for (Constructor<?> candidate : type.getConstructors()) {
 				if (constructor == null || candidate.getParameterCount() > constructor.getParameterCount()) {
-					Value[] values = arguments(candidate, resolver);
+					Value[] values = arguments(candidate, resolver, use, false);
 					if (values != null) {
 						constructor = candidate;
 						arguments = values;
@@ -124,12 +187,10 @@ public final class Injector {
 					// only a problem if an instance has to be created
 				}
 			}
-			if (constructor != null) {
-				constructor.setAccessible(true);
-			}
 		}
 
-		private Value[] arguments(Constructor<?> candidate, Resolver resolver) {
+		/** @param injected whether parameters without another annotation are injected */
+		private Value[] arguments(Constructor<?> candidate, Resolver resolver, Use use, boolean injected) {
 			Parameter[] parameters = candidate.getParameters();
 			Type[] genericTypes = candidate.getGenericParameterTypes();
 			Value[] values = new Value[parameters.length];
@@ -137,7 +198,10 @@ public final class Injector {
 				Type genericType = genericTypes.length == parameters.length ? genericTypes[i] : parameters[i].getType();
 				values[i] = value(parameters[i], parameters[i].getType(), genericType, parameters[i].getAnnotations(), resolver);
 				if (values[i] == null) {
-					return null;
+					if (!injected) {
+						return null;
+					}
+					values[i] = injectedValue(parameters[i], type, parameters[i].getType(), genericType, use);
 				}
 			}
 			return values;
@@ -200,6 +264,71 @@ public final class Injector {
 				: resolver.resolve(element, type, genericType, annotations);
 	}
 
+	/** The annotation is found by its name, so that its API is not needed. */
+	private static boolean isInjected(AnnotatedElement element, Use use) {
+		if (use != Use.FOREIGN) {
+			for (Annotation annotation : element.getAnnotations()) {
+				if (annotation.annotationType().getName().equals(INJECT)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private Value injectedValue(AnnotatedElement element, Class<?> owner, Class<?> type, Type genericType, Use use) {
+		String place = "@Inject " + genericType.getTypeName() + " in " + owner.getName();
+		if (injections == null) {
+			throw new IllegalArgumentException(place + " cannot be used here. OSGi services can be injected into the classes of a "
+					+ "server application with the bundle org.eclipse.osgitech.sjrws.inject");
+		}
+		if (use == Use.SHARED && !type.isInterface()) {
+			throw new IllegalArgumentException(place + " is shared by all requests, so the type must be an interface");
+		}
+		Injection injection = injections.resolve(element, owner, type, genericType);
+		if (use == Use.REQUEST) {
+			return request -> request.value(injection);
+		}
+		Object proxy = proxy(type, place, (method, parameters) -> {
+			Object value = ContextLookup.CURRENT.isBound() ? ContextLookup.CURRENT.get().value(injection) : null;
+			if (value != null) {
+				return method.invoke(value, parameters);
+			}
+			Lease lease = injection.acquire();
+			try {
+				return method.invoke(lease.value(), parameters);
+			} finally {
+				lease.release();
+			}
+		});
+		return request -> proxy;
+	}
+
+	/** Calls a method of a value which is only known at that time. */
+	@FunctionalInterface
+	private interface Call {
+		Object invoke(Method method, Object[] parameters) throws Throwable;
+	}
+
+	private static Object proxy(Class<?> type, String description, Call call) {
+		InvocationHandler handler = (proxy, method, parameters) -> {
+			if (method.getDeclaringClass() == Object.class) {
+				return switch (method.getName()) {
+				case "equals" -> proxy == parameters[0];
+				case "hashCode" -> System.identityHashCode(proxy);
+				default -> description;
+				};
+			}
+			try {
+				return call.invoke(method, parameters);
+			} catch (InvocationTargetException e) {
+				throw e.getCause();
+			}
+		};
+		ClassLoader loader = type.getClassLoader() == null ? Injector.class.getClassLoader() : type.getClassLoader();
+		return Proxy.newProxyInstance(loader, new Class<?>[] { type }, handler);
+	}
+
 	/** The value itself for classes, a proxy for interfaces. */
 	public Value contextValue(Class<?> type, Type genericType) {
 		if (!type.isInterface()) {
@@ -208,14 +337,7 @@ public final class Injector {
 		// jakarta.inject.Provider without a dependency to it, java.util.function.Supplier for symmetry
 		boolean provider = type.getName().equals("jakarta.inject.Provider") || type.getName().equals("java.util.function.Supplier");
 		Class<?> wanted = provider ? Types.raw(Types.argument(genericType)) : type;
-		InvocationHandler handler = (proxy, method, parameters) -> {
-			if (method.getDeclaringClass() == Object.class) {
-				return switch (method.getName()) {
-				case "equals" -> proxy == parameters[0];
-				case "hashCode" -> System.identityHashCode(proxy);
-				default -> "@Context " + type.getName();
-				};
-			}
+		Object proxy = proxy(type, "@Context " + type.getName(), (method, parameters) -> {
 			Object value = lookup(wanted);
 			if (provider) {
 				return value;
@@ -223,14 +345,8 @@ public final class Injector {
 			if (value == null) {
 				throw new IllegalStateException("There is no " + type.getName() + " outside of a request");
 			}
-			try {
-				return method.invoke(value, parameters);
-			} catch (InvocationTargetException e) {
-				throw e.getCause();
-			}
-		};
-		ClassLoader loader = type.getClassLoader() == null ? Injector.class.getClassLoader() : type.getClassLoader();
-		Object proxy = Proxy.newProxyInstance(loader, new Class<?>[] { type }, handler);
+			return method.invoke(value, parameters);
+		});
 		return request -> proxy;
 	}
 

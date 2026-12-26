@@ -30,6 +30,7 @@ import java.util.function.Function;
 
 import org.eclipse.osgitech.sjrws.common.Injector;
 import org.eclipse.osgitech.sjrws.common.Injector.Resolver;
+import org.eclipse.osgitech.sjrws.common.Injector.Use;
 import org.eclipse.osgitech.sjrws.common.Injector.Value;
 import org.eclipse.osgitech.sjrws.common.Types;
 
@@ -114,7 +115,8 @@ final class Parameters {
 		return switch (source) {
 		case null -> null;
 		case BeanParam p -> {
-			Injector.Plan<?> plan = injector.plan(type, resolver(outerEncoded || type.isAnnotationPresent(Encoded.class)));
+			Injector.Plan<?> plan = injector.plan(type, resolver(outerEncoded || type.isAnnotationPresent(Encoded.class)),
+					Use.REQUEST);
 			yield plan::create;
 		}
 		case PathParam p when type == PathSegment.class -> request -> {
