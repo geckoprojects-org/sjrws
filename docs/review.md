@@ -8,7 +8,7 @@ Das Review umfasst den gesamten eigenen Code: alle Module, die Tests, die Skript
 
 1. Die Implementierung ist fertig, siehe Startbedingungen.
 2. Der Projektverantwortliche bekommt Bescheid **und kann vorher das Modell wechseln**. Das Review beginnt erst nach seiner Antwort.
-3. Befunde sammeln, ohne gleich zu ändern. Jeder Befund kommt in die Tabelle in Abschnitt 7.
+3. Befunde sammeln, ohne gleich zu ändern. Jeder Befund kommt in die Tabelle in Abschnitt 13.
 4. Befunde nach Schwere beheben, zu jedem Fehler gehört ein Test, der ihn vorher zeigt.
 5. Alle Tests, alle TCKs und die Messungen wiederholen und mit den Werten vor dem Review vergleichen.
 
@@ -114,7 +114,66 @@ Regeln für die Messung:
 - Kann Jersey ein Szenario nicht ausführen, steht das im Ergebnis. Es zählt nicht als Vorteil in Zahlen.
 - Kurze Fassungen von L-1 bis L-4 laufen als Test in der CI und prüfen nur Fehler und Lecks, keine Zeiten.
 
-## 7. Ergebnisse
+## 7. Schnittstellen und OSGi
+
+| ID | Prüfpunkt | Woran man es prüft |
+|---|---|---|
+| R-60 | Exportiert ist nur, was andere brauchen. Nichts Internes steckt in Signaturen der API | Liste aller exportierten Pakete, je Paket mit Begründung |
+| R-61 | Paketversionen folgen Semantic Versioning, `@ProviderType` und `@ConsumerType` stimmen | Baselining mit bnd, ab dem ersten Release im Build |
+| R-62 | Manifeste: keine zu engen oder zu weiten Import-Bereiche, keine optionalen Importe, ohne die etwas erst zur Laufzeit scheitert | Durchsicht aller Manifeste, Start mit der kleinsten Menge an Bundles |
+| R-63 | Jedes Bundle lässt sich zur Laufzeit stoppen, aktualisieren und neu starten, ohne Reste und ohne Neustart der anderen | Test für jedes Bundle, auch mit laufenden Requests |
+| R-64 | Mehrere Whiteboards und mehrere Transporte in einem Framework stören sich nicht | Test |
+| R-65 | Läuft auch in anderen Umgebungen: Equinox, Concierge falls Java 25 möglich ist, GraalVM nur als Notiz | Eigene Tests auf Equinox |
+
+## 8. Verhalten nach Spezifikation
+
+| ID | Prüfpunkt | Woran man es prüft |
+|---|---|---|
+| R-70 | Jede Aussage „muss“ in Kapitel 151 ist umgesetzt oder als Abweichung dokumentiert | Liste mit Abschnitt, Code und Test |
+| R-71 | Ausgeschlossene TCK-Tests: für jede Gruppe steht fest, ob sie fachlich entfällt oder eine Lücke ist | Einzelprüfung, das Ergebnis steht in der Dokumentation |
+| R-72 | Das REST-TCK läuft auch für den Servlet-Transport und für alle Client-Transporte | Läufe in der CI |
+| R-73 | HTTP nach RFC 9110 und 9112: bedingte Requests, `HEAD`, `OPTIONS`, 1xx, `Expect`, Zeichensätze, Verbindungsende | Eigene Tests auf Socket-Ebene, je Transport gleich |
+| R-74 | Alle Transporte verhalten sich gleich. Unterschiede sind dokumentiert | dieselben Tests für alle, Tabelle der Unterschiede |
+
+## 9. Qualität der Tests
+
+| ID | Prüfpunkt | Woran man es prüft |
+|---|---|---|
+| R-80 | Die Tests finden Fehler: absichtlich eingebaute Fehler lassen sie scheitern | Mutationstests mit PIT für `common` und `server` |
+| R-81 | Abdeckung der Zweige, besonders der Fehlerfälle. Lücken sind begründet | JaCoCo |
+| R-82 | Keine wackeligen Tests, keine festen Wartezeiten, wo man auf ein Ereignis warten kann | 50 Wiederholungen, auch auf einem ausgelasteten Rechner |
+| R-83 | Eingaben, an die niemand gedacht hat | Fuzzing für Pfade, Header, Multipart, Media Types und JSON, mit Jazzer |
+| R-84 | Unabhängige Werkzeuge gegen den laufenden Server | OWASP ZAP und testssl.sh, nur gegen den eigenen Testserver |
+
+## 10. Betrieb
+
+| ID | Prüfpunkt | Woran man es prüft |
+|---|---|---|
+| R-90 | Logs: richtige Level, keine Flut bei Angriffen oder Dauerfehlern | Lasttest mit fehlerhaften Requests, Zahl der Zeilen |
+| R-91 | Ausfälle: voller Speicher, keine freien Dateien, belegter Port, abgelaufenes Zertifikat, volle Platte bei Multipart | je Fall ein Test, danach arbeitet der Server weiter oder meldet klar den Grund |
+| R-92 | TLS-Zertifikat erneuern, ohne neu zu starten | Test mit geänderter Konfiguration |
+| R-93 | Beobachtbarkeit: Zahl der Requests, Ablehnungen und belegten Plätze ist auslesbar, ohne neue Abhängigkeit | Entscheidung, ob das nötig ist |
+| R-94 | Messung auf einem **echten Raspberry Pi**, nicht nur in Containern | L-1 bis L-6 auf ARM64 |
+
+## 11. Formales
+
+| ID | Prüfpunkt | Woran man es prüft |
+|---|---|---|
+| R-100 | Lizenzen: Header in jeder Datei, `LICENSE` und `NOTICE`, Lizenzen aller Abhängigkeiten verträglich mit der EPL-2.0 | Eclipse Dash License Tool |
+| R-101 | Herkunft: übernommener Code nennt Quelle, Autoren und Lizenz. Nichts ist unbemerkt aus Jersey, RESTEasy oder der Spezifikation kopiert | Durchsicht, besonders des Codec-Moduls und der eingebetteten OSGi-Pakete |
+| R-102 | Namen: Die Verwendung von `org.eclipse` in Paketen ist mit der Eclipse Foundation oder dem Projekt geklärt, „kompatibel“ und „konform“ werden nur zulässig benutzt | Klärung durch den Projektverantwortlichen |
+| R-103 | Release: POM-Angaben für Maven Central, Signaturen, Quellen, Javadoc, wiederholbarer Build, keine SNAPSHOT-Abhängigkeiten | Probelauf ohne Veröffentlichung |
+| R-104 | `SECURITY.md`, `CONTRIBUTING.md`, Changelog, Regeln für unterstützte Versionen | Durchsicht |
+| R-105 | Dokumentation: jedes Beispiel kompiliert und läuft, jede Einstellung ist beschrieben, jeder beschriebene Wert existiert im Code | Beispiele als Test, Abgleich der Namen per Skript |
+| R-106 | Javadoc der öffentlichen API ist vollständig und stimmt mit dem Verhalten überein | Javadoc-Prüfung im Build |
+| R-107 | Datenschutz: welche personenbezogenen Daten verarbeitet werden, wo und wie lange | kurze Übersicht in der Dokumentation |
+| R-108 | EU Cyber Resilience Act: Meldeweg, SBOM, Pflege von Sicherheitslücken. Welche Pflichten gelten, klärt der Projektverantwortliche | Durchsicht |
+
+## 12. Zweite Meinung
+
+Der Code und das Review stammen sonst aus derselben Hand. Deshalb prüft mindestens eine unabhängige Stelle die Abschnitte 3 bis 5: ein anderes Modell ohne Kenntnis der bisherigen Begründungen, und ein Mensch für die Architektur und alle Befunde der Schwere „hoch“.
+
+## 13. Ergebnisse
 
 | Befund | Prüfpunkt | Schwere | Stelle | Behoben mit | Test |
 |---|---|---|---|---|---|
