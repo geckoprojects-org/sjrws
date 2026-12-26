@@ -13,6 +13,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 
+import org.eclipse.osgitech.sjrws.server.transport.Lingering;
 import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 
@@ -21,6 +22,7 @@ import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.socket.DuplexChannel;
 import io.netty.handler.codec.http.DefaultFullHttpResponse;
 import io.netty.handler.codec.http.HttpContent;
 import io.netty.handler.codec.http.HttpHeaderNames;
@@ -31,6 +33,7 @@ import io.netty.handler.codec.http.HttpVersion;
 import io.netty.handler.codec.http.LastHttpContent;
 import io.netty.handler.codec.http.TooLongHttpHeaderException;
 import io.netty.handler.codec.http.TooLongHttpLineException;
+import io.netty.handler.ssl.SslHandler;
 import io.netty.util.ReferenceCountUtil;
 import io.netty.util.concurrent.Future;
 
@@ -57,6 +60,15 @@ final class Connection extends ChannelInboundHandlerAdapter {
 
 	/** The next request, which arrived while the connection was watched for its end. */
 	private HttpRequest early;
+
+	/** Whether the last part of the body of the current request has arrived. */
+	private boolean bodyComplete;
+
+	/** Whether the rest of a request is dropped, which was answered without reading it. */
+	private boolean lingering;
+
+	/** How much may still be dropped. */
+	private long lingerBytes;
 
 	Connection(RequestHandler requests, ServerOptions options, Executor executor) {
 		this.requests = requests;
@@ -152,7 +164,9 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	@Override
 	public void channelRead(ChannelHandlerContext context, Object message) {
 		wanted = false;
-		if (message instanceof HttpRequest request) {
+		if (lingering) {
+			drop(context, message);
+		} else if (message instanceof HttpRequest request) {
 			if (body != null) {
 				// a client which does not wait for the response. No more is read, so its end is not noticed any more
 				early = request;
@@ -160,6 +174,7 @@ final class Connection extends ChannelInboundHandlerAdapter {
 			}
 			start(context, request);
 		} else if (message instanceof HttpContent content && body != null) {
+			bodyComplete = content instanceof LastHttpContent;
 			body.received(content);
 			if (onDisconnect != null && content instanceof LastHttpContent) {
 				// nothing else belongs to this request, so what follows is the next one or the end
@@ -187,6 +202,7 @@ final class Connection extends ChannelInboundHandlerAdapter {
 			reject(context, HttpResponseStatus.BAD_REQUEST);
 			return;
 		}
+		bodyComplete = false;
 		body = new RequestBody(this, context, options.requestTimeout());
 		NettyExchange exchange = new NettyExchange(this, context, request, body, options);
 		try {
@@ -221,6 +237,63 @@ final class Connection extends ChannelInboundHandlerAdapter {
 			Future<?> late = context.executor().schedule(() -> context.close(), options.requestTimeout(), TimeUnit.SECONDS);
 			// also when the connection is closed, which fails what is not sent
 			sent.addListener(done -> late.cancel(false));
+		}
+	}
+
+	/**
+	 * Ends a connection whose request was answered before the client has sent all of it. Closing it at
+	 * once would reset it, and the client would lose the response which it has not read yet. So only the
+	 * output is closed when the response is sent, and what the client still sends is dropped, until the
+	 * request is complete, the client closes the connection or a limit is reached. Called by any thread.
+	 *
+	 * @param deadline until when the client has to send the request, a value of {@link System#nanoTime()}
+	 */
+	void linger(ChannelHandlerContext context, ChannelFuture sent, long deadline) {
+		long nanos = Math.max(0, deadline - System.nanoTime());
+		// also ends a client which does not read the response
+		Future<?> late = context.executor().schedule(() -> context.close(), nanos, TimeUnit.NANOSECONDS);
+		context.channel().closeFuture().addListener(done -> late.cancel(false));
+		sent.addListener(done -> {
+			if (!done.isSuccess() || bodyComplete || !context.channel().isActive()) {
+				context.close();
+				return;
+			}
+			lingering = true;
+			lingerBytes = Lingering.MAX_BYTES;
+			early = null;
+			shutdownOutput(context);
+			read(context);
+		});
+	}
+
+	/** Tells the client that nothing follows the response, while the server still reads. */
+	private static void shutdownOutput(ChannelHandlerContext context) {
+		SslHandler tls = context.pipeline().get(SslHandler.class);
+		if (tls != null) {
+			// the end of the encrypted stream, which a client needs to tell the end from an attack
+			tls.closeOutbound().addListener(done -> shutdownSocketOutput(context));
+		} else {
+			shutdownSocketOutput(context);
+		}
+	}
+
+	private static void shutdownSocketOutput(ChannelHandlerContext context) {
+		if (context.channel() instanceof DuplexChannel socket && socket.isActive()) {
+			socket.shutdownOutput().addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
+		}
+	}
+
+	private void drop(ChannelHandlerContext context, Object message) {
+		boolean last = message instanceof LastHttpContent;
+		if (message instanceof HttpContent content) {
+			lingerBytes -= content.content().readableBytes();
+		}
+		ReferenceCountUtil.release(message);
+		// a message which is no content is the next request, which is not answered any more
+		if (last || lingerBytes < 0 || !(message instanceof HttpContent)) {
+			context.close();
+		} else {
+			read(context);
 		}
 	}
 

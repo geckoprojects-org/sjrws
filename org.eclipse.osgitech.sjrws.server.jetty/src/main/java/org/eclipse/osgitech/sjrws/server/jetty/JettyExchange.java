@@ -29,6 +29,7 @@ import org.eclipse.jetty.util.BufferUtil;
 import org.eclipse.jetty.util.Callback;
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
+import org.eclipse.osgitech.sjrws.server.transport.Lingering;
 
 import jakarta.ws.rs.core.MultivaluedMap;
 
@@ -42,6 +43,12 @@ final class JettyExchange implements Exchange {
 	private final AtomicBoolean ended = new AtomicBoolean();
 	private InputStream body;
 	private OutputStream out;
+
+	/** Whether the connection ends with the response, although the client may still be sending the request. */
+	private boolean lingering;
+
+	/** Whether the client knows the end of the response without being told, because its length is announced. */
+	private boolean sized;
 
 	/** @param deadline for the body of the request, {@code null} if the server has its own means */
 	JettyExchange(Request request, Response response, Callback callback, Deadline deadline) {
@@ -164,13 +171,25 @@ final class JettyExchange implements Exchange {
 	}
 
 	@Override
+	public boolean lingers() {
+		return true;
+	}
+
+	@Override
 	public OutputStream commit(int status, MultivaluedMap<String, String> responseHeaders, long length) throws IOException {
 		response.setStatus(status);
 		responseHeaders.forEach((name, values) -> values.forEach(v -> response.getHeaders().add(name, v)));
+		// a client which waits for the answer to Expect has sent nothing, and reading would ask it to
+		lingering = Lingering.announced(responseHeaders) && (body != null || !headers.containsKey("Expect"));
 		if (length > 0) {
 			response.getHeaders().put(HttpHeader.CONTENT_LENGTH, length);
 		}
-		if (length == NO_BODY) {
+		sized = length >= 0;
+		if (lingering && length == 0) {
+			// sent now, so that the client has the response before the rest of its request is dropped
+			response.getHeaders().put(HttpHeader.CONTENT_LENGTH, 0);
+		}
+		if (length == NO_BODY || lingering && length == 0) {
 			// Jetty would announce the length 0 for a response which is complete before its headers are sent
 			try (Blocker.Callback sent = Blocker.callback()) {
 				response.write(false, BufferUtil.EMPTY_BUFFER, sent);
@@ -178,7 +197,8 @@ final class JettyExchange implements Exchange {
 			}
 		}
 		out = length == 0 || length == NO_BODY ? OutputStream.nullOutputStream() : Response.asBufferedOutputStream(request, response);
-		return out;
+		// the handler closes the body, which must not complete the response before the request is dropped
+		return lingering && length > 0 ? Lingering.unfinished(out) : out;
 	}
 
 	@Override
@@ -186,12 +206,31 @@ final class JettyExchange implements Exchange {
 		Throwable failure = null;
 		try {
 			if (out != null) {
+				if (lingering) {
+					linger();
+				}
 				out.close();
 			}
 		} catch (IOException e) {
 			failure = e;
 		}
 		end(failure);
+	}
+
+	/**
+	 * Drops what the client still sends of a request which was answered without reading it. Jetty
+	 * closes the connection of such a request when it is told that the exchange is complete, which
+	 * resets it: the client would lose the response which it has not read yet. And when the response
+	 * is complete, Jetty closes its output and then takes a pause of the client for the end of the
+	 * request. So a response with a length is sent, but only completed after the rest was read. The end
+	 * of one without a length cannot be sent without completing it: the rest is read after it, as long
+	 * as Jetty delivers it.
+	 */
+	private void linger() throws IOException {
+		if (!sized) {
+			out.close();
+		}
+		Lingering.drain(body());
 	}
 
 	@Override

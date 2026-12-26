@@ -23,6 +23,7 @@ import javax.net.ssl.SSLSession;
 
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
+import org.eclipse.osgitech.sjrws.server.transport.Lingering;
 
 import jakarta.servlet.AsyncContext;
 import jakarta.servlet.AsyncEvent;
@@ -41,6 +42,15 @@ final class ServletExchange implements Exchange {
 	private AsyncContext async;
 	private final AtomicBoolean ended = new AtomicBoolean();
 	private volatile boolean aborted;
+
+	/** Whether somebody asked for the body of the request. */
+	private boolean bodyRequested;
+
+	/** Whether the connection ends with the response, although the client may still be sending the request. */
+	private boolean lingering;
+
+	/** The body of the response, {@code null} if it has none or if the handler completes it. */
+	private OutputStream unfinished;
 
 	ServletExchange(HttpServletRequest request, HttpServletResponse response) {
 		this.request = request;
@@ -79,6 +89,7 @@ final class ServletExchange implements Exchange {
 
 	@Override
 	public InputStream body() {
+		bodyRequested = true;
 		try {
 			return request.getInputStream();
 		} catch (IOException e) {
@@ -182,9 +193,16 @@ final class ServletExchange implements Exchange {
 	}
 
 	@Override
+	public boolean lingers() {
+		return true;
+	}
+
+	@Override
 	public OutputStream commit(int status, MultivaluedMap<String, String> responseHeaders, long length) throws IOException {
 		response.setStatus(status);
 		responseHeaders.forEach((name, values) -> values.forEach(v -> response.addHeader(name, v)));
+		// a client which waits for the answer to Expect has sent nothing, and reading would ask it to
+		lingering = Lingering.announced(responseHeaders) && (bodyRequested || !headers.containsKey("Expect"));
 		String type = responseHeaders.getFirst(HttpHeaders.CONTENT_TYPE);
 		if (type != null && !type.toLowerCase(Locale.ROOT).contains("charset=")) {
 			// some containers would add a default which has nothing to do with the encoding of the body
@@ -193,17 +211,56 @@ final class ServletExchange implements Exchange {
 		if (length > 0) {
 			response.setContentLengthLong(length);
 		}
-		if (length == NO_BODY) {
+		if (lingering && length == 0) {
+			// sent now, so that the client has the response before the rest of its request is dropped
+			response.setContentLength(0);
+		}
+		if (length == NO_BODY || lingering && length == 0) {
 			// a container announces the length 0 for a response which is complete before its headers are sent
 			response.flushBuffer();
 		}
-		return length == 0 || length == NO_BODY ? OutputStream.nullOutputStream() : response.getOutputStream();
+		if (length == 0 || length == NO_BODY) {
+			return OutputStream.nullOutputStream();
+		}
+		if (lingering && length > 0) {
+			// the handler closes the body, which must not complete the response before the request is dropped
+			unfinished = response.getOutputStream();
+			return Lingering.unfinished(unfinished);
+		}
+		return response.getOutputStream();
 	}
 
 	@Override
 	public void close() {
-		if (ended.compareAndSet(false, true) && async != null) {
+		if (!ended.compareAndSet(false, true)) {
+			return;
+		}
+		if (lingering) {
+			linger();
+		}
+		if (async != null) {
 			async.complete();
+		}
+	}
+
+	/**
+	 * Drops what the client still sends of a request which was answered without reading it. A
+	 * container closes the connection of such a request when the servlet returns, which resets it: the
+	 * client would lose the response which it has not read yet. The servlet API cannot close only the
+	 * output of a connection, and a container may do so itself when the response is complete and then
+	 * take a pause of the client for the end of the request. So a response with a length is sent, but
+	 * only completed after the rest was read. The end of one without a length cannot be sent without
+	 * completing it, which the handler has done: the rest is read as long as the container delivers
+	 * it. The time is limited by the container.
+	 */
+	private void linger() {
+		try {
+			Lingering.drain(request.getInputStream());
+			if (unfinished != null) {
+				unfinished.close();
+			}
+		} catch (IOException | RuntimeException e) {
+			// the client is gone, or the container does not allow it at this point
 		}
 	}
 

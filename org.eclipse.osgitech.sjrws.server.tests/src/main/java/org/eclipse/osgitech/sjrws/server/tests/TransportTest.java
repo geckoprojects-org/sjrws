@@ -24,6 +24,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.net.ConnectException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -43,14 +44,19 @@ import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLPeerUnverifiedException;
 import javax.net.ssl.SSLSession;
+import javax.net.ssl.TrustManagerFactory;
 
 import org.eclipse.osgitech.sjrws.server.ApplicationHandler;
 import org.eclipse.osgitech.sjrws.server.Router;
@@ -227,6 +233,16 @@ public class TransportTest {
 		@Consumes(MediaType.APPLICATION_OCTET_STREAM)
 		public String length(byte[] bytes) {
 			return "length " + bytes.length;
+		}
+
+		/** Closes its entity, as many readers do with the stream they parse. */
+		@POST
+		@Path("closing")
+		@Consumes(MediaType.APPLICATION_OCTET_STREAM)
+		public String closing(InputStream entity) throws IOException {
+			try (entity) {
+				return "length " + entity.readAllBytes().length;
+			}
 		}
 
 		@GET
@@ -1040,6 +1056,116 @@ public class TransportTest {
 				}
 			}
 		}
+	}
+
+	/**
+	 * A client which is still sending when its entity is rejected has to get the response. A server which
+	 * closes a connection with unread data resets it, and what the client has not read by then is lost.
+	 * So the client must be able to send all of its request, and see the end of the connection after it.
+	 */
+	@Test
+	void clientWhichIsStillSendingGetsTheRejection() throws Exception {
+		start(ServerOptions.MAX_ENTITY_SIZE, 1000);
+		assertRejectionArrives(this::connect);
+	}
+
+	/** The end of the encrypted stream must not cost the client the response either. */
+	@Test
+	void clientWhichIsStillSendingGetsTheRejectionWithTls() throws Exception {
+		assumeTrue(!isServletContainer(), "TLS is a matter of the container");
+		File server = keyStore("server");
+		start(ServerOptions.MAX_ENTITY_SIZE, 1000, "sjrws.tls.keystore", server.toString(), "sjrws.tls.keystore.password", PASSWORD);
+		TrustManagerFactory trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+		trust.init(trust(server));
+		SSLContext context = SSLContext.getInstance("TLS");
+		context.init(null, trust.getTrustManagers(), null);
+		assertRejectionArrives(() -> {
+			Socket socket = context.getSocketFactory().createSocket("localhost", connector.port());
+			socket.setSoTimeout(10_000);
+			return socket;
+		});
+	}
+
+	private void assertRejectionArrives(Callable<Socket> connection) throws Exception {
+		// much more than is skipped to keep the connection, and than the buffers of the sockets take:
+		// the client cannot have sent everything when the server answers
+		int size = 16 * 1024 * 1024;
+		for (String path : List.of("/length", "/closing")) {
+			for (boolean chunked : List.of(false, true)) {
+				String name = path + (chunked ? " in chunks" : " with a length");
+				try (Socket socket = connection.call()) {
+					send(socket, "POST " + path + " HTTP/1.1\r\n" + HOST + "Content-Type: application/octet-stream\r\n"
+							+ (chunked ? "Transfer-Encoding: chunked" : "Content-Length: " + size) + "\r\n\r\n");
+					// most clients do not look at the response before they have sent the request
+					CompletableFuture<Void> body = CompletableFuture.runAsync(() -> {
+						try {
+							byte[] part = new byte[16 * 1024];
+							for (int sent = 0; sent < size; sent += part.length) {
+								sendPart(socket, part, chunked);
+							}
+							send(socket, chunked ? "0\r\n\r\n" : "");
+						} catch (IOException e) {
+							throw new UncheckedIOException(e);
+						}
+					}, Thread::startVirtualThread);
+					Reply reply = reply(socket);
+					assertTrue(reply != null, "no response for " + name);
+					assertEquals(413, reply.status(), name);
+					try {
+						body.get(10, TimeUnit.SECONDS);
+					} catch (ExecutionException e) {
+						throw new AssertionError("the connection was reset while the client was sending " + name, e);
+					}
+					if (!"close".equalsIgnoreCase(reply.headers().get("connection"))) {
+						send(socket, "GET /?n=7 HTTP/1.1\r\n" + HOST + "Connection: close\r\n\r\n");
+						assertEquals("7http", new String(reply(socket).body(), StandardCharsets.ISO_8859_1), name);
+					}
+					try {
+						assertEquals(-1, socket.getInputStream().read(), name);
+					} catch (SocketException e) {
+						throw new AssertionError("the connection was reset after " + name, e);
+					} catch (SSLException e) {
+						// closed without the notice of TLS, which is not what this test is about
+					}
+				}
+			}
+		}
+	}
+
+	/** A client cannot keep the server reading for ever what nobody wants: neither with many bytes nor with none. */
+	@Test
+	void restOfARejectedEntityIsOnlyReadWithinLimits() throws Exception {
+		start(ServerOptions.MAX_ENTITY_SIZE, 1000, ServerOptions.REQUEST_TIMEOUT, 1, ServerOptions.IDLE_TIMEOUT, 1);
+		String request = "POST /length HTTP/1.1\r\n" + HOST + "Content-Type: application/octet-stream\r\n";
+		byte[] part = new byte[64 * 1024];
+		try (Socket socket = connect()) {
+			// more than any server drops, and than the buffers of the sockets take on top of it
+			long size = 256L * 1024 * 1024;
+			send(socket, request + "Content-Length: " + size + "\r\n\r\n");
+			assertThrows(IOException.class, () -> {
+				for (long sent = 0; sent < size; sent += part.length) {
+					socket.getOutputStream().write(part);
+				}
+			}, "the server has read everything");
+		}
+		try (Socket socket = connect()) {
+			send(socket, request + "Content-Length: " + 100 * part.length + "\r\n\r\n");
+			socket.getOutputStream().write(part);
+			long begin = System.nanoTime();
+			// the response or not, but the end of the connection although the client is silent
+			try {
+				socket.getInputStream().readAllBytes();
+			} catch (SocketException e) {
+				// closed with a reset, there is nobody who could miss a response
+			}
+			assertTrue(System.nanoTime() - begin < TimeUnit.SECONDS.toNanos(5), "the server waited for the rest of the request");
+		}
+	}
+
+	private static void sendPart(Socket socket, byte[] part, boolean chunked) throws IOException {
+		send(socket, chunked ? Integer.toHexString(part.length) + "\r\n" : "");
+		socket.getOutputStream().write(part);
+		send(socket, chunked ? "\r\n" : "");
 	}
 
 	/** Nothing is sent while a request is suspended, which is no reason to end it or its connection. */

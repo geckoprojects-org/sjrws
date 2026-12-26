@@ -124,6 +124,17 @@ public interface Exchange {
 	}
 
 	/**
+	 * Whether the transport goes on reading when the response says {@code Connection: close} although
+	 * the client may still be sending the request: it drops what arrives after the response, see
+	 * {@link Lingering}, so that the client gets the response at once and is not reset before it has
+	 * read it. For a transport which cannot do that, the handler drops the rest before the response
+	 * where it knows that nobody reads it.
+	 */
+	default boolean lingers() {
+		return false;
+	}
+
+	/**
 	 * Sends status and headers, called at most once. Header names and values are already checked.
 	 *
 	 * @param headers must not be changed. Content-Length is only contained with {@link #NO_BODY}, if the

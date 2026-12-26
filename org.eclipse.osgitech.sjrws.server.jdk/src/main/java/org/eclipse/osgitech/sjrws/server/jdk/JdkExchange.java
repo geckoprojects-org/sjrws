@@ -214,6 +214,17 @@ final class JdkExchange implements Exchange, Watchdog.Watched {
 		return type.isInstance(exchange) ? type.cast(exchange) : null;
 	}
 
+	/**
+	 * This server closes the connection as soon as a response is complete whose request was not read to
+	 * its end, and it cannot be told to wait: a response without a body is complete with its headers,
+	 * and the last chunk of one without a length is written by the same call which ends the request.
+	 * So the handler has to drop the rest of a request before the response.
+	 */
+	@Override
+	public boolean lingers() {
+		return false;
+	}
+
 	@Override
 	public OutputStream commit(int status, MultivaluedMap<String, String> responseHeaders, long length) throws IOException {
 		responseHeaders.forEach((name, values) -> values.forEach(v -> exchange.getResponseHeaders().add(name, v)));
