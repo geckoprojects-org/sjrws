@@ -324,36 +324,36 @@ Jeder Punkt nennt die Einstellung. Den Grund und die Folgen erklärt [Konfigurat
 
 **Erreichbarkeit**
 
-- `sjrws.host` bewusst gesetzt: `0.0.0.0` oder eine feste Adresse für Zugriffe aus dem Netz, `localhost` hinter einem Reverse Proxy auf demselben Rechner.
-- `sjrws.port` fest gewählt, nicht `0`.
-- `sjrws.allowed.hosts` enthält die Namen, unter denen Clients und Proxy den Server ansprechen. Kein `*`, wenn Browser zugreifen.
-- Hinter einem Reverse Proxy: `X-Forwarded-*` wird ignoriert. Client-Zertifikate aus Headern des Proxys wertet SJRWS nicht aus.
+- [ ] `sjrws.host` bewusst gesetzt: `0.0.0.0` oder eine feste Adresse für Zugriffe aus dem Netz, `localhost` hinter einem Reverse Proxy auf demselben Rechner.
+- [ ] `sjrws.port` fest gewählt, nicht `0`.
+- [ ] `sjrws.allowed.hosts` enthält die Namen, unter denen Clients und Proxy den Server ansprechen. Kein `*`, wenn Browser zugreifen.
+- [ ] Hinter einem Reverse Proxy: `X-Forwarded-*` wird ignoriert. Client-Zertifikate aus Headern des Proxys wertet SJRWS nicht aus.
 
 **TLS**
 
-- Lauscht der Server nicht nur auf Loopback, ist `sjrws.tls.keystore` gesetzt oder ein Proxy übernimmt TLS.
-- Passwörter stehen in `keystore.password.file` und `truststore.password.file`, die Dateien sind nur für den Benutzer des Prozesses lesbar.
-- Mit Client-Zertifikaten: `sjrws.tls.client.auth=mandatory`, und `sjrws.tls.truststore` enthält nur die eigene Zertifizierungsstelle oder die erlaubten Zertifikate.
-- Clients mit eigener Zertifizierungsstelle haben `sjrws.client.tls.truststore`.
+- [ ] Lauscht der Server nicht nur auf Loopback, ist `sjrws.tls.keystore` gesetzt oder ein Proxy übernimmt TLS.
+- [ ] Passwörter stehen in `keystore.password.file` und `truststore.password.file`, die Dateien sind nur für den Benutzer des Prozesses lesbar.
+- [ ] Mit Client-Zertifikaten: `sjrws.tls.client.auth=mandatory`, und `sjrws.tls.truststore` enthält nur die eigene Zertifizierungsstelle oder die erlaubten Zertifikate.
+- [ ] Clients mit eigener Zertifizierungsstelle haben `sjrws.client.tls.truststore`.
 
 **Grenzen**
 
-- `sjrws.max.entity.size`, `sjrws.max.requests` und der Heap passen zusammen: Im ungünstigsten Fall liegt ihr Produkt im Speicher.
-- `sjrws.max.connections` ist mindestens `sjrws.max.requests` + `sjrws.max.suspended`.
-- Mit Event-Streams oder Long Polling: `sjrws.max.suspended` deckt die erwarteten Clients.
-- Mit `server.jdk`: nur ein Server je Prozess, oder die System Properties sind beim Start gesetzt.
-- Auf kleinen Geräten: Einstellungen der JVM und kleinere Grenzen aus [Ressourcenverbrauch](./ressourcen#einstellungen-fur-kleine-gerate), vor allem `-XX:+ExitOnOutOfMemoryError`.
-- Clients: `sjrws.client.read.timeout` und `sjrws.client.max.entity.size` passen zu den Antworten, jede `Response` steht in einem `try`-with-resources.
+- [ ] `sjrws.max.entity.size`, `sjrws.max.requests` und der Heap passen zusammen: Im ungünstigsten Fall liegt ihr Produkt im Speicher.
+- [ ] `sjrws.max.connections` ist mindestens `sjrws.max.requests` + `sjrws.max.suspended`.
+- [ ] Mit Event-Streams oder Long Polling: `sjrws.max.suspended` deckt die erwarteten Clients.
+- [ ] Mit `server.jdk`: nur ein Server je Prozess, oder die System Properties sind beim Start gesetzt.
+- [ ] Auf kleinen Geräten: Einstellungen der JVM und kleinere Grenzen aus [Ressourcenverbrauch](./ressourcen#einstellungen-fur-kleine-gerate), vor allem `-XX:+ExitOnOutOfMemoryError`.
+- [ ] Clients: `sjrws.client.read.timeout` und `sjrws.client.max.entity.size` passen zu den Antworten, jede `Response` steht in einem `try`-with-resources.
 
 **Header und Anwendung**
 
-- `sjrws.security.headers` ist `true`, oder ein Proxy setzt alle Header.
-- Jede Anwendung verlangt ihren Filter für die Anmeldung mit `osgi.jakartars.extension.select`. Fehlt er, ist sie nicht erreichbar statt offen.
-- Was ein Client für die Sicherheit braucht, steht in `extension.filters`.
-- Was die Anwendung selbst tun muss, steht unter [Sicherheit](./sicherheit#was-die-anwendung-selbst-tun-muss).
+- [ ] `sjrws.security.headers` ist `true`, oder ein Proxy setzt alle Header.
+- [ ] Jede Anwendung verlangt ihren Filter für die Anmeldung mit `osgi.jakartars.extension.select`. Fehlt er, ist sie nicht erreichbar statt offen.
+- [ ] Was ein Client für die Sicherheit braucht, steht in `extension.filters`.
+- [ ] Was die Anwendung selbst tun muss, steht unter [Sicherheit](./sicherheit#was-die-anwendung-selbst-tun-muss).
 
 **Überwachung**
 
-- `ERROR` und `WARNING` der Logger `org.eclipse.osgitech.sjrws` werden gesammelt.
-- Die `failed…`-Felder im DTO des `JakartarsServiceRuntime` und des `JakartarsClientRuntime` werden geprüft, zum Beispiel bei jeder Änderung von `service.changecount`.
-- Nur ein `ServerTransport` ist installiert, und `org.osgi.service.jakartars` ist nicht installiert.
+- [ ] `ERROR` und `WARNING` der Logger `org.eclipse.osgitech.sjrws` werden gesammelt.
+- [ ] Die `failed…`-Felder im DTO des `JakartarsServiceRuntime` und des `JakartarsClientRuntime` werden geprüft, zum Beispiel bei jeder Änderung von `service.changecount`.
+- [ ] Nur ein `ServerTransport` ist installiert, und `org.osgi.service.jakartars` ist nicht installiert.
