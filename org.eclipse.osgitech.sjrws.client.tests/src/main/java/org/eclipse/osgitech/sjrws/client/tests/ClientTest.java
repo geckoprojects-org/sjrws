@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-package org.eclipse.osgitech.sjrws.client;
+package org.eclipse.osgitech.sjrws.client.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -37,7 +37,7 @@ import jakarta.ws.rs.client.WebTarget;
 import jakarta.ws.rs.core.Response;
 
 /** The client alone, against the server of the JDK. */
-class ClientTest {
+public class ClientTest {
 
 	private HttpServer server;
 	private Client client;

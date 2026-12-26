@@ -56,6 +56,11 @@
 	<modules>
 		<module>org.eclipse.osgitech.sjrws.common</module>
 		<module>org.eclipse.osgitech.sjrws.client</module>
+		<module>org.eclipse.osgitech.sjrws.client.tests</module>
+		<module>org.eclipse.osgitech.sjrws.client.jdk</module>
+		<module>org.eclipse.osgitech.sjrws.client.apache</module>
+		<module>org.eclipse.osgitech.sjrws.client.jetty</module>
+		<module>org.eclipse.osgitech.sjrws.client.netty</module>
 		<module>org.eclipse.osgitech.sjrws.server</module>
 		<module>org.eclipse.osgitech.sjrws.server.tests</module>
 		<module>org.eclipse.osgitech.sjrws.server.jdk</module>
@@ -76,6 +81,7 @@
 		<ws.rs.version>4.0.0</ws.rs.version>
 		<osgi.jakartars.version>2.0.0</osgi.jakartars.version>
 		<jetty.version>12.1.16</jetty.version>
+		<httpclient.version>5.7</httpclient.version>
 		<netty.version>4.2.22.Final</netty.version>
 		<junit.version>5.14.2</junit.version>
 		<osgi.test.version>1.4.0</osgi.test.version>

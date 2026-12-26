@@ -57,7 +57,7 @@
 		</dependency>
 		<dependency>
 			<groupId>org.geckoprojects.sjrws</groupId>
-			<artifactId>org.eclipse.osgitech.sjrws.client</artifactId>
+			<artifactId>org.eclipse.osgitech.sjrws.client.jdk</artifactId>
 			<version>${project.version}</version>
 			<scope>test</scope>
 		</dependency>

@@ -1,0 +1,3 @@
+Import-Package: \
+	jakarta.ws.rs*;${ws.rs.range},\
+	*

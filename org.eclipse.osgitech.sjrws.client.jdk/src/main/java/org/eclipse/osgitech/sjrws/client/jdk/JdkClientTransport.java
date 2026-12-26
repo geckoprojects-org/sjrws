@@ -23,11 +23,16 @@ import org.eclipse.osgitech.sjrws.client.transport.ClientOptions;
 import org.eclipse.osgitech.sjrws.client.transport.ClientTransport;
 import org.eclipse.osgitech.sjrws.client.transport.TransportRequest;
 import org.eclipse.osgitech.sjrws.client.transport.TransportResponse;
+import org.osgi.service.component.annotations.Component;
 
-/** The default transport, uses the HTTP client of the JDK. */
+/**
+ * Uses the HTTP client of the JDK. It needs no further library, supports HTTP/2, and is the default if
+ * several transports are installed.
+ */
+@Component
 public final class JdkClientTransport implements ClientTransport {
 
-	public static final String NAME = "jdk";
+	private static final String NAME = "jdk";
 
 	private record JdkConnector(HttpClient http, ClientOptions options) implements Connector {
 
@@ -41,6 +46,9 @@ public final class JdkClientTransport implements ClientTransport {
 				builder.timeout(options.readTimeout());
 			}
 			request.headers().forEach((name, values) -> values.forEach(v -> builder.header(name, v)));
+			if (request.body() != null && request.length() == 0) {
+				request.body().close();
+			}
 			if (request.body() == null) {
 				withoutBody(builder, request.method());
 			} else {
@@ -81,9 +89,8 @@ public final class JdkClientTransport implements ClientTransport {
 		if (!options.connectTimeout().isZero()) {
 			builder.connectTimeout(options.connectTimeout());
 		}
-		if (options.proxy() != null) {
-			builder.proxy(ProxySelector.of(options.proxy()));
-		}
+		// without a setting, the system properties of the JVM would be used
+		builder.proxy(options.proxy() == null ? HttpClient.Builder.NO_PROXY : ProxySelector.of(options.proxy()));
 		return new JdkConnector(builder.build(), options);
 	}
 }

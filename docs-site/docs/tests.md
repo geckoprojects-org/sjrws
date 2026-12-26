@@ -10,7 +10,22 @@ Kompiliert wird gegen Jakarta REST 4.0. Dieselben Bundles laufen auch mit 5.0, d
 | Jakarta REST TCK 4.0 | ✓ | ✓ | ✓ | |
 | Jakarta REST TCK 5.0-M2 | ✓ | | | |
 
-Nicht ausgeführt werden Tests, die einen Container mit Benutzerverwaltung, Servlets, JAXB, einen CDI-Container oder Bean Validation voraussetzen.
+## Umfang der TCKs
+
+| | Jakarta REST 4.0.1 | Jakarta REST 5.0-M2 | OSGi 151 |
+|---|---|---|---|
+| Enthaltene Tests | 2804 | 2875 | 58 |
+| Ausgeführt | 2662 | 2666 | 58 |
+| Ausgeschlossen: JAXB | 94 | 97 | |
+| Ausgeschlossen: Servlet-Container | 40 | 45 | |
+| Ausgeschlossen: Benutzerverwaltung | 7 | 7 | |
+| Ausgeschlossen: CDI und Bean Validation | | 59 | |
+| Im TCK selbst abgeschaltet | 128 | 0 | |
+| Übersprungen, weil eine Voraussetzung fehlt | | | 1 bis 2 |
+
+Ein Test beider REST-TCKs hat einen Rückgabewert und wird deshalb von JUnit nie ausgeführt. Im OSGi-TCK entfällt der Test der Session-Isolation ohne Servlet-Container, und einer verlangt die Capability `osgi.contract`, die die API von Jakarta REST nicht hat.
+
+Wegen der ausgeschlossenen Tests ist SJRWS nicht als konform zu Jakarta REST zertifiziert.
 
 ```sh
 mvn verify                                  # Build, eigene Tests mit und ohne OSGi
@@ -21,7 +36,7 @@ mvn verify -Ptck -Dtck.transport=netty      # mit einem anderen Transport
 
 ## Unterschiede zum Whiteboard auf Basis von Jersey
 
-- Scheitert eine Extension beim Konfigurieren, wird nur sie als fehlerhaft gemeldet. Die Anwendung läuft weiter. Wer eine Extension zwingend braucht, verlangt sie mit `osgi.jakartars.extension.select`.
+- Scheitert ein Filter oder Feature, wird die Anwendung gesperrt. Andere Extensions fallen einzeln aus, siehe [Fehler finden](./fehler).
 - Eine Resource ohne `@Path` erscheint unter den fehlerhaften Resources.
 - `AbstractBinder` und andere Klassen aus Jersey und HK2 gibt es nicht. Für `@Context` ersetzt sie ein [`ContextValueProvider`](./json#eigene-typen-fur-context).
 - Die PIDs `JakartarsWhiteboardComponent` und `JakartarsServletWhiteboardRuntimeComponent` haben keine Wirkung, siehe [Whiteboard](./osgi).

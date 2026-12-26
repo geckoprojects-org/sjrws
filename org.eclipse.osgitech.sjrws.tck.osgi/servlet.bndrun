@@ -3,6 +3,7 @@
 	bnd.identity;id='org.eclipse.osgitech.sjrws.tck.osgi',\
 	bnd.identity;id='org.eclipse.osgitech.sjrws.whiteboard',\
 	bnd.identity;id='org.eclipse.osgitech.sjrws.client',\
+	bnd.identity;id='org.eclipse.osgitech.sjrws.client.jdk',\
 	bnd.identity;id='org.eclipse.osgitech.sjrws.server.servlet',\
 	bnd.identity;id='org.apache.felix.http.jetty12',\
 	bnd.identity;id='org.apache.aries.spifly.dynamic.bundle',\

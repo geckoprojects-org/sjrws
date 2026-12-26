@@ -1,0 +1,13 @@
+# The libraries are no bundles, so they are contained. Without OSGi they are ordinary dependencies
+-includeresource: \
+	lib/httpclient5.jar=httpclient5-5*.jar;lib:=true,\
+	lib/httpcore5.jar=httpcore5-5*.jar;lib:=true,\
+	lib/httpcore5-h2.jar=httpcore5-h2-5*.jar;lib:=true
+Import-Package: \
+	jakarta.ws.rs*;${ws.rs.range},\
+	org.eclipse.osgitech.*,\
+	org.slf4j*;version="[1.7,3)",\
+	java.*,\
+	javax.*,\
+	org.ietf.jgss,\
+	*;resolution:=optional

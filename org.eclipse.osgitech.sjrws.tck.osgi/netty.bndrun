@@ -5,6 +5,7 @@
 	bnd.identity;id='org.eclipse.osgitech.sjrws.tck.osgi',\
 	bnd.identity;id='org.eclipse.osgitech.sjrws.whiteboard',\
 	bnd.identity;id='org.eclipse.osgitech.sjrws.client',\
+	bnd.identity;id='org.eclipse.osgitech.sjrws.client.jdk',\
 	bnd.identity;id='org.eclipse.osgitech.sjrws.server.netty',\
 	bnd.identity;id='junit-jupiter-engine',\
 	bnd.identity;id='junit-platform-launcher'

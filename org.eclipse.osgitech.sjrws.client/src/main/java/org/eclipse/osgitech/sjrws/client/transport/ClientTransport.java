@@ -14,9 +14,10 @@ import java.io.IOException;
 import org.osgi.annotation.versioning.ConsumerType;
 
 /**
- * Adapter for an HTTP client. In OSGi it is a service and the one with the highest ranking is used,
- * otherwise it is found by the {@link java.util.ServiceLoader}. Without any the HTTP client of the
- * JDK is used. The property {@link ClientOptions#TRANSPORT} selects one by its name.
+ * Adapter for an HTTP client. In OSGi it is a service, otherwise it is found by the
+ * {@link java.util.ServiceLoader}. The property {@link ClientOptions#TRANSPORT} selects one by its
+ * name, a client whose transport is missing does not work. Without the property {@code jdk} is used,
+ * and if it is missing the best one of the others.
  */
 @ConsumerType
 public interface ClientTransport {
@@ -40,7 +41,7 @@ public interface ClientTransport {
 		 */
 		TransportResponse send(TransportRequest request) throws IOException, InterruptedException;
 
-		/** Terminates all connections and threads. Running requests fail with an {@link IOException}. */
+		/** Terminates all connections and threads. Running requests fail with an {@link IOException}. Can be called repeatedly. */
 		void close();
 	}
 
@@ -48,8 +49,8 @@ public interface ClientTransport {
 	String name();
 
 	/**
-	 * Creates a connector. If the transport is a service, all of its connectors have to be closed when
-	 * the service is unregistered. Clients which are still in use then change to another transport.
+	 * Creates a connector. When the transport is a service and is unregistered, all of its connectors
+	 * are closed before the service is returned, so it does not have to know them.
 	 */
 	Connector connect(ClientOptions options);
 }

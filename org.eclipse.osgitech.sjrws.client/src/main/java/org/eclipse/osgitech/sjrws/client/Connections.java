@@ -60,16 +60,27 @@ public final class Connections implements AutoCloseable {
 		if (closed) {
 			throw new IllegalStateException("The client is closed");
 		}
-		if (connector != null && !Transports.usable(transport)) {
-			connector.close();
-			connector = null;
-		}
 		if (connector == null) {
-			Object name = options.properties().get(ClientOptions.TRANSPORT);
-			transport = Transports.find(name == null ? null : name.toString());
+			transport = Transports.use(options.properties(), this);
 			connector = transport.connect(options);
 		}
 		return connector;
+	}
+
+	/** The next request uses another transport, if there is a suitable one. */
+	synchronized void closeUnusable() {
+		if (connector != null && !Transports.usable(transport)) {
+			closeConnector();
+		}
+	}
+
+	private void closeConnector() {
+		Transports.release(this);
+		transport = null;
+		if (connector != null) {
+			connector.close();
+			connector = null;
+		}
 	}
 
 	synchronized ExecutorService executor() {
@@ -91,10 +102,7 @@ public final class Connections implements AutoCloseable {
 	@Override
 	public synchronized void close() {
 		closed = true;
-		if (connector != null) {
-			connector.close();
-			connector = null;
-		}
+		closeConnector();
 		if (ownExecutor != null) {
 			ownExecutor.shutdownNow();
 		}

@@ -1,0 +1,535 @@
+/*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+package org.eclipse.osgitech.sjrws.client.tests;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.SocketTimeoutException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.ServiceLoader;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLParameters;
+
+import org.eclipse.osgitech.sjrws.client.transport.ClientOptions;
+import org.eclipse.osgitech.sjrws.client.transport.ClientTransport;
+import org.eclipse.osgitech.sjrws.client.transport.TransportRequest;
+import org.eclipse.osgitech.sjrws.client.transport.TransportResponse;
+import org.eclipse.osgitech.sjrws.spi.TlsOptions;
+import org.eclipse.osgitech.sjrws.spi.TlsOptions.ClientAuthentication;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.HttpsConfigurator;
+import com.sun.net.httpserver.HttpsParameters;
+import com.sun.net.httpserver.HttpsServer;
+
+/** What every {@link ClientTransport} has to do, against the server of the JDK. */
+@Timeout(30)
+public class TransportTest {
+
+	private static final char[] PASSWORD = "changeit".toCharArray();
+	private static final Duration SHORT = Duration.ofMillis(700);
+
+	@TempDir
+	File folder;
+
+	private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+	/** The ports of the clients, so the number of connections is known. */
+	private final Set<Integer> connections = ConcurrentHashMap.newKeySet();
+	private final AtomicReference<Map<String, List<String>>> received = new AtomicReference<>();
+	private final AtomicReference<String> requestedUri = new AtomicReference<>();
+	private final AtomicBoolean incomplete = new AtomicBoolean();
+	private final CountDownLatch entered = new CountDownLatch(1);
+	private final CountDownLatch release = new CountDownLatch(1);
+	private HttpServer server;
+	private ClientTransport.Connector connector;
+
+	@BeforeEach
+	void open() throws IOException {
+		start(HttpServer.create());
+		connect(Duration.ofSeconds(20), null, TlsOptions.defaults());
+	}
+
+	@AfterEach
+	void close() {
+		release.countDown();
+		connector.close();
+		server.stop(0);
+		executor.shutdownNow();
+	}
+
+	private void start(HttpServer created) throws IOException {
+		server = created;
+		server.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.setExecutor(executor);
+		server.createContext("/", this::handle);
+		server.start();
+	}
+
+	private void handle(HttpExchange exchange) throws IOException {
+		connections.add(exchange.getRemoteAddress().getPort());
+		received.set(new TreeMap<>(exchange.getRequestHeaders()));
+		requestedUri.set(exchange.getRequestURI().toString());
+		String path = exchange.getRequestURI().getPath();
+		try (exchange) {
+			switch (path) {
+			case "/slow" -> {
+				await(release);
+				exchange.sendResponseHeaders(200, -1);
+			}
+			case "/early" -> exchange.sendResponseHeaders(413, -1);
+			case "/empty" -> exchange.sendResponseHeaders(204, -1);
+			case "/stream" -> {
+				exchange.sendResponseHeaders(200, 0);
+				exchange.getResponseBody().write('a');
+				exchange.getResponseBody().flush();
+				entered.countDown();
+				await(release);
+				exchange.getResponseBody().write('b');
+			}
+			case "/large" -> {
+				exchange.sendResponseHeaders(200, 0);
+				byte[] block = new byte[64 * 1024];
+				for (int i = 0; i < 1600; i++) {
+					exchange.getResponseBody().write(block);
+				}
+			}
+			default -> {
+				byte[] body;
+				try {
+					body = exchange.getRequestBody().readAllBytes();
+				} catch (IOException e) {
+					incomplete.set(true);
+					throw e;
+				}
+				exchange.getResponseHeaders().put("X-Values", List.of("1", "2"));
+				exchange.getResponseHeaders().set("X-Method", exchange.getRequestMethod());
+				boolean head = exchange.getRequestMethod().equals("HEAD");
+				exchange.sendResponseHeaders(200, head || body.length == 0 ? -1 : body.length);
+				if (!head) {
+					exchange.getResponseBody().write(body);
+				}
+			}
+			}
+		} finally {
+			if (path.equals("/slow") || path.equals("/stream")) {
+				entered.countDown();
+			}
+		}
+	}
+
+	private static void await(CountDownLatch latch) {
+		try {
+			latch.await(20, TimeUnit.SECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	private static ClientTransport transport() {
+		return ServiceLoader.load(ClientTransport.class).iterator().next();
+	}
+
+	private void connect(Duration readTimeout, InetSocketAddress proxy, TlsOptions tls) {
+		if (connector != null) {
+			connector.close();
+		}
+		connector = transport().connect(new ClientOptions(Duration.ofSeconds(5), readTimeout, proxy, tls, executor, Map.of()));
+	}
+
+	private URI uri(String path) {
+		return URI.create((server instanceof HttpsServer ? "https" : "http") + "://localhost:" + server.getAddress().getPort() + path);
+	}
+
+	private TransportResponse send(String method, String path, InputStream body, long length) throws IOException, InterruptedException {
+		return connector.send(new TransportRequest(method, uri(path), Map.of("X-Test", List.of("a", "b")), body, length));
+	}
+
+	private TransportResponse get(String path) throws IOException, InterruptedException {
+		return send("GET", path, null, 0);
+	}
+
+	private static byte[] read(TransportResponse response) throws IOException {
+		try (InputStream in = response.body()) {
+			return in.readAllBytes();
+		}
+	}
+
+	private static List<String> header(TransportResponse response, String name) {
+		return response.headers().entrySet().stream().filter(e -> e.getKey().equalsIgnoreCase(name)).findFirst().orElseThrow()
+				.getValue();
+	}
+
+	private static String header(Map<String, List<String>> headers, String name) {
+		return headers.entrySet().stream().filter(e -> e.getKey().equalsIgnoreCase(name)).map(e -> String.join(",", e.getValue()))
+				.findFirst().orElse(null);
+	}
+
+	@Test
+	void headersAndMethods() throws Exception {
+		for (String method : List.of("GET", "HEAD", "DELETE", "OPTIONS", "POST", "PUT", "PATCH", "OTHER")) {
+			TransportResponse response = send(method, "/x%20y?a=%2F&b", null, 0);
+			assertEquals(200, response.status());
+			assertEquals(0, read(response).length);
+			assertEquals(method, header(response, "x-method").get(0));
+			assertEquals(List.of("1", "2"), header(response, "x-values"));
+			assertEquals("a,b", header(received.get(), "x-test").replace(" ", ""));
+			assertEquals("/x%20y?a=%2F&b", requestedUri.get());
+			// the transport must not tell more about itself, and must not do things on its own
+			for (String unwanted : List.of("Accept-Encoding", "Cookie", "Upgrade", "Expect")) {
+				assertEquals(null, header(received.get(), unwanted), unwanted);
+			}
+		}
+		assertEquals(204, get("/empty").status());
+	}
+
+	@Test
+	void bodiesOfAnySize() throws Exception {
+		for (int size : new int[] { 0, 1, 8191, 8192, 8193, 100_000, 3_000_000 }) {
+			byte[] bytes = new byte[size];
+			for (int i = 0; i < size; i++) {
+				bytes[i] = (byte) (i * 31);
+			}
+			for (long length : new long[] { size, -1 }) {
+				AtomicBoolean closed = new AtomicBoolean();
+				InputStream body = new FilterInputStream(new ByteArrayInputStream(bytes)) {
+					@Override
+					public void close() {
+						closed.set(true);
+					}
+				};
+				assertArrayEquals(bytes, read(send("POST", "/", body, length)), () -> "size " + size + ", length " + length);
+				for (int i = 0; i < 100 && !closed.get(); i++) {
+					Thread.sleep(10);
+				}
+				assertTrue(closed.get(), "the body has to be closed");
+			}
+		}
+	}
+
+	@Test
+	void connectionsAreUsedAgain() throws Exception {
+		for (int i = 0; i < 50; i++) {
+			read(send("POST", "/", new ByteArrayInputStream(new byte[100]), 100));
+			read(get("/"));
+			get("/empty").body().close();
+		}
+		assertTrue(connections.size() <= 3, () -> connections.size() + " connections");
+	}
+
+	@Test
+	void parallelRequestsAreNotMixedUp() throws Exception {
+		List<CompletableFuture<Void>> all = new ArrayList<>();
+		for (int i = 0; i < 40; i++) {
+			int seed = i;
+			all.add(CompletableFuture.runAsync(() -> {
+				try {
+					for (int n = 0; n < 25; n++) {
+						byte[] value = ("value " + seed + " " + n).getBytes(StandardCharsets.UTF_8);
+						assertArrayEquals(value, read(send("POST", "/", new ByteArrayInputStream(value), value.length)));
+					}
+				} catch (IOException | InterruptedException e) {
+					throw new IllegalStateException(e);
+				}
+			}, executor));
+		}
+		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).get(20, TimeUnit.SECONDS);
+	}
+
+	/** An event stream can be silent for longer than the timeout. */
+	@Test
+	void readTimeoutEndsWithTheHeaders() throws Exception {
+		connect(SHORT, null, TlsOptions.defaults());
+		TransportResponse response = get("/stream");
+		assertEquals('a', response.body().read());
+		Thread.sleep(2 * SHORT.toMillis());
+		release.countDown();
+		assertEquals('b', response.body().read());
+		assertEquals(-1, response.body().read());
+		response.body().close();
+	}
+
+	@Test
+	void timeoutWhileWaitingForTheResponse() throws Exception {
+		connect(SHORT, null, TlsOptions.defaults());
+		IOException e = assertThrows(IOException.class, () -> get("/slow"));
+		assertTrue(e instanceof SocketTimeoutException || e.getClass().getSimpleName().contains("Timeout"), e::toString);
+		assertEquals(200, get("/").status());
+	}
+
+	@Test
+	void closingTheBodyEndsABlockedRead() throws Exception {
+		TransportResponse response = get("/stream");
+		assertEquals('a', response.body().read());
+		CompletableFuture<Integer> read = CompletableFuture.supplyAsync(() -> {
+			try {
+				return response.body().read();
+			} catch (IOException e) {
+				return -2;
+			}
+		}, executor);
+		Thread.sleep(200);
+		response.body().close();
+		assertTrue(read.get(3, TimeUnit.SECONDS) < 0);
+	}
+
+	/** Otherwise closing would take as long as the server sends. */
+	@Test
+	void closingDoesNotReadTheRest() throws Exception {
+		TransportResponse response = get("/stream");
+		long start = System.nanoTime();
+		response.body().close();
+		assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(2));
+		assertEquals(200, get("/").status());
+	}
+
+	/** The response is larger than all buffers together, and must not be collected in memory. */
+	@Test
+	void largeResponsesAreNotBuffered() throws Exception {
+		TransportResponse response = get("/large");
+		Thread.sleep(500);
+		System.gc();
+		long used = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+		assertTrue(used < 90L * 1024 * 1024, () -> used + " bytes");
+		long count = 0;
+		byte[] buffer = new byte[10_000];
+		for (int n = response.body().read(buffer); n >= 0; n = response.body().read(buffer)) {
+			count += n;
+		}
+		response.body().close();
+		assertEquals(1600L * 64 * 1024, count);
+	}
+
+	@Test
+	void interruptCancelsTheRequest() throws Exception {
+		for (boolean virtual : new boolean[] { true, false }) {
+			AtomicReference<Throwable> result = new AtomicReference<>();
+			Runnable task = () -> {
+				try {
+					get("/slow");
+				} catch (IOException | InterruptedException e) {
+					result.set(e);
+				}
+			};
+			Thread thread = virtual ? Thread.ofVirtual().start(task) : Thread.ofPlatform().start(task);
+			Thread.sleep(300);
+			thread.interrupt();
+			thread.join(3000);
+			assertTrue(result.get() instanceof InterruptedException, () -> virtual + ": " + result.get());
+		}
+	}
+
+	/** The server must not take the part it got for the whole. */
+	@Test
+	void failingBodyAbortsTheRequest() throws Exception {
+		for (long length : new long[] { 100_000, -1 }) {
+			incomplete.set(false);
+			InputStream broken = new InputStream() {
+
+				private int rest = 50_000;
+
+				@Override
+				public int read() throws IOException {
+					if (rest-- <= 0) {
+						throw new IOException("Broken on purpose");
+					}
+					return 1;
+				}
+			};
+			assertThrows(IOException.class, () -> send("POST", "/", broken, length));
+			for (int i = 0; i < 100 && !incomplete.get(); i++) {
+				Thread.sleep(20);
+			}
+			assertTrue(incomplete.get(), "length " + length);
+		}
+	}
+
+	@Test
+	void unusedConnectionClosedByTheServer() throws Exception {
+		read(get("/"));
+		int port = server.getAddress().getPort();
+		server.stop(0);
+		server = HttpServer.create();
+		server.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
+		server.setExecutor(executor);
+		server.createContext("/", this::handle);
+		server.start();
+		assertEquals(200, get("/").status());
+	}
+
+	@Test
+	void unreachableServer() throws Exception {
+		int port;
+		try (ServerSocket socket = new ServerSocket(0)) {
+			port = socket.getLocalPort();
+		}
+		assertThrows(IOException.class, () -> connector
+				.send(new TransportRequest("GET", URI.create("http://localhost:" + port + "/"), Map.of(), null, 0)));
+		assertThrows(IOException.class, () -> connector
+				.send(new TransportRequest("GET", URI.create("http://does-not-exist.invalid/"), Map.of(), null, 0)));
+	}
+
+	@Test
+	void closeEndsRequestsAndThreads() throws Exception {
+		connector.close();
+		Set<Thread> before = new HashSet<>(Thread.getAllStackTraces().keySet());
+		for (int i = 0; i < 3; i++) {
+			connect(Duration.ofSeconds(20), null, TlsOptions.defaults());
+			read(get("/"));
+			CompletableFuture<Boolean> running = CompletableFuture.supplyAsync(() -> {
+				try {
+					get("/slow");
+					return false;
+				} catch (IOException e) {
+					return true;
+				} catch (InterruptedException e) {
+					return false;
+				}
+			}, executor);
+			Thread.sleep(200);
+			connector.close();
+			assertTrue(running.get(3, TimeUnit.SECONDS));
+			assertThrows(IOException.class, () -> get("/"));
+		}
+		Set<Thread> left = Set.of();
+		for (int i = 0; i < 100; i++) {
+			left = new HashSet<>(Thread.getAllStackTraces().keySet());
+			left.removeAll(before);
+			// shared by the whole virtual machine
+			left.removeIf(t -> !t.isAlive() || t.getName().matches(
+					"(ForkJoinPool|VirtualThread|Cleaner|Common-Cleaner|Read-Poller|Write-Poller|globalEventExecutor|idle-timeout|HTTP-Dispatcher).*"));
+			if (left.isEmpty()) {
+				return;
+			}
+			Thread.sleep(50);
+		}
+		throw new AssertionError("Still running: " + left);
+	}
+
+	/** A proxy gets the whole address. The server of the JDK accepts it like a path. */
+	@Test
+	void proxy() throws Exception {
+		connect(Duration.ofSeconds(10), server.getAddress(), TlsOptions.defaults());
+		TransportResponse response = connector.send(
+				new TransportRequest("GET", URI.create("http://example.invalid/hello?a=b"), Map.of(), null, 0));
+		assertEquals(200, response.status());
+		read(response);
+		assertEquals("http://example.invalid/hello?a=b", requestedUri.get());
+		assertEquals("example.invalid", header(received.get(), "Host"));
+	}
+
+	private File keyStore(String name, String host) throws Exception {
+		File file = new File(folder, name + ".p12");
+		Process process = new ProcessBuilder(new File(System.getProperty("java.home"), "bin/keytool").getPath(), "-genkeypair",
+				"-alias", name, "-keyalg", "EC", "-groupname", "secp256r1", "-dname", "CN=" + name, "-ext", "SAN=dns:" + host,
+				"-storetype", "PKCS12", "-keystore", file.toString(), "-storepass", new String(PASSWORD)).redirectErrorStream(true)
+						.start();
+		process.getInputStream().readAllBytes();
+		assertEquals(0, process.waitFor());
+		return file;
+	}
+
+	private static KeyStore load(File file) throws Exception {
+		KeyStore store = KeyStore.getInstance("PKCS12");
+		try (InputStream in = new FileInputStream(file)) {
+			store.load(in, PASSWORD);
+		}
+		return store;
+	}
+
+	private static KeyStore trust(File file) throws Exception {
+		KeyStore source = load(file);
+		KeyStore result = KeyStore.getInstance("PKCS12");
+		result.load(null, null);
+		String alias = source.aliases().nextElement();
+		result.setCertificateEntry(alias, source.getCertificate(alias));
+		return result;
+	}
+
+	private void startTls(File keys, KeyStore trusted) throws Exception {
+		server.stop(0);
+		SSLContext context = TlsOptions.context(load(keys), PASSWORD, trusted);
+		HttpsServer https = HttpsServer.create();
+		https.setHttpsConfigurator(new HttpsConfigurator(context) {
+
+			@Override
+			public void configure(HttpsParameters parameters) {
+				SSLParameters ssl = context.getDefaultSSLParameters();
+				ssl.setNeedClientAuth(trusted != null);
+				parameters.setSSLParameters(ssl);
+			}
+		});
+		start(https);
+	}
+
+	private void connectTls(KeyStore keys, KeyStore trusted) throws Exception {
+		connect(Duration.ofSeconds(10), null, new TlsOptions(TlsOptions.context(keys, PASSWORD, trusted), ClientAuthentication.NONE));
+	}
+
+	@Test
+	void certificatesAreChecked() throws Exception {
+		File good = keyStore("good", "localhost");
+		startTls(good, null);
+		assertThrows(IOException.class, () -> get("/"), "must not trust an unknown certificate");
+		connectTls(null, trust(good));
+		byte[] body = new byte[100_000];
+		assertArrayEquals(body, read(send("POST", "/", new ByteArrayInputStream(body), body.length)));
+		File other = keyStore("other", "example.com");
+		startTls(other, null);
+		connectTls(null, trust(other));
+		assertThrows(IOException.class, () -> get("/"), "must check the name");
+	}
+
+	@Test
+	void clientCertificate() throws Exception {
+		File good = keyStore("good", "localhost");
+		File user = keyStore("user", "user");
+		startTls(good, trust(user));
+		connectTls(null, trust(good));
+		assertThrows(IOException.class, () -> get("/"));
+		connectTls(load(user), trust(good));
+		assertEquals(200, get("/").status());
+	}
+}

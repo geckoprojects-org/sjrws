@@ -1,0 +1,216 @@
+/*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+package org.eclipse.osgitech.sjrws.client.jetty;
+
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.SocketTimeoutException;
+import java.nio.channels.AsynchronousCloseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+import javax.net.ssl.SSLEngine;
+import javax.net.ssl.SSLParameters;
+
+import org.eclipse.jetty.client.HttpClient;
+import org.eclipse.jetty.client.HttpProxy;
+import org.eclipse.jetty.client.InputStreamRequestContent;
+import org.eclipse.jetty.client.InputStreamResponseListener;
+import org.eclipse.jetty.client.ProxyAuthenticationProtocolHandler;
+import org.eclipse.jetty.client.RedirectProtocolHandler;
+import org.eclipse.jetty.client.Request;
+import org.eclipse.jetty.client.Response;
+import org.eclipse.jetty.client.WWWAuthenticationProtocolHandler;
+import org.eclipse.jetty.client.transport.HttpClientTransportOverHTTP;
+import org.eclipse.jetty.http.HttpCookieStore;
+import org.eclipse.jetty.http.HttpField;
+import org.eclipse.jetty.io.ClientConnector;
+import org.eclipse.jetty.util.ssl.SslContextFactory;
+import org.eclipse.jetty.util.thread.VirtualThreadPool;
+import org.eclipse.osgitech.sjrws.client.transport.ClientOptions;
+import org.eclipse.osgitech.sjrws.client.transport.ClientTransport;
+import org.eclipse.osgitech.sjrws.client.transport.TransportRequest;
+import org.eclipse.osgitech.sjrws.client.transport.TransportResponse;
+import org.eclipse.osgitech.sjrws.spi.TlsOptions;
+import org.osgi.service.component.annotations.Component;
+
+/** Uses the HTTP client of Jetty with one selector. All threads except the one of its scheduler are virtual ones. */
+@Component
+public final class JettyClientTransport implements ClientTransport {
+
+	/** Milliseconds, how long an unused connection stays open. */
+	private static final int KEEP_ALIVE = 30_000;
+	private static final int MAX_HEADER_SIZE = 64 * 1024;
+
+	private static final class Tls extends SslContextFactory.Client {
+
+		private final TlsOptions tls;
+
+		Tls(TlsOptions tls) {
+			this.tls = tls;
+			setSslContext(tls.context());
+		}
+
+		@Override
+		public void customize(SSLEngine engine) {
+			SSLParameters parameters = tls.clientParameters();
+			parameters.setEndpointIdentificationAlgorithm("HTTPS");
+			engine.setSSLParameters(parameters);
+		}
+	}
+
+	/** Jetty would otherwise start another thread in advance for each event. */
+	private static final class Threads extends VirtualThreadPool {
+		@Override
+		public boolean tryExecute(Runnable task) {
+			return false;
+		}
+	}
+
+	/** The body of a request with its length. */
+	private static final class Content extends InputStreamRequestContent {
+
+		private final long length;
+
+		Content(InputStream body, long length) {
+			super(null, body, null);
+			this.length = length;
+		}
+
+		@Override
+		public long getLength() {
+			return length;
+		}
+	}
+
+	/** Terminates the request if the body is closed before its end. */
+	private static final class Body extends FilterInputStream {
+
+		private final Request request;
+
+		Body(InputStream in, Request request) {
+			super(in);
+			this.request = request;
+		}
+
+		@Override
+		public void close() throws IOException {
+			// has no effect if everything is received
+			request.abort(new AsynchronousCloseException());
+			super.close();
+		}
+	}
+
+	private record JettyConnector(HttpClient http, ClientOptions options) implements Connector {
+
+		@Override
+		public TransportResponse send(TransportRequest given) throws IOException, InterruptedException {
+			Request request = http.newRequest(given.uri()).method(given.method()).idleTimeout(0, TimeUnit.MILLISECONDS);
+			request.headers(h -> given.headers().forEach((name, values) -> values.forEach(v -> h.add(name, v))));
+			if (given.body() != null) {
+				request.body(new Content(given.body(), given.length()));
+			}
+			InputStreamResponseListener listener = new InputStreamResponseListener();
+			request.send(listener);
+			long timeout = options.readTimeout().isZero() ? Long.MAX_VALUE : options.readTimeout().toMillis();
+			try {
+				Response response = listener.get(timeout, TimeUnit.MILLISECONDS);
+				return new TransportResponse(response.getStatus(), headers(response), new Body(listener.getInputStream(), request));
+			} catch (ExecutionException e) {
+				close(given);
+				throw e.getCause() instanceof SocketTimeoutException ? timeout(e.getCause()) : new IOException(e.getCause());
+			} catch (TimeoutException e) {
+				request.abort(e);
+				close(given);
+				throw timeout(e);
+			} catch (InterruptedException e) {
+				request.abort(e);
+				close(given);
+				throw e;
+			}
+		}
+
+		private static void close(TransportRequest given) throws IOException {
+			if (given.body() != null) {
+				given.body().close();
+			}
+		}
+
+		private static SocketTimeoutException timeout(Throwable cause) {
+			SocketTimeoutException result = new SocketTimeoutException("Timeout while waiting for the response");
+			result.initCause(cause);
+			return result;
+		}
+
+		private static Map<String, List<String>> headers(Response response) {
+			Map<String, List<String>> result = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+			for (HttpField field : response.getHeaders()) {
+				result.computeIfAbsent(field.getName(), n -> new ArrayList<>(1)).add(field.getValue());
+			}
+			return result;
+		}
+
+		@Override
+		public void close() {
+			try {
+				http.stop();
+			} catch (Exception e) {
+				throw new IllegalStateException("The client could not be stopped", e);
+			}
+		}
+	}
+
+	@Override
+	public String name() {
+		return "jetty";
+	}
+
+	@Override
+	public Connector connect(ClientOptions options) {
+		ClientConnector connector = new ClientConnector();
+		connector.setSelectors(1);
+		connector.setSslContextFactory(new Tls(options.tls()));
+		HttpClient http = new HttpClient(new HttpClientTransportOverHTTP(connector));
+		VirtualThreadPool threads = new Threads();
+		threads.setName("sjrws-client-jetty");
+		http.setExecutor(threads);
+		http.setName("sjrws-client-jetty");
+		http.setConnectTimeout(options.connectTimeout().toMillis());
+		http.setIdleTimeout(KEEP_ALIVE);
+		// the others have no limit either, and event streams occupy connections for a long time
+		http.setMaxConnectionsPerDestination(Short.MAX_VALUE);
+		http.setMaxRequestsQueuedPerDestination(Integer.MAX_VALUE);
+		http.setMaxResponseHeadersSize(MAX_HEADER_SIZE);
+		http.setMaxRequestHeadersSize(MAX_HEADER_SIZE);
+		http.setFollowRedirects(false);
+		http.setHttpCookieStore(new HttpCookieStore.Empty());
+		http.setUserAgentField(null);
+		if (options.proxy() != null) {
+			http.getProxyConfiguration().addProxy(new HttpProxy(options.proxy().getHostString(), options.proxy().getPort()));
+		}
+		try {
+			http.start();
+		} catch (Exception e) {
+			throw new IllegalStateException("The client could not be started", e);
+		}
+		http.getContentDecoderFactories().clear();
+		for (String handler : List.of(RedirectProtocolHandler.NAME, WWWAuthenticationProtocolHandler.NAME,
+				ProxyAuthenticationProtocolHandler.NAME)) {
+			http.getProtocolHandlers().remove(handler);
+		}
+		return new JettyConnector(http, options);
+	}
+}
