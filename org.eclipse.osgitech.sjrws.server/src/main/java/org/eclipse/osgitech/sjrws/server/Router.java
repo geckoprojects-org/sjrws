@@ -167,10 +167,11 @@ public final class Router implements RequestHandler {
 			}
 		}
 		List<String> hosts = headers.get(HttpHeaders.HOST);
-		if (hosts != null && (hosts.size() != 1 || !validAuthority(hosts.get(0)))) {
+		// not every web server rejects a request without the header, and it must not get around the allowed names
+		if (hosts == null || hosts.size() != 1 || !validAuthority(hosts.get(0))) {
 			return 400;
 		}
-		if (!options.allowedHosts().isEmpty() && hosts != null
+		if (!options.allowedHosts().isEmpty()
 				&& !options.allowedHosts().contains(hostName(hosts.get(0)).toLowerCase(Locale.ROOT))) {
 			return 421;
 		}

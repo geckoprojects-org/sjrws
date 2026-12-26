@@ -694,7 +694,7 @@ public class TransportTest {
 		start();
 		for (String connection : List.of("", "Connection: keep-alive\r\n")) {
 			try (Socket socket = connect()) {
-				send(socket, "GET /stream?n=100000 HTTP/1.0\r\n" + connection + "\r\n");
+				send(socket, "GET /stream?n=100000 HTTP/1.0\r\n" + HOST + connection + "\r\n");
 				Reply reply = reply(socket);
 				assertEquals(200, reply.status());
 				assertNull(reply.headers().get("transfer-encoding"));
