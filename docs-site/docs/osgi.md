@@ -4,7 +4,7 @@ Das Whiteboard setzt Kapitel 151 des OSGi Compendium um. SJRWS besteht in OSGi a
 
 ## Bundles
 
-- `org.eclipse.osgitech.sjrws.common`, `.client`, `.server`, `.whiteboard`
+- `org.eclipse.osgitech.sjrws.common`, `.server`, `.whiteboard`, für Clients dazu `.client`
 - ein Transport für den Server, zum Beispiel `org.eclipse.osgitech.sjrws.server.jdk`
 - ein Transport für den Client, zum Beispiel `org.eclipse.osgitech.sjrws.client.jdk`
 - `jakarta.ws.rs-api` 4.0 (5.0 braucht zusätzlich die CDI-API als Bundle, aber keinen Container)
@@ -34,9 +34,9 @@ Ist der Port belegt, steht das einmal als `ERROR` im Log. Bis der Server läuft,
 | Eigenschaft | Bedeutung |
 |---|---|
 | `sjrws.context.path` | Pfad vor allen Anwendungen |
-| alle anderen eigenen Namen | werden am `JakartarsServiceRuntime` veröffentlicht, außer Passwörtern |
+| alle Namen, die nicht mit `sjrws.`, `.`, `service.` oder `component.` beginnen | werden am `JakartarsServiceRuntime` veröffentlicht. Die `sjrws.*`-Eigenschaften nie, sie können Passwörter enthalten |
 
-Ändern sich nur Eigenschaften für den `JakartarsServiceRuntime`, läuft der Server weiter, und offene Verbindungen bleiben bestehen. Jede andere Änderung startet ihn neu.
+Ändern sich nur Eigenschaften für den `JakartarsServiceRuntime`, läuft der Server weiter, und offene Verbindungen bleiben bestehen. Jede Änderung an `sjrws.*` startet ihn neu. Alle Einstellungen stehen unter [Konfiguration](./konfiguration), Aufbau und Fehlersuche unter [Betrieb](./betrieb).
 
 Der `JakartarsServiceRuntime` wird registriert, bevor die erste Anwendung erreichbar ist. Erst dann kennt das Whiteboard alle seine Eigenschaften, zum Beispiel `service.id`, mit denen ein Filter es in `osgi.jakartars.whiteboard.target` auswählen kann. Sein DTO ist in diesem Moment noch leer, die Anwendungen folgen mit dem nächsten `service.changecount`.
 

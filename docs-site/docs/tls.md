@@ -1,6 +1,6 @@
 # TLS
 
-Die Einstellungen sind für Server und Client gleich, nur der Präfix unterscheidet sich: `sjrws.tls.` für den Server und `sjrws.client.tls.` für den Client.
+Die Einstellungen sind für Server und Client gleich, nur der Präfix unterscheidet sich: `sjrws.tls.` für den Server und `sjrws.client.tls.` für den Client. Bereiche, Gründe und Fehlermeldungen jeder Einstellung stehen unter [Konfiguration](./konfiguration#tls).
 
 | Eigenschaft | Standard | Bedeutung |
 |---|---|---|

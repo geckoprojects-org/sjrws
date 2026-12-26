@@ -39,7 +39,7 @@ mvn verify -Ptck -Dtck.transport=netty -Dtck.client=apache   # mit anderen Trans
 - Scheitert ein Filter oder Feature, wird die Anwendung gesperrt. Andere Extensions fallen einzeln aus, siehe [Fehler finden](./fehler).
 - Eine Resource ohne `@Path` erscheint unter den fehlerhaften Resources.
 - Ein Name Binding an einer Oberklasse oder einem Interface der Resource gilt auch für die abgeleitete Klasse. Die Spezifikation vererbt Annotationen an Klassen nicht, ein Filter würde dann stillschweigend nicht laufen.
-- Ein Parameter, dessen Typ sich nicht aus einem String erzeugen lässt, verhindert den Start der Anwendung und führt nicht erst beim Request zu einem Fehler.
+- Ein Parameter, dessen Typ sich nicht aus einem String erzeugen lässt, steht schon beim Einrichten der Anwendung als Warnung im Log und nicht erst beim Request. Die Anwendung startet trotzdem, siehe [Fehler finden](./fehler).
 - `UriInfo.getMatchedResourceTemplate()` beginnt im Whiteboard mit dem Pfad aus `osgi.jakartars.application.base`.
 - `AbstractBinder` und andere Klassen aus Jersey und HK2 gibt es nicht. Für `@Context` ersetzt sie ein [`ContextValueProvider`](./json#eigene-typen-fur-context).
 - Die PIDs `JakartarsWhiteboardComponent` und `JakartarsServletWhiteboardRuntimeComponent` haben keine Wirkung, siehe [Whiteboard](./osgi).

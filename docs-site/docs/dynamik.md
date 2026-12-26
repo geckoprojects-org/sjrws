@@ -3,7 +3,7 @@
 In OSGi kann jeder Service jederzeit kommen und gehen. Darauf kann man sich verlassen:
 
 1. Kehrt `unregister()` zurück, nimmt der Endpunkt keine neuen Requests für den Service mehr an.
-2. Laufende Requests werden zu Ende geführt. Das Abmelden wartet darauf, aber höchstens fünf Sekunden. Danach wird der Service freigegeben, sobald der letzte Request fertig ist.
+2. Laufende Requests werden zu Ende geführt. Das Abmelden wartet darauf, aber höchstens `sjrws.shutdown.timeout` Sekunden, ohne Angabe fünf. Danach wird der Service freigegeben, sobald der letzte Request fertig ist.
 3. Offene Event-Streams (SSE) und ausgesetzte Antworten des Service werden beendet, sie halten das Abmelden nicht auf.
 4. Jeder geholte Service wird genau einmal zurückgegeben. Ein Service, der zu keiner Anwendung gehört, wird nur einmal geholt, um seine Klasse zu erfahren. Danach bleibt eine Komponente, die erst beim Holen aktiviert wird, in Ruhe.
 5. Verlangt ein Service eine Extension, läuft er nie ohne sie.
