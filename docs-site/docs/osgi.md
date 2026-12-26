@@ -85,6 +85,10 @@ Für OSGi-Services und für Instanzen aus `getSingletons()` gilt das nicht, ihre
 
 Mit `org.eclipse.osgitech.sjrws.server.servlet` läuft das REST Whiteboard im vorhandenen Servlet Whiteboard, zum Beispiel Apache Felix HTTP. Eigenschaften, die mit `osgi.http.whiteboard.` beginnen, werden an das Servlet weitergereicht. Damit lässt sich zum Beispiel ein Servlet-Kontext auswählen.
 
+Gibt es mehrere `HttpServiceRuntime`, wählt `osgi.http.whiteboard.target` in der Konfiguration des Whiteboards die gewünschten aus, zum Beispiel `(id=demowb)`. `osgi.jakartars.endpoint` nennt genau die Adressen der ausgewählten, und folgt ihnen, wenn sie sich ändern. Ohne den Filter sind es alle. Passt er auf keinen, gibt es keinen `JakartarsServiceRuntime`, bis ein passender erscheint, siehe [Konfiguration](./konfiguration#nur-bestimmte-transporte).
+
+Teilt sich das Whiteboard den Container mit Servlets anderer, bekommt es mit `sjrws.context.path` einen eigenen Pfad und belegt dann nur diesen. TLS und Client-Zertifikate sind Sache des Containers, `sjrws.tls.*` wird hier abgelehnt. Das vom Container geprüfte Zertifikat liest die Anwendung aus `@Context HttpServletRequest` mit dem Attribut `jakarta.servlet.request.X509Certificate`.
+
 ### Sessions
 
 Jede Anwendung bekommt ein eigenes Servlet und einen eigenen Servlet-Kontext unter ihrem Pfad. Damit hat sie auch eigene Sessions: `invalidate()` beendet nur die Session dieser Anwendung. Die Anwendung an der Wurzel `/` liegt im Standardkontext des Containers.

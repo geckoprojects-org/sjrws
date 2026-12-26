@@ -87,7 +87,7 @@ Mit TLS, hier mit Client-Zertifikaten:
 
 ### Servlet Whiteboard
 
-Adresse, Port und TLS gehören dem Servlet-Container, hier Apache Felix HTTP. `sjrws.host`, `sjrws.port` und `sjrws.tls.*` haben keine Wirkung.
+Adresse, Port und TLS gehören dem Servlet-Container, hier Apache Felix HTTP. `sjrws.host` und `sjrws.port` haben keine Wirkung. Mit einer `sjrws.tls.*`-Eigenschaft startet das Whiteboard nicht, damit niemand TLS oder Client-Zertifikate für eingeschaltet hält, die der Container nicht verlangt. TLS und Client-Zertifikate konfiguriert man im Container, bei Apache Felix HTTP mit `org.apache.felix.https.*`. Die Anwendung liest das geprüfte Zertifikat wie gewohnt aus `HttpServletRequest.getAttribute("jakarta.servlet.request.X509Certificate")`.
 
 ```json
 {
@@ -98,7 +98,7 @@ Adresse, Port und TLS gehören dem Servlet-Container, hier Apache Felix HTTP. `s
 }
 ```
 
-Die Adresse entsteht aus `osgi.http.endpoint` des `HttpServiceRuntime` und `sjrws.context.path`. Solange der Container keine Adresse veröffentlicht, gibt es keinen Transport und keinen `JakartarsServiceRuntime`. Gibt es mehrere Servlet Whiteboards, wählt `osgi.http.whiteboard.target` in derselben Konfiguration eines aus. Der Filter gilt für die Service Properties des `HttpServiceRuntime`, bei Apache Felix HTTP ist `id` der Wert von `org.apache.felix.http.runtime.init.id`:
+Die Adresse entsteht aus `osgi.http.endpoint` des `HttpServiceRuntime` und `sjrws.context.path`. Solange der Container keine Adresse veröffentlicht, gibt es keinen `JakartarsServiceRuntime`. Gibt es mehrere Servlet Whiteboards, liegen die Servlets ohne weitere Angabe in allen, und `osgi.jakartars.endpoint` nennt die Adressen aller. `osgi.http.whiteboard.target` in derselben Konfiguration wählt eines oder mehrere aus, und nur deren Adressen werden veröffentlicht. Passt der Filter auf keines, startet das Whiteboard erst, wenn ein passendes erscheint. Der Filter gilt für die Service Properties des `HttpServiceRuntime`, bei Apache Felix HTTP ist `id` der Wert von `org.apache.felix.http.runtime.init.id`:
 
 ```json
 {
@@ -210,6 +210,8 @@ Jeder Fehler eines Service steht einmal im Log, wenn er auftritt, und noch einma
 | `The server cannot be started at http://…, so no application can be reached and there is no JakartarsServiceRuntime. It is tried again until it works, at least every 30 seconds. …` | `ERROR` | Der Port ist belegt, oder die Adresse gibt es auf diesem Rechner nicht. SJRWS versucht es von selbst wieder, erst nach einer Sekunde, dann in wachsenden Abständen | das andere Programm beenden oder `sjrws.port` oder `sjrws.host` ändern. Oft hält nur der vorherige Prozess den Port noch kurz. Die weiteren Versuche stehen nur unter `DEBUG` |
 | `The new configuration of org.eclipse.osgitech.sjrws.whiteboard is not valid, the previous one is kept: …` | `ERROR` | Eine geänderte Konfiguration enthält einen ungültigen Wert. Der Server läuft mit der alten weiter | den genannten Wert berichtigen |
 | `The HTTP server of the JDK has one set of limits for the whole Java virtual machine, … This server therefore runs with other limits than configured: …` | `WARNING` | nur `server.jdk`: Grenzen gelten je Prozess und sind schon festgelegt | die genannten System Properties beim Start der JVM setzen oder Jetty oder Netty nehmen, siehe [Einstellungen des JDK-Servers](./konfiguration#einstellungen-des-jdk-servers) |
+| `The whiteboard of the configuration org.eclipse.osgitech.sjrws.whiteboard is not started: …` | `WARNING` | nur `server.servlet`: Der Filter in `osgi.http.whiteboard.target` passt auf keinen `HttpServiceRuntime` mit einer Adresse oder ist ungültig, oder die Konfiguration enthält `sjrws.tls.*`. Es gibt keinen `JakartarsServiceRuntime`. Die Meldung erscheint einmal je Ursache | den Filter mit den Service Properties der `HttpServiceRuntime` vergleichen, zum Beispiel `id`. `sjrws.tls.*` entfernen und TLS im Container konfigurieren. Das Whiteboard startet von selbst, sobald ein passender `HttpServiceRuntime` erscheint oder die Konfiguration stimmt |
+| `The selected HTTP runtimes have different context paths. …` | `WARNING` | nur `server.servlet`: Die ausgewählten Container haben verschiedene Kontextpfade, veröffentlicht werden nur die Adressen mit dem Pfad des ersten | mit `osgi.http.whiteboard.target` einen Container auswählen oder allen denselben Pfad geben |
 | `All applications share their sessions, because sjrws.session.shared is set` und `All applications share the sessions of the context which is selected by osgi.http.whiteboard.context.select` | `INFO` | nur `server.servlet`: gemeinsame Sessions sind eingeschaltet | prüfen, ob das gewollt ist, siehe [Sessions](./osgi#sessions) |
 
 ### Anwendungen, Resources und Extensions
@@ -322,36 +324,36 @@ Jeder Punkt nennt die Einstellung. Den Grund und die Folgen erklärt [Konfigurat
 
 **Erreichbarkeit**
 
-- [ ] `sjrws.host` bewusst gesetzt: `0.0.0.0` oder eine feste Adresse für Zugriffe aus dem Netz, `localhost` hinter einem Reverse Proxy auf demselben Rechner.
-- [ ] `sjrws.port` fest gewählt, nicht `0`.
-- [ ] `sjrws.allowed.hosts` enthält die Namen, unter denen Clients und Proxy den Server ansprechen. Kein `*`, wenn Browser zugreifen.
-- [ ] Hinter einem Reverse Proxy: `X-Forwarded-*` wird ignoriert. Client-Zertifikate aus Headern des Proxys wertet SJRWS nicht aus.
+- `sjrws.host` bewusst gesetzt: `0.0.0.0` oder eine feste Adresse für Zugriffe aus dem Netz, `localhost` hinter einem Reverse Proxy auf demselben Rechner.
+- `sjrws.port` fest gewählt, nicht `0`.
+- `sjrws.allowed.hosts` enthält die Namen, unter denen Clients und Proxy den Server ansprechen. Kein `*`, wenn Browser zugreifen.
+- Hinter einem Reverse Proxy: `X-Forwarded-*` wird ignoriert. Client-Zertifikate aus Headern des Proxys wertet SJRWS nicht aus.
 
 **TLS**
 
-- [ ] Lauscht der Server nicht nur auf Loopback, ist `sjrws.tls.keystore` gesetzt oder ein Proxy übernimmt TLS.
-- [ ] Passwörter stehen in `keystore.password.file` und `truststore.password.file`, die Dateien sind nur für den Benutzer des Prozesses lesbar.
-- [ ] Mit Client-Zertifikaten: `sjrws.tls.client.auth=mandatory`, und `sjrws.tls.truststore` enthält nur die eigene Zertifizierungsstelle oder die erlaubten Zertifikate.
-- [ ] Clients mit eigener Zertifizierungsstelle haben `sjrws.client.tls.truststore`.
+- Lauscht der Server nicht nur auf Loopback, ist `sjrws.tls.keystore` gesetzt oder ein Proxy übernimmt TLS.
+- Passwörter stehen in `keystore.password.file` und `truststore.password.file`, die Dateien sind nur für den Benutzer des Prozesses lesbar.
+- Mit Client-Zertifikaten: `sjrws.tls.client.auth=mandatory`, und `sjrws.tls.truststore` enthält nur die eigene Zertifizierungsstelle oder die erlaubten Zertifikate.
+- Clients mit eigener Zertifizierungsstelle haben `sjrws.client.tls.truststore`.
 
 **Grenzen**
 
-- [ ] `sjrws.max.entity.size`, `sjrws.max.requests` und der Heap passen zusammen: Im ungünstigsten Fall liegt ihr Produkt im Speicher.
-- [ ] `sjrws.max.connections` ist mindestens `sjrws.max.requests` + `sjrws.max.suspended`.
-- [ ] Mit Event-Streams oder Long Polling: `sjrws.max.suspended` deckt die erwarteten Clients.
-- [ ] Mit `server.jdk`: nur ein Server je Prozess, oder die System Properties sind beim Start gesetzt.
-- [ ] Auf kleinen Geräten: Einstellungen der JVM und kleinere Grenzen aus [Ressourcenverbrauch](./ressourcen#einstellungen-fur-kleine-gerate), vor allem `-XX:+ExitOnOutOfMemoryError`.
-- [ ] Clients: `sjrws.client.read.timeout` und `sjrws.client.max.entity.size` passen zu den Antworten, jede `Response` steht in einem `try`-with-resources.
+- `sjrws.max.entity.size`, `sjrws.max.requests` und der Heap passen zusammen: Im ungünstigsten Fall liegt ihr Produkt im Speicher.
+- `sjrws.max.connections` ist mindestens `sjrws.max.requests` + `sjrws.max.suspended`.
+- Mit Event-Streams oder Long Polling: `sjrws.max.suspended` deckt die erwarteten Clients.
+- Mit `server.jdk`: nur ein Server je Prozess, oder die System Properties sind beim Start gesetzt.
+- Auf kleinen Geräten: Einstellungen der JVM und kleinere Grenzen aus [Ressourcenverbrauch](./ressourcen#einstellungen-fur-kleine-gerate), vor allem `-XX:+ExitOnOutOfMemoryError`.
+- Clients: `sjrws.client.read.timeout` und `sjrws.client.max.entity.size` passen zu den Antworten, jede `Response` steht in einem `try`-with-resources.
 
 **Header und Anwendung**
 
-- [ ] `sjrws.security.headers` ist `true`, oder ein Proxy setzt alle Header.
-- [ ] Jede Anwendung verlangt ihren Filter für die Anmeldung mit `osgi.jakartars.extension.select`. Fehlt er, ist sie nicht erreichbar statt offen.
-- [ ] Was ein Client für die Sicherheit braucht, steht in `extension.filters`.
-- [ ] Was die Anwendung selbst tun muss, steht unter [Sicherheit](./sicherheit#was-die-anwendung-selbst-tun-muss).
+- `sjrws.security.headers` ist `true`, oder ein Proxy setzt alle Header.
+- Jede Anwendung verlangt ihren Filter für die Anmeldung mit `osgi.jakartars.extension.select`. Fehlt er, ist sie nicht erreichbar statt offen.
+- Was ein Client für die Sicherheit braucht, steht in `extension.filters`.
+- Was die Anwendung selbst tun muss, steht unter [Sicherheit](./sicherheit#was-die-anwendung-selbst-tun-muss).
 
 **Überwachung**
 
-- [ ] `ERROR` und `WARNING` der Logger `org.eclipse.osgitech.sjrws` werden gesammelt.
-- [ ] Die `failed…`-Felder im DTO des `JakartarsServiceRuntime` und des `JakartarsClientRuntime` werden geprüft, zum Beispiel bei jeder Änderung von `service.changecount`.
-- [ ] Nur ein `ServerTransport` ist installiert, und `org.osgi.service.jakartars` ist nicht installiert.
+- `ERROR` und `WARNING` der Logger `org.eclipse.osgitech.sjrws` werden gesammelt.
+- Die `failed…`-Felder im DTO des `JakartarsServiceRuntime` und des `JakartarsClientRuntime` werden geprüft, zum Beispiel bei jeder Änderung von `service.changecount`.
+- Nur ein `ServerTransport` ist installiert, und `org.osgi.service.jakartars` ist nicht installiert.
