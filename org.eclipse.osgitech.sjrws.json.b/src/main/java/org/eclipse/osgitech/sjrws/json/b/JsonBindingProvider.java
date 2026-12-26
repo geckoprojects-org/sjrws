@@ -60,7 +60,8 @@ final class JsonBindingProvider implements MessageBodyReader<Object>, MessageBod
 		return type != byte[].class && type != String.class && !JsonValue.class.isAssignableFrom(type)
 				&& !InputStream.class.isAssignableFrom(type) && !Reader.class.isAssignableFrom(type)
 				&& !File.class.isAssignableFrom(type) && !Path.class.isAssignableFrom(type)
-				&& !StreamingOutput.class.isAssignableFrom(type) && !Form.class.isAssignableFrom(type);
+				&& !StreamingOutput.class.isAssignableFrom(type) && !Form.class.isAssignableFrom(type)
+				&& !type.getName().startsWith("jakarta.activation.") && !type.getName().startsWith("javax.xml.");
 	}
 
 	@Override

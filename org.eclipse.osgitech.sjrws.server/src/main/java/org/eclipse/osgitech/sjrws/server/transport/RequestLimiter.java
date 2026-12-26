@@ -21,11 +21,14 @@ import jakarta.ws.rs.core.HttpHeaders;
 
 /**
  * Limits the number of requests which are processed at the same time, for transports whose server
- * cannot do it. A quick answer is better than running out of memory.
+ * cannot do it. Other requests wait for a moment, so that a short peak causes no errors. After that
+ * they are rejected, because a quick answer is better than running out of memory.
  */
 public final class RequestLimiter implements RequestHandler {
 
 	private static final Logger LOG = System.getLogger(RequestLimiter.class.getName());
+
+	private static final long MAX_WAIT_MILLIS = 1000;
 
 	private final RequestHandler handler;
 	private final int limit;
@@ -39,7 +42,7 @@ public final class RequestLimiter implements RequestHandler {
 
 	@Override
 	public void handle(Exchange exchange) {
-		if (!permits.tryAcquire()) {
+		if (!acquire()) {
 			reject(exchange);
 			return;
 		}
@@ -47,6 +50,19 @@ public final class RequestLimiter implements RequestHandler {
 			handler.handle(exchange);
 		} finally {
 			permits.release();
+		}
+	}
+
+	/** Only virtual threads wait. The threads of a servlet container are rare, others need them too. */
+	private boolean acquire() {
+		if (permits.tryAcquire()) {
+			return true;
+		}
+		try {
+			return Thread.currentThread().isVirtual() && permits.tryAcquire(MAX_WAIT_MILLIS, TimeUnit.MILLISECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return false;
 		}
 	}
 

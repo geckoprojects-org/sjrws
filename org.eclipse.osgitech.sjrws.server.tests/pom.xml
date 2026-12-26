@@ -11,6 +11,7 @@
 	<description>Tests which every server transport has to pass</description>
 	<properties>
 		<maven.deploy.skip>true</maven.deploy.skip>
+		<maven.javadoc.skip>true</maven.javadoc.skip>
 	</properties>
 	<dependencies>
 		<dependency>

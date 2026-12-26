@@ -64,7 +64,7 @@ final class WhiteboardTransport extends ServletTransport {
 				properties.put(name, value);
 			}
 		});
-		RestServlet servlet = new RestServlet(handler, options);
+		RestServlet servlet = new RestServlet(handler, options, true);
 		return new WhiteboardConnector(context.registerService(Servlet.class, servlet, properties), servlet, endpoints);
 	}
 }

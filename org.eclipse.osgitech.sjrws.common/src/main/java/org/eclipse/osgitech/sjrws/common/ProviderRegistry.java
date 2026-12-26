@@ -53,7 +53,9 @@ public final class ProviderRegistry implements Providers {
 			Integer resolver = registration.contracts().get(ContextResolver.class);
 			if (reader != null || writer != null) {
 				add(config.instance(registration, injector), registration.type(), reader == null ? -1 : reader,
-						writer == null ? -1 : writer, true);
+						writer == null ? -1 : writer,
+						// the lowest priority is for alternatives which must not replace the standard providers
+						(reader == null ? writer : reader) != Integer.MAX_VALUE);
 			}
 			if (mapper != null) {
 				Type type = Types.argumentOf(registration.type(), ExceptionMapper.class);

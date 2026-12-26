@@ -13,14 +13,15 @@ import jakarta.ws.rs.core.Feature;
 import jakarta.ws.rs.core.FeatureContext;
 
 /**
- * Adds JSON entities as maps and lists. Servers without OSGi find this feature by themselves. Clients without OSGi need
- * {@code register(NanoJsonFeature.class)}. In OSGi it is an extension of all applications and clients.
+ * Adds JSON entities as maps and lists. Servers and clients find this feature by themselves. In OSGi it is an
+ * extension of all applications and clients.
  */
 public final class NanoJsonFeature implements Feature {
 
 	@Override
 	public boolean configure(FeatureContext context) {
-		context.register(new NanoJsonProvider(context.getConfiguration().getRuntimeType()));
+		// after the standard providers
+		context.register(new NanoJsonProvider(context.getConfiguration().getRuntimeType()), Integer.MAX_VALUE);
 		return true;
 	}
 }

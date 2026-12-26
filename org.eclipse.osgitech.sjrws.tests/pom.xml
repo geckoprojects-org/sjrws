@@ -11,6 +11,7 @@
 	<description>Integration tests of the whiteboard and the client in an OSGi framework</description>
 	<properties>
 		<maven.deploy.skip>true</maven.deploy.skip>
+		<maven.javadoc.skip>true</maven.javadoc.skip>
 	</properties>
 	<dependencies>
 		<dependency>

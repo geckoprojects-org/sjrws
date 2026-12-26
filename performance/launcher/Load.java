@@ -1,0 +1,131 @@
+/*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+import java.io.BufferedInputStream;
+import java.io.EOFException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.util.Arrays;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.LongAdder;
+
+/** Load with keep-alive connections: port path connections seconds. */
+public class Load {
+	private static final int MAX_SAMPLES = 1 << 20;
+
+	private final int port;
+	private final byte[] request;
+	private final long end;
+	private final LongAdder ok = new LongAdder();
+	private final LongAdder busy = new LongAdder();
+	private final LongAdder failed = new LongAdder();
+	private final Queue<long[]> samples = new ConcurrentLinkedQueue<>();
+
+	private Load(int port, String path, int seconds) {
+		this.port = port;
+		this.request = ("GET " + path + " HTTP/1.1\r\nHost: localhost\r\nAccept: text/plain\r\n\r\n").getBytes();
+		this.end = System.nanoTime() + seconds * 1_000_000_000L;
+	}
+
+	public static void main(String[] args) {
+		int connections = Integer.parseInt(args[2]);
+		int seconds = Integer.parseInt(args[3]);
+		Load load = new Load(Integer.parseInt(args[0]), args[1], seconds);
+		try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
+			for (int i = 0; i < connections; i++) {
+				threads.execute(load::run);
+			}
+		}
+		long[] sorted = load.samples.stream().flatMapToLong(Arrays::stream).sorted().toArray();
+		System.out.printf("%s, %d connections: %d requests/s, p50 %.1f ms, p99 %.1f ms, 503: %d, errors: %d%n", args[1], connections,
+				load.ok.sum() / seconds, quantile(sorted, 0.5), quantile(sorted, 0.99), load.busy.sum(), load.failed.sum());
+	}
+
+	private void run() {
+		long[] times = new long[MAX_SAMPLES];
+		int count = 0;
+		while (System.nanoTime() < end) {
+			try (Socket socket = new Socket()) {
+				socket.setTcpNoDelay(true);
+				socket.setSoTimeout(10_000);
+				socket.connect(new InetSocketAddress("localhost", port), 5000);
+				InputStream in = new BufferedInputStream(socket.getInputStream());
+				OutputStream out = socket.getOutputStream();
+				boolean open = true;
+				while (open && System.nanoTime() < end) {
+					long start = System.nanoTime();
+					out.write(request);
+					String status = line(in).substring(9, 12);
+					open = skip(in);
+					switch (status) {
+					case "200" -> {
+						ok.increment();
+						if (count < MAX_SAMPLES) {
+							times[count++] = System.nanoTime() - start;
+						}
+					}
+					case "503" -> busy.increment();
+					default -> failed.increment();
+					}
+				}
+			} catch (IOException e) {
+				failed.increment();
+			}
+		}
+		samples.add(Arrays.copyOf(times, count));
+	}
+
+	/** Reads headers and body, returns whether the connection stays open. */
+	private static boolean skip(InputStream in) throws IOException {
+		int length = 0;
+		boolean chunked = false;
+		boolean open = true;
+		for (String header = line(in).toLowerCase(); !header.isEmpty(); header = line(in).toLowerCase()) {
+			if (header.startsWith("content-length:")) {
+				length = Integer.parseInt(header.substring(15).trim());
+			}
+			chunked |= header.startsWith("transfer-encoding:");
+			open &= !header.equals("connection: close");
+		}
+		if (!chunked) {
+			in.skipNBytes(length);
+			return open;
+		}
+		int size;
+		do {
+			size = Integer.parseInt(line(in).trim(), 16);
+			in.skipNBytes(size);
+			line(in);
+		} while (size > 0);
+		return open;
+	}
+
+	private static String line(InputStream in) throws IOException {
+		StringBuilder line = new StringBuilder();
+		for (int c = in.read(); c != '\n'; c = in.read()) {
+			if (c < 0) {
+				throw new EOFException();
+			}
+			if (c != '\r') {
+				line.append((char) c);
+			}
+		}
+		return line.toString();
+	}
+
+	private static double quantile(long[] sorted, double quantile) {
+		return sorted.length == 0 ? -1 : sorted[(int) (sorted.length * quantile)] / 1e6;
+	}
+}

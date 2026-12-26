@@ -91,9 +91,21 @@ public final class JettyTransport implements ServerTransport {
 		}
 	}
 
+	/**
+	 * One thread for each request. Jetty would otherwise start another thread in advance for each
+	 * request, to wait for the next one. Virtual threads are not preempted, so with one processor and
+	 * a high load they would never run, and pile up without a limit.
+	 */
+	private static final class RequestThreads extends VirtualThreadPool {
+		@Override
+		public boolean tryExecute(Runnable task) {
+			return false;
+		}
+	}
+
 	@Override
 	public Connector start(RequestHandler requests, ServerOptions options) throws IOException {
-		VirtualThreadPool threads = new VirtualThreadPool();
+		VirtualThreadPool threads = new RequestThreads();
 		threads.setName("sjrws-jetty");
 		Server server = new Server(threads);
 		ServerConnector connector = new ServerConnector(server, null, null, null, 0, 1, factories(options));
@@ -129,6 +141,8 @@ public final class JettyTransport implements ServerTransport {
 		configuration.setRequestHeaderSize(options.maxHeaderSize());
 		configuration.setOutputBufferSize(OUTPUT_BUFFER_SIZE);
 		configuration.setOutputAggregationSize(OUTPUT_BUFFER_SIZE);
+		// 94 KB for each connection with the default of 1024
+		configuration.setHeaderCacheSize(0);
 		// the router checks and normalizes the path itself
 		configuration.setUriCompliance(UriCompliance.UNSAFE);
 		HttpConnectionFactory http = new HttpConnectionFactory(configuration);

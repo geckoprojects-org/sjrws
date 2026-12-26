@@ -86,7 +86,7 @@ class NanoJsonTest {
 	static void start() throws Exception {
 		server = SeBootstrap.start(App.class, SeBootstrap.Configuration.builder().port(0).build()).toCompletableFuture().get(5,
 				TimeUnit.SECONDS);
-		client = ClientBuilder.newClient().register(NanoJsonFeature.class);
+		client = ClientBuilder.newClient();
 		target = client.target(server.configuration().baseUri()).path("json");
 	}
 

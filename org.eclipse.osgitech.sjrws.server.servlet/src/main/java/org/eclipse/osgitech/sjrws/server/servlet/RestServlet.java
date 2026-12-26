@@ -45,6 +45,7 @@ public class RestServlet extends HttpServlet {
 
 	private transient Application application;
 	private transient RequestLimiter requests;
+	private final boolean separateSessions;
 
 	/** The application is an init parameter. */
 	public RestServlet() {
@@ -53,9 +54,12 @@ public class RestServlet extends HttpServlet {
 
 	public RestServlet(Application application) {
 		this.application = application;
+		this.separateSessions = false;
 	}
 
-	RestServlet(RequestHandler requests, ServerOptions options) {
+	/** @param separateSessions whether the handler serves several applications */
+	RestServlet(RequestHandler requests, ServerOptions options, boolean separateSessions) {
+		this.separateSessions = separateSessions;
 		this.requests = new RequestLimiter(requests, options);
 	}
 
@@ -107,7 +111,7 @@ public class RestServlet extends HttpServlet {
 		if (request.getAttribute(ABORT) != null) {
 			throw new IOException("The response is not complete");
 		}
-		ServletExchange exchange = new ServletExchange(request, response);
+		ServletExchange exchange = new ServletExchange(request, response, separateSessions);
 		requests.handle(exchange);
 		exchange.returned();
 	}

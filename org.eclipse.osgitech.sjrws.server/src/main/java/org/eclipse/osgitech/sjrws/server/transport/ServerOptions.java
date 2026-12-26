@@ -25,7 +25,7 @@ import org.eclipse.osgitech.sjrws.spi.TlsOptions;
  * @param port            port to listen on, 0 for any free one
  * @param maxEntitySize   largest accepted request entity in bytes, applied by the {@link RequestHandler}
  * @param maxHeaderSize   largest accepted size of all request headers in bytes
- * @param maxRequests     number of requests which are processed at the same time, others get the status 503
+ * @param maxRequests     number of requests which are processed at the same time, others wait up to a second and then get the status 503
  * @param maxConnections  number of open connections
  * @param requestTimeout  seconds a client has to send a request
  * @param idleTimeout     seconds after which an unused connection is closed

@@ -13,9 +13,11 @@
 		<!-- jdk, jetty or netty -->
 		<tck.transport>jdk</tck.transport>
 		<maven.deploy.skip>true</maven.deploy.skip>
+		<maven.javadoc.skip>true</maven.javadoc.skip>
 		<tck.version>4.0.1</tck.version>
 		<tck.api.version>4.0.0</tck.api.version>
 		<tck.signature.path />
+		<tck.excluded.classes>none</tck.excluded.classes>
 		<!-- the security tests need users of a container, the others are for servlet containers and JAXB -->
 		<tck.excluded>servlet,security,xml_binding</tck.excluded>
 	</properties>
@@ -25,12 +27,14 @@
 			<properties>
 				<tck.version>5.0.0-M2</tck.version>
 				<tck.api.version>5.0.0-M2</tck.api.version>
-				<tck.signature.path>:${settings.localRepository}/jakarta/enterprise/jakarta.enterprise.cdi-api/5.0.0/jakarta.enterprise.cdi-api-5.0.0.jar:${settings.localRepository}/jakarta/inject/jakarta.inject-api/2.0.1/jakarta.inject-api-2.0.1.jar:${settings.localRepository}/jakarta/interceptor/jakarta.interceptor-api/2.2.0/jakarta.interceptor-api-2.2.0.jar</tck.signature.path>
+				<!-- need a CDI container and an implementation of Bean Validation -->
+				<tck.excluded.classes>%regex[.*spec/(context/cdi|validation)/.*]</tck.excluded.classes>
+				<tck.signature.path>:${settings.localRepository}/jakarta/cdi/jakarta.cdi-api/5.0.0/jakarta.cdi-api-5.0.0.jar:${settings.localRepository}/jakarta/inject/jakarta.inject-api/2.0.1/jakarta.inject-api-2.0.1.jar:${settings.localRepository}/jakarta/interceptor/jakarta.interceptor-api/2.2.0/jakarta.interceptor-api-2.2.0.jar</tck.signature.path>
 			</properties>
 			<dependencies>
 				<dependency>
-					<groupId>jakarta.enterprise</groupId>
-					<artifactId>jakarta.enterprise.cdi-api</artifactId>
+					<groupId>jakarta.cdi</groupId>
+					<artifactId>jakarta.cdi-api</artifactId>
 					<version>5.0.0</version>
 					<scope>test</scope>
 				</dependency>
@@ -159,6 +163,9 @@
 						<include>**/*IT.class</include>
 						<include>**/*IT*.class</include>
 					</includes>
+					<excludes>
+						<exclude>${tck.excluded.classes}</exclude>
+					</excludes>
 					<excludedGroups>${tck.excluded}</excludedGroups>
 					<!-- every process has its own port -->
 					<forkCount>8</forkCount>

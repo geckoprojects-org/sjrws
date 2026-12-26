@@ -11,6 +11,7 @@
 	<description>Runs the TCK of the OSGi Jakarta RESTful Web Services Whiteboard</description>
 	<properties>
 		<maven.deploy.skip>true</maven.deploy.skip>
+		<maven.javadoc.skip>true</maven.javadoc.skip>
 		<osgi.tck.version>2.0.1-SNAPSHOT</osgi.tck.version>
 	</properties>
 	<repositories>

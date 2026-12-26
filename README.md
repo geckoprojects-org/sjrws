@@ -1,0 +1,31 @@
+# SJRWS: Small Jakarta RESTful Web Services
+
+Eine kleine Jakarta-REST-Implementierung: Client, Server und OSGi Whiteboard. Ohne Jersey und HK2, mit und ohne OSGi, auch für den Raspberry Pi.
+
+- Jakarta REST 4.0, läuft auch mit 5.0 (geprüft mit Milestone 2)
+- OSGi Jakarta REST Whiteboard (Compendium, Kapitel 151), dazu Extensions für benannte Clients
+- vier Transporte: JDK, Jetty, Netty und Servlet
+- Java 25, ein virtueller Thread je Request
+- sicher voreingestellt: nur Loopback, Grenzen für alles, was ein Client schicken kann
+
+```java
+SeBootstrap.start(App.class).toCompletableFuture().join();
+```
+
+## Dokumentation
+
+Die Dokumentation liegt unter [`docs-site/docs`](docs-site/docs), am besten beginnt man mit [Erste Schritte](docs-site/docs/start.md). Lokal ansehen: `cd docs-site && npm ci && npm run docs:dev`.
+
+Die Anforderungen stehen in [`docs/requirements.md`](docs/requirements.md), die Gründe für Entscheidungen in den [Issues](https://github.com/geckoprojects-org/sjrws/issues?q=label%3Adecision).
+
+## Bauen
+
+```sh
+mvn verify            # Build, eigene Tests mit und ohne OSGi
+mvn verify -Ptck      # dazu OSGi-TCK und Jakarta REST TCK
+performance/run.sh    # Vergleich mit dem Whiteboard auf Basis von Jersey
+```
+
+## Lizenz
+
+[Eclipse Public License 2.0](LICENSE)

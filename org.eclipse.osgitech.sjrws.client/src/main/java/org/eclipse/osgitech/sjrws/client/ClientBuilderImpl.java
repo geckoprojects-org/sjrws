@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.ServiceLoader;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -31,11 +32,15 @@ import jakarta.ws.rs.RuntimeType;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.ClientBuilder;
 import jakarta.ws.rs.core.Configuration;
+import jakarta.ws.rs.core.Feature;
 
 /** Creates clients, each with connections of its own. */
 public final class ClientBuilderImpl extends ClientBuilder {
 
 	private static final Map<String, Object> NO_DEFAULTS = Map.of();
+
+	/** Standard property which disables the search for features. */
+	private static final String LOAD_SERVICES = "jakarta.ws.rs.loadServices";
 
 	private final Map<String, Object> defaults;
 	private final Supplier<ExtensionSet> extensions;
@@ -143,6 +148,16 @@ public final class ClientBuilderImpl extends ClientBuilder {
 		return Duration.of(timeout, unit.toChronoUnit());
 	}
 
+	/** The same as on the server. Without OSGi only, there extensions are services. */
+	private static void loadFeatures(Config config) {
+		Config.Context context = new Config.Context(config);
+		for (Feature feature : ServiceLoader.load(Feature.class)) {
+			if (!config.isRegistered(feature.getClass())) {
+				context.register(feature);
+			}
+		}
+	}
+
 	@Override
 	public Client build() {
 		TlsOptions tls = null;
@@ -154,6 +169,10 @@ public final class ClientBuilderImpl extends ClientBuilder {
 				throw new IllegalStateException("The key store or trust store cannot be used", e);
 			}
 		}
+		Config complete = new Config(RuntimeType.CLIENT, config);
+		if (extensions == null && !"false".equals(String.valueOf(config.getProperty(LOAD_SERVICES)))) {
+			loadFeatures(complete);
+		}
 		Map<String, Object> properties = new HashMap<>(defaults);
 		properties.putAll(config.getProperties());
 		Supplier<ExtensionSet> source = extensions;
@@ -161,7 +180,7 @@ public final class ClientBuilderImpl extends ClientBuilder {
 			ExtensionSet none = new ExtensionSet(List.of());
 			source = () -> none;
 		}
-		return new ClientImpl(new Config(RuntimeType.CLIENT, config),
+		return new ClientImpl(complete,
 				new Connections(properties, tls, executor, connectTimeout, readTimeout), false, source);
 	}
 

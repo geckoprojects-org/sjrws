@@ -14,16 +14,17 @@ import jakarta.ws.rs.core.Feature;
 import jakarta.ws.rs.core.FeatureContext;
 
 /**
- * Adds JSON-B and JSON-P entities. Servers without OSGi find this feature by themselves. Clients without OSGi need
- * {@code register(JsonBindingFeature.class)}. In OSGi it is an extension of all applications and clients.
+ * Adds JSON-B and JSON-P entities. Servers and clients find this feature by themselves. In OSGi it is an
+ * extension of all applications and clients.
  */
 public final class JsonBindingFeature implements Feature {
 
 	@Override
 	public boolean configure(FeatureContext context) {
 		RuntimeType runtime = context.getConfiguration().getRuntimeType();
-		context.register(new JsonBindingProvider(runtime));
-		context.register(new JsonValueProvider(runtime));
+		// after the standard providers
+		context.register(new JsonValueProvider(runtime), Integer.MAX_VALUE);
+		context.register(new JsonBindingProvider(runtime), Integer.MAX_VALUE);
 		return true;
 	}
 }

@@ -16,13 +16,13 @@ Leitkriterium bei jeder Abwägung ist der **Ressourcenverbrauch**: Speicher, Sta
 | P-3 | Kompatibel mit Jakarta REST **4.0** und **5.0**. Kompiliert wird gegen 4.0.0 (final), dasselbe Artefakt muss mit 5.0 laufen. |
 | P-4 | Umgesetzt wird zuerst, was die Spezifikation verlangt. Optionales kommt danach und als eigenes Modul. |
 | P-5 | OSGi: Jakarta REST Whiteboard, OSGi Compendium Kapitel 151. |
-| P-6 | Name **SJRWS**. Namespace wie bei der bestehenden Implementierung: groupId `org.eclipse.osgi-technology.sjrws`, Pakete und Bundles `org.eclipse.osgitech.sjrws.*`. |
+| P-6 | Name **SJRWS**. Namespace wie bei der bestehenden Implementierung: groupId `org.geckoprojects.sjrws`, Pakete und Bundles `org.eclipse.osgitech.sjrws.*`. |
 
 ## 2. Architektur
 
 | ID | Anforderung |
 |---|---|
-| A-1 | Alle Module funktionieren **ohne OSGi**. Der Kern hat keine Abhängigkeit zu `org.osgi.*`, OSGi ist eine Schicht darüber. |
+| A-1 | Alle Module außer dem Whiteboard funktionieren **ohne OSGi**. Der Kern braucht zur Laufzeit keine Klasse aus `org.osgi.*`, OSGi ist eine Schicht darüber. |
 | A-2 | Das Design ist für OSGi optimiert: dynamisches Kommen und Gehen von Services, keine Classloader-Tricks, kein erzwungenes SPI Fly, keine Fragment-Bundles. |
 | A-2a | **Der OSGi-Lebenszyklus muss absolut korrekt sein.** Das gilt für das An- und Abmelden und das Ändern von Resources, Extensions und Applications, siehe Abschnitt 2.1. |
 | A-3 | **Strikte Trennung der Bundles.** Der Client ist allein nutzbar, der Server ist allein nutzbar. |
@@ -30,6 +30,9 @@ Leitkriterium bei jeder Abwägung ist der **Ressourcenverbrauch**: Speicher, Sta
 | A-5 | Der HTTP-Server ist austauschbar. Der Server-Kern kennt nur eine Transport-Schnittstelle. |
 | A-6 | Es gibt vier Transport-Module, siehe unten. |
 | A-7 | Der Client nutzt vorerst nur den `HttpClient` des JDK. |
+| A-8 | Server- und Client-Transporte haben eine gemeinsame, dokumentierte API, sodass weitere Adapter (Netty, Apache HttpClient) von außen möglich sind. Das gilt auch für die Konfiguration einschließlich TLS. |
+| A-9 | Die SOLID-Prinzipien werden eingehalten. |
+| A-10 | Konfiguration ist für Endanwender einfach: ein Satz Eigenschaften mit sinnvollen Standardwerten, gleich mit und ohne OSGi. |
 
 ### Transport-Module
 
@@ -53,15 +56,18 @@ Leitkriterium bei jeder Abwägung ist der **Ressourcenverbrauch**: Speicher, Sta
 | D-7 | Kein Aufruf ins Framework oder in fremden Code, während ein Lock gehalten wird. |
 | D-8 | Nach dem Stoppen des Bundles bleiben keine Services, Threads oder Ports zurück. |
 | D-9 | Das Kommen und Gehen des Transports und Änderungen der Konfiguration folgen denselben Regeln. |
+| D-10 | Extensions lassen sich auch an **benannte Clients** binden (`osgi.jakartars.client.select`), siehe Dokumentation zur Client-Bindung. |
+| D-11 | Der Server startet nur mit einer (auch leeren) Konfiguration. Beim Start gibt es keine unnötigen An- und Abmeldungen, das wird gemessen. |
+| D-12 | Referenzen sind verpflichtend, wo etwas gebraucht wird, und im Whiteboard mehrfach und dynamisch. |
 
 ## 3. Abhängigkeiten
 
 | ID | Anforderung |
 |---|---|
-| D-1 | Die Implementierung hängt höchstens von **API**-Artefakten ab, nie von anderen Implementierungen. Ausnahme sind Adaptermodule, deren Zweck genau diese Bibliothek ist (Jetty, Netty, nanojson, EMF Codec). |
-| D-2 | Kein Jersey, kein HK2, kein CDI-Container, kein Logging-Framework (stattdessen `System.Logger`). |
-| D-3 | Kein Pflichtbedarf an Declarative Services, Configurator oder Servlet-API im Whiteboard. |
-| D-4 | JSON ist optional und austauschbar, siehe Abschnitt 4. |
+| B-1 | Die Implementierung hängt höchstens von **API**-Artefakten ab, nie von anderen Implementierungen. Ausnahme sind Adaptermodule, deren Zweck genau diese Bibliothek ist (Jetty, Netty, nanojson, EMF Codec). |
+| B-2 | Kein Jersey, kein HK2, kein CDI-Container, kein Logging-Framework (stattdessen `System.Logger`). |
+| B-3 | Kein Pflichtbedarf an Declarative Services, Configurator oder Servlet-API im Whiteboard. |
+| B-4 | JSON ist optional und austauschbar, siehe Abschnitt 4. |
 
 ## 4. Entity Provider
 
@@ -89,6 +95,7 @@ Unsichere Einstellungen sind möglich, müssen aber immer bewusst gesetzt werden
 | S-8 | Der Client prüft Zertifikat und Hostnamen immer, folgt keinen Redirects und hat Timeouts. |
 | S-9 | Logs enthalten keine Query-Strings, Header-Werte, Bodies oder Client-Adressen. |
 | S-10 | TLS mindestens in Version 1.2. |
+| S-11 | Die OWASP Top 10 gelten für die Entwicklung und die CI: SBOM, Prüfung auf bekannte Schwachstellen, CodeQL, Actions per SHA festgelegt, minimale Rechte, keine Geheimnisse im Repository. |
 
 ## 6. Tests
 
@@ -98,7 +105,16 @@ Unsichere Einstellungen sind möglich, müssen aber immer bewusst gesetzt werden
 | T-2 | Jakarta-REST-TCK in Version **4.0** und **5.0** wird ausgeführt. |
 | T-3 | Die TCKs laufen für jeden Transport. |
 | T-4 | Zusätzlich gibt es Unit-Tests ohne OSGi, insbesondere für die Sicherheitsvorgaben. |
-| T-5 | Speicher und Startzeit werden gemessen und mit der Jersey-Variante verglichen. |
+| T-5 | Speicher, Threads, Startzeit, Durchsatz und Latenz werden unter hoher Last und mit knappen Ressourcen (Container) gemessen und mit der Jersey-Variante verglichen, siehe `performance/`. |
+| T-6 | Eigene JUnit-Tests neben den TCKs, ohne OSGi und mit osgi-test. |
+
+### Build und Veröffentlichung
+
+| ID | Anforderung |
+|---|---|
+| V-1 | bnd 7.4. Jenkins veröffentlicht Snapshots und Releases im DIM-Nexus und bei Sonatype (Maven Central). |
+| V-2 | Der Standard-Branch ist `snapshot`. |
+| V-3 | Die Dokumentation wird mit VitePress gebaut (`docs-site`). |
 
 ## 7. Referenzen
 
@@ -110,18 +126,19 @@ Nur zum Nachschlagen, unter `repositories/`:
 | `glassfish-hk2` | eclipse-ee4j/glassfish-hk2, 4.0.3 |
 | `jakarta-rest` | jakartaee/rest, Branch 4.0.0 (API, Spezifikation, TCK) |
 | `org.osgi.service.jakartars` | osgi/org.osgi.service.jakartars, `main` (API, Spezifikation, TCK) |
-| `jakartarest-osgi` | die bestehende Jersey-Implementierung, Stand des lokalen `jakartarest-osgi-newbuild` |
+| `jakartarest-osgi` | die bestehende Jersey-Implementierung |
+| `resteasy` | RESTEasy, Vorbild für die Ausführung des Jakarta-TCK |
 
 ## 8. Befunde, die das Design beeinflussen
 
 1. **`jakarta.ws.rs-api` 5.0-M2 importiert in OSGi zwingend `jakarta.enterprise.inject`, `jakarta.enterprise.util` und `jakarta.inject`.**
    Wer 5.0 in OSGi nutzt, braucht also die CDI-API als Bundle, aber keinen CDI-Container.
    Für kleine Geräte ist 4.0 deshalb die sparsamere Wahl.
-2. **5.0 ist noch nicht final** (Stand: Milestone 2). Neu verpflichtend für Implementierungen ist in den Schnittstellen bisher nur `getHeaderString(String, String)`.
+2. **5.0 ist noch nicht final** (Stand: Milestone 2). Neu verpflichtend sind bisher `getHeaderString(String, String)` und ein Provider für `java.nio.file.Path`.
 3. **Die veröffentlichte OSGi-API `org.osgi.service.jakartars` 2.0.0 importiert `jakarta.ws.rs` nur in `[3.0,4)`** und lässt sich mit 4.0 nicht auflösen.
    Unsere Bundles exportieren diese API-Pakete daher selbst mit passendem Bereich.
 4. **nanojson unterstützt keine Jakarta-API**, weder JSON-P noch JSON-B. Es bringt eigene Klassen mit (`JsonObject`, `JsonArray`), ist dafür 32 KB groß und ohne Abhängigkeiten.
-   Es bildet keine Java-Objekte ab und hat keine OSGi-Metadaten.
+   Es bildet keine Java-Objekte ab. OSGi-Metadaten sind seit 1.10 enthalten.
 5. **`org.eclipse.fennec.codec.rest` importiert Jersey-Pakete zwingend** und `jakarta.ws.rs` nur in `[3.1,4)`. Betroffen ist nur `CodecResourceSetFeature` mit seinem Supplier.
 6. **Der Session-Test des OSGi-TCK wird ohne Servlet-API übersprungen.** Das sieht das TCK ausdrücklich so vor. Für `server.servlet` muss er laufen.
 

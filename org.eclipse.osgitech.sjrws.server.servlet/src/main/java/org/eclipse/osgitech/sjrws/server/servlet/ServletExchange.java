@@ -33,12 +33,17 @@ final class ServletExchange implements Exchange {
 	private final HttpServletRequest request;
 	private final HttpServletResponse response;
 	private final Headers<String> headers = new Headers<>();
+	private final boolean separateSessions;
+	private HttpServletRequest visible;
 	private AsyncContext async;
 	private final AtomicBoolean ended = new AtomicBoolean();
 	private volatile boolean aborted;
 
-	ServletExchange(HttpServletRequest request, HttpServletResponse response) {
+	/** @param separateSessions whether there are several applications which must not see the attributes of each other */
+	ServletExchange(HttpServletRequest request, HttpServletResponse response, boolean separateSessions) {
 		this.request = request;
+		this.visible = request;
+		this.separateSessions = separateSessions;
 		this.response = response;
 		for (String name : Collections.list(request.getHeaderNames())) {
 			headers.addAll(name, Collections.list(request.getHeaders(name)));
@@ -122,8 +127,15 @@ final class ServletExchange implements Exchange {
 	}
 
 	@Override
+	public void selected(String applicationPath) {
+		if (separateSessions) {
+			visible = new ApplicationSession.Request(request, applicationPath);
+		}
+	}
+
+	@Override
 	public <T> T unwrap(Class<T> type) {
-		return type.isInstance(request) ? type.cast(request) : type.isInstance(response) ? type.cast(response) : null;
+		return type.isInstance(visible) ? type.cast(visible) : type.isInstance(response) ? type.cast(response) : null;
 	}
 
 	@Override

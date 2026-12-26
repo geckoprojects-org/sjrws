@@ -64,7 +64,7 @@ class JsonBindingTest {
 	void objectsAndValues() throws Exception {
 		SeBootstrap.Instance server = SeBootstrap.start(App.class, SeBootstrap.Configuration.builder().port(0).build())
 				.toCompletableFuture().get(5, TimeUnit.SECONDS);
-		try (Client client = ClientBuilder.newClient().register(JsonBindingFeature.class)) {
+		try (Client client = ClientBuilder.newClient()) {
 			WebTarget target = client.target(server.configuration().baseUri()).path("json");
 			assertEquals(new Person("\u20ac!", List.of(2, 1)),
 					target.request().post(Entity.json(new Person("\u20ac", List.of(1, 2))), Person.class));

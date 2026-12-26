@@ -1,0 +1,21 @@
+# Dynamik der Services
+
+In OSGi kann jeder Service jederzeit kommen und gehen. Darauf kann man sich verlassen:
+
+1. Kehrt `unregister()` zurück, nimmt der Endpunkt keine neuen Requests für den Service mehr an.
+2. Laufende Requests werden zu Ende geführt. Das Abmelden wartet darauf, aber höchstens fünf Sekunden. Danach wird der Service freigegeben, sobald der letzte Request fertig ist.
+3. Offene Event-Streams (SSE) und ausgesetzte Antworten des Service werden beendet, sie halten das Abmelden nicht auf.
+4. Jeder geholte Service wird genau einmal zurückgegeben.
+5. Verlangt ein Service eine Extension, läuft er nie ohne sie.
+6. Eine Änderung betrifft nur die Anwendungen, zu denen der Service gehört. Ein offener Event-Stream blockiert weder den Umbau noch andere Requests.
+7. Der Austausch ist atomar: Ein Request sieht entweder den alten oder den neuen Stand.
+
+## Ruhiger Start
+
+Beim Start melden sich viele Services kurz nacheinander an. Das Whiteboard sammelt Änderungen, während es arbeitet, und verarbeitet sie gemeinsam. Der `JakartarsServiceRuntime` ändert sich nur, wenn sich wirklich etwas geändert hat.
+
+Damit das so bleibt, helfen einige Regeln in den eigenen Komponenten:
+
+- `configurationPolicy = REQUIRE` für alles, was eine Konfiguration erwartet, auch wenn sie leer sein darf. Mit `OPTIONAL` startet die Komponente erst ohne und dann noch einmal mit Konfiguration.
+- Pflicht-Referenzen, wo etwas gebraucht wird. Optionale Referenzen führen zu Zwischenzuständen.
+- `ReferencePolicyOption.GREEDY` nur, wenn der Wechsel zu einem besseren Service die Reaktivierung wert ist.
