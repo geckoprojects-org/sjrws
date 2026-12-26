@@ -126,6 +126,10 @@ public final class JettyClientTransport implements ClientTransport {
 
 		@Override
 		public int read(byte[] bytes, int offset, int length) throws IOException {
+			if (length == 0) {
+				// Jetty would wait for the next piece, readNBytes asks like this after its last byte
+				return 0;
+			}
 			int result = super.read(bytes, offset, length);
 			ended |= result < 0;
 			return result;

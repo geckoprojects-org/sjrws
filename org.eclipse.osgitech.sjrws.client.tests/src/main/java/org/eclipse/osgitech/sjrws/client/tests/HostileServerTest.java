@@ -24,12 +24,14 @@ import java.lang.reflect.Type;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -37,6 +39,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -650,5 +653,149 @@ public class HostileServerTest {
 		abandoned.retire();
 		unread.close();
 		assertThrows(IllegalStateException.class, () -> other.target(base()).request().get(), "closing releases as well");
+	}
+
+	private static final String PIECE = ": keepalive\n\n";
+
+	/**
+	 * The server only sends the next piece after the client has read the one before, so a piece which waits in the
+	 * transport for more data ends in the read timeout. After the last one the server is silent.
+	 *
+	 * @param chunked whether the body consists of chunks, otherwise it ends with the connection
+	 * @param pause   milliseconds before each piece, all of them together are longer than the read timeout
+	 */
+	private void piecesAreReadAtOnce(boolean chunked, int pieces, long pause) throws Exception {
+		Semaphore read = new Semaphore(0);
+		CountDownLatch silence = new CountDownLatch(1);
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n" + (chunked ? "Transfer-Encoding: chunked\r\n" : "") + "\r\n");
+			for (int i = 0; i < pieces; i++) {
+				Thread.sleep(pause);
+				send(socket, chunked ? Integer.toHexString(PIECE.length()) + "\r\n" + PIECE + "\r\n" : PIECE);
+				read.acquire();
+			}
+			silence.await(30, TimeUnit.SECONDS);
+		};
+		Invocation.Builder request = request(builder().readTimeout(500, TimeUnit.MILLISECONDS));
+		try (Response response = request.get(); InputStream in = response.readEntity(InputStream.class)) {
+			for (int i = 0; i < pieces; i++) {
+				assertEquals(PIECE, new String(in.readNBytes(PIECE.length()), StandardCharsets.ISO_8859_1), "piece " + i);
+				read.release();
+			}
+			// the read timeout counts from the last piece, not from the request
+			long start = System.nanoTime();
+			assertThrows(SocketTimeoutException.class, in::read);
+			long waited = System.nanoTime() - start;
+			assertTrue(waited > TimeUnit.MILLISECONDS.toNanos(400), "too early: " + waited);
+			assertTrue(waited < TimeUnit.SECONDS.toNanos(5), "too late: " + waited);
+		} finally {
+			silence.countDown();
+		}
+	}
+
+	/** Returns when the client has closed the connection, a reset is as good as an orderly end. */
+	private static void awaitEnd(Socket socket) {
+		try {
+			while (socket.getInputStream().read() >= 0) {
+				// nothing but the end is expected
+			}
+		} catch (IOException e) {
+			// reset
+		}
+	}
+
+	@Test
+	void everyChunkOfAStreamIsReadAtOnce() throws Exception {
+		piecesAreReadAtOnce(true, 4, 0);
+	}
+
+	/** Nothing but the end of the connection tells the transport that a piece is complete. */
+	@Test
+	void everyPieceOfABodyWithoutLengthIsReadAtOnce() throws Exception {
+		piecesAreReadAtOnce(false, 4, 0);
+	}
+
+	@Test
+	void slowChunksNeverReachTheReadTimeout() throws Exception {
+		piecesAreReadAtOnce(true, 5, 150);
+	}
+
+	@Test
+	void slowPiecesOfABodyWithoutLengthNeverReachTheReadTimeout() throws Exception {
+		piecesAreReadAtOnce(false, 5, 150);
+	}
+
+	/** A zero length read must not wait for data, {@link InputStream#readNBytes(int)} relies on it. */
+	@Test
+	void readingNothingDoesNotWait() throws Exception {
+		CountDownLatch end = new CountDownLatch(1);
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n");
+			end.await(30, TimeUnit.SECONDS);
+		};
+		Invocation.Builder request = request(builder().readTimeout(0, TimeUnit.MILLISECONDS));
+		try (Response response = request.get(); InputStream in = response.readEntity(InputStream.class)) {
+			CompletableFuture<Integer> read = CompletableFuture.supplyAsync(() -> {
+				try {
+					return in.read(new byte[1], 0, 0);
+				} catch (IOException e) {
+					throw new CompletionException(e);
+				}
+			});
+			assertEquals(0, read.get(5, TimeUnit.SECONDS));
+		} finally {
+			end.countDown();
+		}
+	}
+
+	/** An event source of an application waits for single small events, each has to arrive without the next one. */
+	@Test
+	void eventSourceGetsEverySmallEventAtOnce() throws Exception {
+		Semaphore received = new Semaphore(0);
+		CountDownLatch gone = new CountDownLatch(1);
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n");
+			for (int i = 0; i < 3; i++) {
+				send(socket, "9\r\ndata: " + i + "\n\n\r\n");
+				received.acquire();
+			}
+			awaitEnd(socket);
+			gone.countDown();
+		};
+		client = builder().readTimeout(0, TimeUnit.MILLISECONDS).build();
+		List<String> events = new CopyOnWriteArrayList<>();
+		SseEventSource source = SseEventSource.target(client.target(base())).build();
+		try {
+			source.register(event -> {
+				events.add(event.readData());
+				received.release();
+			});
+			source.open();
+			await(() -> events.size() == 3, "the events did not arrive one by one: " + events);
+			assertEquals(List.of("0", "1", "2"), events);
+		} finally {
+			long start = System.nanoTime();
+			assertTrue(source.close(5, TimeUnit.SECONDS));
+			assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(3));
+		}
+		assertTrue(gone.await(5, TimeUnit.SECONDS), "the connection of a closed source stays open");
+	}
+
+	/** Nothing else ends a stream nobody reads to its end, so the connection must not stay with the server. */
+	@Test
+	void closingAnOpenStreamClosesItsConnection() throws Exception {
+		CountDownLatch gone = new CountDownLatch(1);
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n9\r\n: start\n\n\r\n");
+			awaitEnd(socket);
+			gone.countDown();
+		};
+		Invocation.Builder request = request(builder().readTimeout(0, TimeUnit.MILLISECONDS));
+		try (Response response = request.get()) {
+			InputStream in = response.readEntity(InputStream.class);
+			assertEquals(9, in.readNBytes(9).length);
+			in.close();
+			assertTrue(gone.await(5, TimeUnit.SECONDS), "the connection of a closed stream stays open");
+		}
 	}
 }
