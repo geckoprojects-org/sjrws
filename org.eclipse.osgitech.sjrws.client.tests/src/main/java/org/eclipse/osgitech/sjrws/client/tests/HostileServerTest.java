@@ -359,6 +359,20 @@ public class HostileServerTest {
 	}
 
 	@Test
+	void announcedLengthOverTheLimitIsRefusedAtOnce() {
+		handler = (socket, head) -> {
+			// announces more than allowed and never sends it
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 100001\r\nConnection: close\r\n\r\n");
+			Thread.sleep(30_000);
+		};
+		Invocation.Builder request = request(builder().property("sjrws.client.max.entity.size", 100_000));
+		long start = System.nanoTime();
+		ProcessingException e = assertThrows(ProcessingException.class, () -> request.get(String.class));
+		assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(5));
+		assertTrue(e.getMessage().contains("sjrws.client.max.entity.size"), e.getMessage());
+	}
+
+	@Test
 	void drippingBodyIsEndedByTheDataRate() {
 		handler = (socket, head) -> {
 			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n");

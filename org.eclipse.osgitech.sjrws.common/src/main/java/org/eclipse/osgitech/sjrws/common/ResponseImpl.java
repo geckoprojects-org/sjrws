@@ -96,6 +96,21 @@ public final class ResponseImpl extends Response {
 
 		Limited(InputStream in) {
 			super(in);
+			// an announced length that is too large is refused before anything of it is read
+			String announced = getHeaderString(HttpHeaders.CONTENT_LENGTH);
+			try {
+				if (announced != null && Long.parseLong(announced.trim()) > maxBuffered) {
+					rest = -1;
+				}
+			} catch (NumberFormatException e) {
+				// then the bytes are counted
+			}
+		}
+
+		private void check() throws IOException {
+			if (rest < 0) {
+				throw tooLarge();
+			}
 		}
 
 		private int count(int n) throws IOException {
@@ -107,6 +122,7 @@ public final class ResponseImpl extends Response {
 
 		@Override
 		public int read() throws IOException {
+			check();
 			int b = in.read();
 			count(b < 0 ? 0 : 1);
 			return b;
@@ -114,12 +130,14 @@ public final class ResponseImpl extends Response {
 
 		@Override
 		public int read(byte[] bytes, int offset, int length) throws IOException {
+			check();
 			// one byte more than allowed shows that there is more
 			return count(in.read(bytes, offset, (int) Math.min(length, Math.max(rest, 0) + 1)));
 		}
 
 		@Override
 		public long skip(long n) throws IOException {
+			check();
 			long skipped = in.skip(Math.min(n, Math.max(rest, 0) + 1));
 			if ((rest -= skipped) < 0) {
 				throw tooLarge();
