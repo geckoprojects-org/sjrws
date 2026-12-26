@@ -99,6 +99,10 @@ final class ResponseStream extends InputStream {
 		if (watch.expired() != 0) {
 			throw failed(null);
 		}
+		if (length == 0) {
+			// some libraries wait for the next data here, which keeps what has arrived from the reader
+			return 0;
+		}
 		int n;
 		watch.reading(true);
 		try {
