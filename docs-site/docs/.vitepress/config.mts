@@ -24,6 +24,7 @@ export default defineConfig({
         { text: 'Whiteboard', link: '/osgi' },
         { text: 'Clients und Client-Bindung', link: '/osgi-client' },
         { text: 'Dynamik der Services', link: '/dynamik' },
+        { text: 'Fehler finden', link: '/fehler' },
       ] },
       { text: 'Hintergrund', items: [
         { text: 'Sicherheit', link: '/sicherheit' },

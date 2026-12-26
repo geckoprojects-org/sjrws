@@ -19,6 +19,10 @@ Alles hat einen Standardwert. Ist eine Zahl ungültig oder außerhalb ihres Bere
 | `sjrws.security.headers` | `true` | setzt die Header aus [Sicherheit](./sicherheit) |
 | `sjrws.tls.*` | aus | siehe [TLS](./tls) |
 
+::: warning Nur vom selben Rechner erreichbar
+In der Voreinstellung lauscht der Server auf `localhost`. **In einem Container ist er damit von außen nicht erreichbar**, auch wenn der Port freigegeben ist. Für Zugriffe aus dem Netz setzt man `sjrws.host=0.0.0.0`. Beim Start steht im Log, wenn der Server nur lokal erreichbar ist.
+:::
+
 Lauscht der Server nur auf Loopback, sind im `Host`-Header nur `localhost`, `127.0.0.1` und `[::1]` erlaubt. Das schützt vor DNS-Rebinding. Ein Request mit einem anderen Namen bekommt 421. Steht ein Reverse Proxy auf demselben Rechner davor, gehört der öffentliche Name in `sjrws.allowed.hosts`.
 
 In einem Servlet-Container entscheidet der Container über Adresse, Verbindungen und TLS. Der `Host`-Header wird dort nur geprüft, wenn `sjrws.allowed.hosts` gesetzt ist.

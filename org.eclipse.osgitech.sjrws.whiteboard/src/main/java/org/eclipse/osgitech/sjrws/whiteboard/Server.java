@@ -17,6 +17,7 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -56,7 +57,20 @@ final class Server {
 		Router router = new Router(options);
 		Server result = new Server(transport, settings, router, connect(transport, options, router));
 		LOG.log(Level.INFO, "The whiteboard is available at {0}", String.join(", ", result.endpoints()));
+		if (result.isLocal()) {
+			LOG.log(Level.INFO, "It can only be reached from this computer or container. For access from the network, set {0}=0.0.0.0",
+					ServerOptions.HOST);
+		}
 		return result;
+	}
+
+	/** Whether our own server only listens on the loopback interface. */
+	private boolean isLocal() {
+		try {
+			return connector.endpoints().isEmpty() && InetAddress.getByName(settings.options().host()).isLoopbackAddress();
+		} catch (UnknownHostException e) {
+			return false;
+		}
 	}
 
 	/** After a server was stopped, the operating system needs up to some milliseconds to release the port. */

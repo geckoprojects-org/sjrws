@@ -29,6 +29,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.eclipse.osgitech.sjrws.runtime.dto.FailedApplicationMessageDTO;
+import org.eclipse.osgitech.sjrws.runtime.dto.FailedExtensionMessageDTO;
+import org.eclipse.osgitech.sjrws.runtime.dto.FailedResourceMessageDTO;
 import org.eclipse.osgitech.sjrws.tests.Resources.EmptyApplication;
 import org.eclipse.osgitech.sjrws.tests.Resources.Events;
 import org.eclipse.osgitech.sjrws.tests.Resources.Hello;
@@ -49,8 +52,10 @@ import org.osgi.framework.ServiceReference;
 import org.osgi.framework.ServiceRegistration;
 import org.osgi.service.jakartars.runtime.JakartarsServiceRuntime;
 import org.osgi.service.jakartars.runtime.dto.DTOConstants;
+import org.osgi.service.jakartars.runtime.dto.RuntimeDTO;
 import org.osgi.test.common.annotation.InjectBundleContext;
 
+import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.core.Application;
 import jakarta.ws.rs.ext.WriterInterceptor;
 
@@ -322,17 +327,85 @@ class WhiteboardTest {
 		assertEquals(0, whiteboard.runtime().getRuntimeDTO().failedResourceDTOs.length);
 	}
 
-	/** For example, because a bundle with optional imports is used without them. */
+	/** A feature can register filters, so the application must not be reachable without it. */
 	@Test
-	void extensionWithMissingClassesDoesNotAffectOthers() {
-		whiteboard.add(Hello.class, new Hello("a"), RESOURCE);
+	void brokenFeatureLocksItsApplication() {
+		for (String name : List.of("one", "two")) {
+			whiteboard.add(Application.class, new EmptyApplication(),
+					with(Map.of(), "osgi.jakartars.application.base", "/" + name, "osgi.jakartars.name", name));
+		}
+		whiteboard.add(Hello.class, new Hello("a"), with(RESOURCE, "osgi.jakartars.application.select", "(osgi.jakartars.name=*)"));
+		assertEquals(200, whiteboard.status("one/hello"));
+		// for example, because a bundle with optional imports is used without them
 		ServiceRegistration<Feature> broken = whiteboard.add(Feature.class, features -> {
-			throw new NoClassDefFoundError("missing");
-		}, EXTENSION);
-		assertEquals("a", whiteboard.get("hello").body());
-		assertEquals(1, whiteboard.runtime().getRuntimeDTO().failedExtensionDTOs.length);
+			throw new NoClassDefFoundError("com/example/Token");
+		}, with(EXTENSION, "osgi.jakartars.name", "auth", "osgi.jakartars.application.select", "(osgi.jakartars.name=one)"));
+		assertEquals(404, whiteboard.status("one/hello"));
+		assertEquals(200, whiteboard.status("two/hello"));
+		RuntimeDTO state = whiteboard.runtime().getRuntimeDTO();
+		assertEquals(1, state.failedExtensionDTOs.length);
+		assertEquals(1, state.failedApplicationDTOs.length);
+		assertEquals("one", state.failedApplicationDTOs[0].name);
+		String message = ((FailedApplicationMessageDTO) state.failedApplicationDTOs[0]).message;
+		for (String part : List.of("locked", "\"auth\"", context.getBundle().getSymbolicName(), "NoClassDefFoundError: com/example/Token")) {
+			assertTrue(message.contains(part), message);
+		}
 		broken.unregister();
-		assertEquals(0, whiteboard.runtime().getRuntimeDTO().failedExtensionDTOs.length);
+		assertEquals(200, whiteboard.status("one/hello"));
+		assertEquals(0, whiteboard.runtime().getRuntimeDTO().failedApplicationDTOs.length);
+	}
+
+	@Test
+	void brokenFilterLocksTheDefaultApplication() {
+		whiteboard.add(Hello.class, new Hello("a"), RESOURCE);
+		ServiceRegistration<ContainerRequestFilter> filter = whiteboard.register(ContainerRequestFilter.class,
+				new Unavailable<>(), EXTENSION);
+		await(() -> whiteboard.runtime().getRuntimeDTO().failedApplicationDTOs.length == 1);
+		assertEquals(404, whiteboard.status("hello"));
+		filter.unregister();
+		assertEquals(200, whiteboard.status("hello"));
+	}
+
+	@Test
+	void otherBrokenExtensionsDoNotAffectTheApplication() {
+		whiteboard.add(Hello.class, new Hello("a"), RESOURCE);
+		whiteboard.register(WriterInterceptor.class, new Unavailable<>(), EXTENSION);
+		await(() -> whiteboard.runtime().getRuntimeDTO().failedExtensionDTOs.length == 1);
+		assertEquals("a", whiteboard.get("hello").body());
+	}
+
+	@Test
+	void failuresHaveMessages() {
+		whiteboard.add(Hello.class, new Hello("a"), with(RESOURCE, "osgi.jakartars.name", "same"));
+		assertFailure("already used by", with(RESOURCE, "osgi.jakartars.name", "same"));
+		assertFailure("start with a dot", with(RESOURCE, "osgi.jakartars.name", ".x"));
+		assertFailure("(foo", with(RESOURCE, "osgi.jakartars.application.select", "(foo"));
+		assertFailure("(foo=bar)", with(RESOURCE, "osgi.jakartars.application.select", "(foo=bar)"));
+		assertFailure("has no extension for (foo=bar)", with(RESOURCE, "osgi.jakartars.extension.select", "(foo=bar)"));
+		whiteboard.add(String.class, "text", EXTENSION);
+		String message = ((FailedExtensionMessageDTO) whiteboard.runtime().getRuntimeDTO().failedExtensionDTOs[0]).message;
+		assertTrue(message.contains("not registered under a type of an extension"), message);
+	}
+
+	private void assertFailure(String expected, Map<String, Object> properties) {
+		ServiceRegistration<Hello> registration = whiteboard.add(Hello.class, new Hello("b"), properties);
+		String message = ((FailedResourceMessageDTO) whiteboard.runtime().getRuntimeDTO().failedResourceDTOs[0]).message;
+		assertTrue(message.contains(expected), message);
+		registration.unregister();
+	}
+
+	/** A service which cannot be obtained. */
+	private static final class Unavailable<T> implements PrototypeServiceFactory<T> {
+
+		@Override
+		public T getService(Bundle bundle, ServiceRegistration<T> registration) {
+			return null;
+		}
+
+		@Override
+		public void ungetService(Bundle bundle, ServiceRegistration<T> registration, T service) {
+			// nothing to do
+		}
 	}
 
 	@Test

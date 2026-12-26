@@ -14,9 +14,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -28,7 +28,10 @@ import org.osgi.framework.InvalidSyntaxException;
 import org.osgi.service.jakartars.runtime.dto.DTOConstants;
 import org.osgi.service.jakartars.whiteboard.JakartarsWhiteboardConstants;
 
+import jakarta.ws.rs.container.ContainerRequestFilter;
+import jakarta.ws.rs.container.DynamicFeature;
 import jakarta.ws.rs.core.Application;
+import jakarta.ws.rs.core.Feature;
 
 /**
  * Decides which services belong to which application. Only works on the properties, so it neither
@@ -43,6 +46,30 @@ final class Selection {
 		APPLICATION, EXTENSION, RESOURCE
 	}
 
+	/**
+	 * Why a service is not used.
+	 *
+	 * @param reason  one of the constants in {@link DTOConstants}
+	 * @param message for a person, completes the sentence "The service is not available: ..."
+	 * @param cause   can be {@code null}
+	 */
+	record Failure(int reason, String message, Throwable cause) {
+
+		Failure(int reason, String message) {
+			this(reason, message, null);
+		}
+
+		/** Whether it is the service itself that is broken, and not something else that is missing. */
+		boolean isBroken() {
+			return reason == DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE
+					|| reason == DTOConstants.FAILURE_REASON_VALIDATION_FAILED;
+		}
+
+		boolean isSame(Failure other) {
+			return other != null && reason == other.reason && message.equals(other.message);
+		}
+	}
+
 	/** A service in one of its roles. The holder is {@code null} for the implicit default application. */
 	static final class Candidate {
 		final WhiteboardService holder;
@@ -51,10 +78,15 @@ final class Selection {
 		/** The properties including the name, which can be generated. */
 		final Map<String, Object> selectable;
 		final String name;
-		/** One of the constants in {@link DTOConstants}, -1 if there is no failure. */
-		int failure = -1;
-		private Filter applicationSelect = DEFAULT_APPLICATION;
+		/** {@code null} if there is none. */
+		Failure failure;
+		/** Whether the application is not available because of a broken filter. */
+		boolean locked;
+		/** {@code null} if it is not valid. */
+		private Filter applicationSelect;
 		private List<Filter> extensionSelect = List.of();
+		/** What is missing in the last application that was tried. */
+		private Failure incomplete;
 
 		Candidate(WhiteboardService holder, Properties properties, Role role) {
 			this.holder = holder;
@@ -67,13 +99,12 @@ final class Selection {
 			boolean defaultApplication = role == Role.APPLICATION
 					&& JakartarsWhiteboardConstants.JAKARTA_RS_DEFAULT_APPLICATION.equals(given);
 			if (given != null && given.startsWith(".") && !defaultApplication) {
-				failure = DTOConstants.FAILURE_REASON_VALIDATION_FAILED;
+				failure = new Failure(DTOConstants.FAILURE_REASON_VALIDATION_FAILED,
+						"the name " + given + " is not allowed, only generated names start with a dot");
 			}
 			try {
 				Filter select = properties.anyFilter(JakartarsWhiteboardConstants.JAKARTA_RS_APPLICATION_SELECT);
-				if (select != null) {
-					applicationSelect = select;
-				}
+				applicationSelect = select == null ? DEFAULT_APPLICATION : select;
 				List<String> selects = properties.texts(JakartarsWhiteboardConstants.JAKARTA_RS_EXTENSION_SELECT);
 				if (!selects.isEmpty()) {
 					extensionSelect = new ArrayList<>(selects.size());
@@ -82,12 +113,24 @@ final class Selection {
 					}
 				}
 			} catch (InvalidSyntaxException e) {
-				failure = DTOConstants.FAILURE_REASON_VALIDATION_FAILED;
+				failure = invalidFilter(e);
 			}
 		}
 
 		boolean failed() {
-			return failure >= 0;
+			return failure != null;
+		}
+
+		/** For messages, for example {@code extension "auth" (service 87, bundle com.example.auth)}. */
+		@Override
+		public String toString() {
+			return role.name().toLowerCase(Locale.ROOT) + " \"" + name + '"' + (holder == null ? "" : " (" + holder + ')');
+		}
+
+		/** An application must not be reachable without its filters. A feature can register some. */
+		private boolean isFilter() {
+			return role == Role.EXTENSION && (holder.implementsType(ContainerRequestFilter.class.getName())
+					|| holder.implementsType(DynamicFeature.class.getName()) || holder.implementsType(Feature.class.getName()));
 		}
 	}
 
@@ -131,8 +174,8 @@ final class Selection {
 		/** The base path of an application including its {@code @ApplicationPath}, only called if the service can be used. */
 		String base(Candidate application);
 
-		/** A failure which was found by an earlier attempt to use the service, -1 if there is none. */
-		int failure(Candidate candidate);
+		/** A failure which was found by an earlier attempt to use the service, {@code null} if there is none. */
+		Failure failure(Candidate candidate);
 	}
 
 	final List<Candidate> candidates = new ArrayList<>();
@@ -175,7 +218,7 @@ final class Selection {
 		for (int i = 0; i < candidates.size(); i++) {
 			Candidate a = candidates.get(i);
 			Candidate b = other.candidates.get(i);
-			if (a.properties != b.properties || a.role != b.role || a.failure != b.failure) {
+			if (a.properties != b.properties || a.role != b.role || !(a.failure == null ? b.failure == null : a.failure.isSame(b.failure))) {
 				return false;
 			}
 		}
@@ -201,7 +244,8 @@ final class Selection {
 		if (properties.flag(JakartarsWhiteboardConstants.JAKARTA_RS_EXTENSION)) {
 			Candidate extension = new Candidate(holder, properties, Role.EXTENSION);
 			if (Extensions.contracts(holder).isEmpty()) {
-				extension.failure = DTOConstants.FAILURE_REASON_NOT_AN_EXTENSION_TYPE;
+				extension.failure = new Failure(DTOConstants.FAILURE_REASON_NOT_AN_EXTENSION_TYPE,
+						"it is not registered under a type of an extension, for example ContainerRequestFilter");
 			}
 			roles.add(extension);
 		}
@@ -213,7 +257,7 @@ final class Selection {
 			try {
 				FrameworkUtil.createFilter(target);
 			} catch (InvalidSyntaxException e) {
-				roles.forEach(c -> c.failure = DTOConstants.FAILURE_REASON_VALIDATION_FAILED);
+				roles.forEach(c -> c.failure = invalidFilter(e));
 			}
 		}
 		candidates.addAll(roles);
@@ -226,28 +270,30 @@ final class Selection {
 			if (!candidate.failed()) {
 				WhiteboardService owner = names.putIfAbsent(candidate.name, candidate.holder);
 				if (owner != null && owner != candidate.holder) {
-					candidate.failure = DTOConstants.FAILURE_REASON_DUPLICATE_NAME;
+					candidate.failure = new Failure(DTOConstants.FAILURE_REASON_DUPLICATE_NAME,
+							"its name is already used by " + owner);
 				}
 			}
 		}
 	}
 
 	private void selectApplications(Inspector inspector) {
-		Set<String> bases = new HashSet<>();
+		Map<String, Candidate> bases = new HashMap<>();
 		boolean replaced = false;
 		for (Candidate candidate : candidates) {
 			if (candidate.role != Role.APPLICATION) {
 				continue;
 			}
-			if (candidate.failure == DTOConstants.FAILURE_REASON_DUPLICATE_NAME) {
+			if (candidate.failed() && candidate.failure.reason() == DTOConstants.FAILURE_REASON_DUPLICATE_NAME) {
 				continue;
 			}
 			replaced |= candidate.name.equals(JakartarsWhiteboardConstants.JAKARTA_RS_DEFAULT_APPLICATION);
 			// an application shadows others even if it cannot be used itself, chapter 151.6.1
 			String base = inspector.base(candidate);
-			if (!bases.add(base)) {
+			Candidate other = bases.putIfAbsent(base, candidate);
+			if (other != null) {
 				if (!candidate.failed()) {
-					candidate.failure = DTOConstants.FAILURE_REASON_SHADOWED_BY_OTHER_SERVICE;
+					candidate.failure = shadowed(base, other);
 				}
 			} else if (!candidate.failed()) {
 				targets.add(new Target(candidate, base));
@@ -257,17 +303,34 @@ final class Selection {
 			Map<String, Object> properties = Map.of(JakartarsWhiteboardConstants.JAKARTA_RS_NAME,
 					JakartarsWhiteboardConstants.JAKARTA_RS_DEFAULT_APPLICATION);
 			implicitDefault = new Candidate(null, new Properties(properties, -1, Integer.MIN_VALUE), Role.APPLICATION);
-			if (bases.add("")) {
+			Candidate other = bases.get("");
+			if (other == null) {
 				targets.add(new Target(implicitDefault, ""));
 			} else {
-				implicitDefault.failure = DTOConstants.FAILURE_REASON_SHADOWED_BY_OTHER_SERVICE;
+				implicitDefault.failure = shadowed("", other);
 			}
 		}
 	}
 
+	private static Failure shadowed(String base, Candidate other) {
+		return new Failure(DTOConstants.FAILURE_REASON_SHADOWED_BY_OTHER_SERVICE,
+				"the path " + (base.isEmpty() ? "/" : base) + " is already used by " + other);
+	}
+
+	private static Failure invalidFilter(InvalidSyntaxException e) {
+		return new Failure(DTOConstants.FAILURE_REASON_VALIDATION_FAILED,
+				"the filter " + e.getFilter() + " is not valid: " + e.getMessage());
+	}
+
 	private void assign() {
 		for (Candidate candidate : candidates) {
-			if (candidate.role == Role.APPLICATION || candidate.failed()) {
+			if (candidate.role == Role.APPLICATION) {
+				continue;
+			}
+			if (candidate.failed()) {
+				if (candidate.failure.isBroken() && candidate.isFilter()) {
+					lock(candidate);
+				}
 				continue;
 			}
 			boolean found = false;
@@ -278,30 +341,65 @@ final class Selection {
 				}
 			}
 			if (!found) {
-				candidate.failure = DTOConstants.FAILURE_REASON_REQUIRED_APPLICATION_UNAVAILABLE;
+				candidate.failure = new Failure(DTOConstants.FAILURE_REASON_REQUIRED_APPLICATION_UNAVAILABLE,
+						"there is no application for " + candidate.applicationSelect);
+			}
+		}
+	}
+
+	/** Without the filter, the application could be reachable without a login, for example. */
+	private void lock(Candidate filter) {
+		if (filter.applicationSelect == null) {
+			// nobody knows for which application it was meant, this is reported for the filter
+			return;
+		}
+		for (Target target : targets) {
+			Candidate application = target.application;
+			if (!application.failed() && filter.applicationSelect.matches(application.selectable)) {
+				application.locked = true;
+				application.failure = new Failure(DTOConstants.FAILURE_REASON_REQUIRED_EXTENSIONS_UNAVAILABLE,
+						"it is locked, because it would run without the " + filter + ", which cannot be used: "
+								+ filter.failure.message() + ". Repair or remove this extension.");
 			}
 		}
 	}
 
 	/** Removes everything whose required extensions are missing, until all requirements are satisfied. */
 	private static void resolve(Target target, Map<String, Object> runtime) {
-		while (target.extensions.removeIf(e -> !satisfied(e, target, runtime))) {
+		for (boolean changed = true; changed;) {
 			// the removed ones may have been required by others
+			changed = target.extensions.removeIf(e -> isIncomplete(e, target, runtime));
 		}
-		target.resources.removeIf(r -> !satisfied(r, target, runtime));
-		if (!satisfied(target.application, target, runtime)) {
-			target.application.failure = DTOConstants.FAILURE_REASON_REQUIRED_EXTENSIONS_UNAVAILABLE;
+		target.resources.removeIf(r -> isIncomplete(r, target, runtime));
+		Filter missing = missing(target.application, target, runtime);
+		if (missing != null && !target.application.failed()) {
+			target.application.failure = missingExtension(target, missing);
 		}
 	}
 
-	private static boolean satisfied(Candidate candidate, Target target, Map<String, Object> runtime) {
+	private static boolean isIncomplete(Candidate candidate, Target target, Map<String, Object> runtime) {
+		Filter missing = missing(candidate, target, runtime);
+		if (missing != null) {
+			// only a failure if there is no other application, see findUnused
+			candidate.incomplete = missingExtension(target, missing);
+		}
+		return missing != null;
+	}
+
+	private static Failure missingExtension(Target target, Filter missing) {
+		return new Failure(DTOConstants.FAILURE_REASON_REQUIRED_EXTENSIONS_UNAVAILABLE,
+				"the " + target.application + " has no extension for " + missing);
+	}
+
+	/** @return the first requirement which is not satisfied, {@code null} if there is none */
+	private static Filter missing(Candidate candidate, Target target, Map<String, Object> runtime) {
 		for (Filter filter : candidate.extensionSelect) {
 			if (!filter.matches(runtime) && !filter.matches(target.application.selectable)
 					&& target.extensions.stream().noneMatch(e -> e != candidate && filter.matches(e.selectable))) {
-				return false;
+				return filter;
 			}
 		}
-		return true;
+		return null;
 	}
 
 	private void findUnused() {
@@ -312,7 +410,9 @@ final class Selection {
 		}
 		for (Candidate candidate : candidates) {
 			if (candidate.role != Role.APPLICATION && !candidate.failed() && !used.contains(candidate)) {
-				candidate.failure = DTOConstants.FAILURE_REASON_REQUIRED_EXTENSIONS_UNAVAILABLE;
+				candidate.failure = candidate.incomplete != null ? candidate.incomplete
+						: new Failure(DTOConstants.FAILURE_REASON_REQUIRED_EXTENSIONS_UNAVAILABLE,
+								"the application for " + candidate.applicationSelect + " is not available itself");
 			}
 		}
 	}

@@ -29,6 +29,7 @@ import org.eclipse.osgitech.sjrws.osgi.UpdateWorker;
 import org.eclipse.osgitech.sjrws.server.ApplicationHandler;
 import org.eclipse.osgitech.sjrws.server.transport.ServerTransport;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Candidate;
+import org.eclipse.osgitech.sjrws.whiteboard.Selection.Failure;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Role;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Target;
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService;
@@ -100,10 +101,12 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 
 	/** Everything below is only changed by the worker. */
 	private volatile State state;
-	private final Map<WhiteboardService.Properties, Integer> failures = new IdentityHashMap<>();
+	private final Map<WhiteboardService.Properties, Failure> failures = new IdentityHashMap<>();
 	private volatile Server server;
 	private volatile ServiceRegistration<JakartarsServiceRuntime> registration;
 	private Map<String, Object> runtimeProperties = Map.of();
+	/** The failures which are in the log. */
+	private Map<String, Failure> reported = Map.of();
 	private long changeCount;
 
 	/** @throws IllegalArgumentException if a value is not valid */
@@ -209,6 +212,7 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 		if (previous != null) {
 			retire(previous.deployments().stream().filter(d -> !current.deployments().contains(d)).toList());
 		}
+		report(current.selection());
 		current.deployments().forEach(Deployment::disconnectGone);
 		retired.forEach(Deployment::disconnectGone);
 		retain(current);
@@ -255,7 +259,7 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 		holders.forEach(h -> known.add(h.properties()));
 		failures.keySet().retainAll(known);
 		// maybe it works now
-		failures.values().removeIf(f -> f == DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE);
+		failures.values().removeIf(f -> f.reason() == DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE);
 		List<Deployment> created = new ArrayList<>();
 		for (;;) {
 			Selection selection = new Selection(holders, runtimeProperties, this);
@@ -298,34 +302,64 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 		return null;
 	}
 
-	private void fail(Candidate candidate, int reason, Throwable cause) {
+	private Failure fail(Candidate candidate, int reason, Throwable cause) {
 		if (candidate.holder == null) {
 			throw new IllegalStateException("The default application cannot be created", cause);
 		}
-		if (!candidate.holder.gone()) {
-			LOG.log(Level.WARNING, "The service " + candidate.properties.id() + " cannot be used", cause);
-		}
-		failures.put(candidate.properties, reason);
+		String message = (reason == DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE ? "the service cannot be obtained"
+				: "it cannot be set up") + (cause == null ? "" : ": " + cause);
+		Failure failure = new Failure(reason, message, cause);
+		failures.put(candidate.properties, failure);
+		return failure;
 	}
 
 	@Override
-	public int failure(Candidate candidate) {
-		Integer known = failures.get(candidate.properties);
-		if (known != null) {
+	public Failure failure(Candidate candidate) {
+		Failure known = failures.get(candidate.properties);
+		if (known != null || candidate.role == Role.EXTENSION) {
 			return known;
 		}
-		if (candidate.role == Role.EXTENSION) {
-			return -1;
-		}
 		try {
-			if (candidate.holder.type() != null) {
-				return -1;
-			}
-			fail(candidate, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, null);
-		} catch (RuntimeException e) {
-			fail(candidate, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, e);
+			return candidate.holder.type() != null ? null
+					: fail(candidate, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, null);
+		} catch (RuntimeException | LinkageError e) {
+			return fail(candidate, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, e);
 		}
-		return DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE;
+	}
+
+	/** Logs what does not work since the last update, and what works again. */
+	private void report(Selection selection) {
+		Map<String, Failure> current = new HashMap<>();
+		for (Candidate candidate : selection.candidates) {
+			if (!candidate.holder.gone()) {
+				report(candidate, current);
+			}
+		}
+		if (selection.implicitDefault != null) {
+			report(selection.implicitDefault, current);
+		}
+		reported = current;
+	}
+
+	private void report(Candidate candidate, Map<String, Failure> current) {
+		String key = candidate.toString();
+		Failure previous = reported.get(key);
+		Failure failure = candidate.failure;
+		if (failure == null) {
+			if (previous != null) {
+				LOG.log(Level.INFO, "The {0} is available now", key);
+			}
+			return;
+		}
+		current.put(key, failure);
+		if (!failure.isSame(previous)) {
+			// something that is missing often comes a moment later, and the implicit application is meant to be replaced
+			Level level = candidate.locked ? Level.ERROR
+					: failure.isBroken() || failure.reason() == DTOConstants.FAILURE_REASON_DUPLICATE_NAME
+							|| failure.reason() == DTOConstants.FAILURE_REASON_NOT_AN_EXTENSION_TYPE ? Level.WARNING
+									: candidate.holder == null ? Level.DEBUG : Level.INFO;
+			LOG.log(level, "The " + key + " is not available: " + failure.message(), failure.cause());
+		}
 	}
 
 	@Override

@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
+import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.Constants;
 import org.osgi.framework.Filter;
@@ -55,11 +56,12 @@ public final class WhiteboardService {
 		 */
 		public Filter anyFilter(String name) throws InvalidSyntaxException {
 			List<String> filters = texts(name);
+			Filter single = null;
 			for (String filter : filters) {
 				// each one on its own, together they could be valid by accident
-				FrameworkUtil.createFilter(filter);
+				single = FrameworkUtil.createFilter(filter);
 			}
-			return filters.isEmpty() ? null : FrameworkUtil.createFilter("(|" + String.join("", filters) + ")");
+			return filters.size() < 2 ? single : FrameworkUtil.createFilter("(|" + String.join("", filters) + ")");
 		}
 
 		/** The type {@code String+}. */
@@ -80,6 +82,7 @@ public final class WhiteboardService {
 	private final ServiceReference<Object> reference;
 	private final ServiceObjects<Object> objects;
 	private final boolean perRequest;
+	private final String description;
 	private final CompletableFuture<Void> unused = new CompletableFuture<>();
 	private volatile Properties properties;
 	private volatile boolean gone;
@@ -97,7 +100,16 @@ public final class WhiteboardService {
 		this.reference = reference;
 		this.objects = context.getServiceObjects(reference);
 		this.perRequest = Constants.SCOPE_PROTOTYPE.equals(reference.getProperty(Constants.SERVICE_SCOPE));
+		Bundle bundle = reference.getBundle();
+		this.description = "service " + reference.getProperty(Constants.SERVICE_ID) + ", bundle "
+				+ (bundle == null ? "unknown" : bundle.getSymbolicName());
 		update();
+	}
+
+	/** For messages: the id and the bundle. */
+	@Override
+	public String toString() {
+		return description;
 	}
 
 	/**

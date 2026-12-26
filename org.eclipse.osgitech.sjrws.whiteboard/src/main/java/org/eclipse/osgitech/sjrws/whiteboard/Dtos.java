@@ -22,6 +22,9 @@ import org.eclipse.osgitech.sjrws.server.ResourceClass;
 import org.eclipse.osgitech.sjrws.server.ResourceMethod;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Candidate;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Role;
+import org.eclipse.osgitech.sjrws.runtime.dto.FailedApplicationMessageDTO;
+import org.eclipse.osgitech.sjrws.runtime.dto.FailedExtensionMessageDTO;
+import org.eclipse.osgitech.sjrws.runtime.dto.FailedResourceMessageDTO;
 import org.osgi.framework.ServiceReference;
 import org.osgi.framework.dto.ServiceReferenceDTO;
 import org.osgi.service.jakartars.runtime.dto.ApplicationDTO;
@@ -88,23 +91,26 @@ final class Dtos {
 	}
 
 	private static FailedApplicationDTO failedApplication(Candidate candidate) {
-		FailedApplicationDTO result = base(new FailedApplicationDTO(), candidate);
+		FailedApplicationMessageDTO result = base(new FailedApplicationMessageDTO(), candidate);
 		String base = candidate.properties.text(JakartarsWhiteboardConstants.JAKARTA_RS_APPLICATION_BASE);
 		empty(result, base == null ? "/" : base);
-		result.failureReason = candidate.failure;
+		result.failureReason = candidate.failure.reason();
+		result.message = candidate.failure.message();
 		return result;
 	}
 
 	private static FailedExtensionDTO failedExtension(Candidate candidate) {
-		FailedExtensionDTO result = base(new FailedExtensionDTO(), candidate);
+		FailedExtensionMessageDTO result = base(new FailedExtensionMessageDTO(), candidate);
 		result.extensionTypes = extensionTypes(candidate);
-		result.failureReason = candidate.failure;
+		result.failureReason = candidate.failure.reason();
+		result.message = candidate.failure.message();
 		return result;
 	}
 
 	private static FailedResourceDTO failedResource(Candidate candidate) {
-		FailedResourceDTO result = base(new FailedResourceDTO(), candidate);
-		result.failureReason = candidate.failure;
+		FailedResourceMessageDTO result = base(new FailedResourceMessageDTO(), candidate);
+		result.failureReason = candidate.failure.reason();
+		result.message = candidate.failure.message();
 		return result;
 	}
 
