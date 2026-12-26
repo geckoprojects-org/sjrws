@@ -50,4 +50,12 @@ class UriTest {
 			assertEquals(URI.create(normalized).normalize().toString(), normalized, path);
 		}
 	}
+
+	@Test
+	void privateCharactersAreNoTemplates() {
+		assertEquals("http://h/VALUE/%EE%80%80/z", UriBuilder.fromUri("http://h/{a}/\uE000/z").build("VALUE").toString());
+		assertEquals("http://h/%EE%80%81/1/2", UriBuilder.fromUri("http://h/\uE001/{a}/{b}").build(1, 2).toString());
+		assertEquals("/%EF%BF%BD/1", UriBuilder.fromPath("/\uFFFD").path("{a}").build(1).toString());
+		assertThrows(IllegalArgumentException.class, () -> UriBuilder.fromPath("{a}").scheme("1x"));
+	}
 }

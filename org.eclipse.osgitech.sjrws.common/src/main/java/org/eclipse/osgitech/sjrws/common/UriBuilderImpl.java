@@ -33,6 +33,7 @@ public final class UriBuilderImpl extends UriBuilder {
 	private static final Pattern URI_PATTERN = Pattern
 			.compile("^(?:([^:/?#]+):)?(?://([^/?#]*))?([^?#]*)(?:\\?([^#]*))?(?:#(.*))?$", Pattern.DOTALL);
 	private static final Pattern AUTHORITY = Pattern.compile("^(?:([^@]*)@)?(\\[[^\\]]*\\]|[^:]*)(?::(.*))?$");
+	private static final Pattern SCHEME = Pattern.compile("[a-zA-Z][a-zA-Z0-9+.-]*");
 	private static final char MASK = '\uE000';
 
 	private String scheme;
@@ -118,17 +119,24 @@ public final class UriBuilderImpl extends UriBuilder {
 		return this;
 	}
 
-	/** Templates may contain any delimiter in their regular expression, so hide them while parsing. */
+	/**
+	 * Templates may contain any delimiter in their regular expression, so hide them while parsing. A character of the input
+	 * which could be taken for one of the placeholders is hidden in the same way.
+	 */
 	private static String mask(String template, List<String> templates) {
 		StringBuilder sb = new StringBuilder(template.length());
 		for (int i = 0; i < template.length(); i++) {
-			int close = template.charAt(i) == '{' ? UriUtil.closingBrace(template, i) : -1;
-			if (close > 0) {
+			char c = template.charAt(i);
+			int close = c == '{' ? UriUtil.closingBrace(template, i) : c >= MASK ? i : -1;
+			if (close > 0 || c >= MASK) {
+				if (MASK + templates.size() > Character.MAX_VALUE) {
+					throw new IllegalArgumentException("The URI template has too many templates");
+				}
 				sb.append((char) (MASK + templates.size()));
 				templates.add(template.substring(i, close + 1));
 				i = close;
 			} else {
-				sb.append(template.charAt(i));
+				sb.append(c);
 			}
 		}
 		return sb.toString();
@@ -151,7 +159,7 @@ public final class UriBuilderImpl extends UriBuilder {
 
 	@Override
 	public UriBuilder scheme(String value) {
-		if (value != null && value.indexOf('{') < 0 && !value.matches("[a-zA-Z][a-zA-Z0-9+.-]*")) {
+		if (value != null && value.indexOf('{') < 0 && !SCHEME.matcher(value).matches()) {
 			throw new IllegalArgumentException("Not a valid scheme");
 		}
 		scheme = value;

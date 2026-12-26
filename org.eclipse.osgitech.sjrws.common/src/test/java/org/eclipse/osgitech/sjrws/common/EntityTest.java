@@ -19,6 +19,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintStream;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +28,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import javax.xml.transform.Source;
@@ -41,7 +46,10 @@ import org.xml.sax.SAXException;
 
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.RuntimeType;
+import jakarta.ws.rs.core.EntityPart;
+import jakarta.ws.rs.core.GenericType;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.MultivaluedMap;
 
 class EntityTest {
 
@@ -113,5 +121,68 @@ class EntityTest {
 			System.setErr(standard);
 		}
 		assertEquals("", printed.toString());
+	}
+
+	private static final MediaType MULTIPART = MediaType.valueOf("multipart/form-data; boundary=b");
+
+	@Test
+	void multipartDoesNotDependOnTheLanguageOfTheSystem() throws IOException {
+		String body = "--b\r\nContent-Disposition: form-data; name=\"f\"; FILENAME=\"x.txt\"\r\n\r\nline\r\n--b--\r\n";
+		Locale standard = Locale.getDefault();
+		// its lower case I has no dot
+		Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+		try {
+			assertEquals("x.txt", MultipartFormat.read(new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)), MULTIPART)
+					.get(0).getFileName().orElseThrow());
+		} finally {
+			Locale.setDefault(standard);
+		}
+	}
+
+	/** A part of another implementation. */
+	private record Part(String getName, MediaType getMediaType, InputStream getContent) implements EntityPart {
+
+		@Override
+		public Optional<String> getFileName() {
+			return Optional.empty();
+		}
+
+		@Override
+		public <T> T getContent(Class<T> type) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public <T> T getContent(GenericType<T> type) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public MultivaluedMap<String, String> getHeaders() {
+			return new Headers<>();
+		}
+	}
+
+	@Test
+	void partsOfOtherImplementations() throws IOException {
+		AtomicBoolean closed = new AtomicBoolean();
+		InputStream content = new ByteArrayInputStream(new byte[] { 'x' }) {
+			@Override
+			public void close() {
+				closed.set(true);
+			}
+		};
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		MultipartFormat.write(List.of(new Part("a", MediaType.TEXT_PLAIN_TYPE, content)), MULTIPART, new Headers<>(), out);
+		assertTrue(closed.get());
+		assertEquals("--b\r\nContent-Disposition: form-data; name=\"a\"\r\nContent-Type: text/plain\r\n\r\nx\r\n--b--\r\n",
+				out.toString(StandardCharsets.UTF_8));
+		// a line break in the type of a part would add a header or a part
+		MediaType type = new MediaType("text", "plain", Map.of("a", "b\r\nX-Evil: 1"));
+		assertThrows(IllegalArgumentException.class,
+				() -> MultipartFormat.write(List.of(new Part("a", type, content)), MULTIPART, new Headers<>(), out));
+		MediaType boundary = new MediaType("multipart", "form-data", Map.of("boundary", "b\r\n\r\nx"));
+		assertThrows(IllegalArgumentException.class,
+				() -> MultipartFormat.write(List.of(new Part("a", MediaType.TEXT_PLAIN_TYPE, content)), boundary, new Headers<>(), out));
 	}
 }
