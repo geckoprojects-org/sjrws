@@ -41,6 +41,27 @@ class ServerOptionsTest {
 		assertEquals(Set.of("a"), ServerOptions.of(Map.of(ServerOptions.ALLOWED_HOSTS, "a")).withoutHostDefaults().allowedHosts());
 	}
 
+	/** The protection from DNS rebinding depends on the address, not on how it is written. */
+	@Test
+	void everyLoopbackAddressRestrictsTheHostHeader() {
+		for (String host : new String[] { "localhost", "Localhost", "127.0.0.1", "127.0.0.2", "::1", "0:0:0:0:0:0:0:1" }) {
+			Set<String> allowed = ServerOptions.of(Map.of(ServerOptions.HOST, host)).allowedHosts();
+			assertTrue(allowed.contains("localhost") && allowed.contains("127.0.0.1") && allowed.contains("[::1]"), host);
+			assertFalse(allowed.contains("attacker.example.com"), host);
+		}
+		assertTrue(ServerOptions.of(Map.of(ServerOptions.HOST, "127.0.0.2")).allowedHosts().contains("127.0.0.2"));
+		assertTrue(ServerOptions.of(Map.of(ServerOptions.HOST, "0:0:0:0:0:0:0:1")).allowedHosts().contains("[0:0:0:0:0:0:0:1]"));
+		assertEquals(Set.of(), ServerOptions.of(Map.of(ServerOptions.HOST, "::")).allowedHosts());
+		assertEquals(Set.of(), ServerOptions.of(Map.of(ServerOptions.HOST, "192.0.2.1")).allowedHosts());
+	}
+
+	@Test
+	void passwordsOfTheStoresAreNotKept() {
+		Map<String, Object> kept = ServerOptions.of(Map.of(ServerOptions.TLS + "keystore.password", "secret",
+				ServerOptions.TLS + "truststore.password", "secret", "sjrws.other", "x"), null).properties();
+		assertEquals(Map.of("sjrws.other", "x"), kept);
+	}
+
 	@Test
 	void invalidValues() {
 		assertThrows(IllegalArgumentException.class, () -> ServerOptions.of(Map.of(ServerOptions.PORT, 70000)));

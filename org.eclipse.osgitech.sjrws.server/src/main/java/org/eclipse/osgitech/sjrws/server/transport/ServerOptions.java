@@ -9,6 +9,10 @@
  */
 package org.eclipse.osgitech.sjrws.server.transport;
 
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -74,7 +78,7 @@ public record ServerOptions(String host, int port, long maxEntitySize, int maxHe
 		String host = settings.text(name(HOST), "localhost");
 		List<String> allowed = settings.list(name(ALLOWED_HOSTS));
 		// the default protects services on the loopback interface from DNS rebinding
-		Set<String> hosts = allowed == null ? LOOPBACK.contains(host) ? LOOPBACK : Set.of()
+		Set<String> hosts = allowed == null ? isLoopback(host) ? loopbackNames(host) : Set.of()
 				: allowed.contains("*") ? Set.of()
 						: allowed.stream().map(h -> h.toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
 		return new ServerOptions(host, (int) settings.number(name(PORT), 8080, 0, 65535),
@@ -85,7 +89,45 @@ public record ServerOptions(String host, int port, long maxEntitySize, int maxHe
 				(int) settings.number(name(REQUEST_TIMEOUT), 30, 1, 86400),
 				(int) settings.number(name(IDLE_TIMEOUT), 30, 1, 86400),
 				(int) settings.number(name(SHUTDOWN_TIMEOUT), 5, 0, 3600), hosts,
-				settings.flag(name(SECURITY_HEADERS), true), tls, Map.copyOf(properties));
+				settings.flag(name(SECURITY_HEADERS), true), tls, withoutPasswords(properties));
+	}
+
+	/**
+	 * Whether the address can only be reached from this machine. Decided by the address and not by its
+	 * spelling: 127.0.0.2, 0:0:0:0:0:0:0:1 and Localhost are loopback addresses as well.
+	 */
+	private static boolean isLoopback(String host) {
+		if (LOOPBACK.contains(host.toLowerCase(Locale.ROOT))) {
+			return true;
+		}
+		try {
+			// a name is resolved here as the server does it when it starts
+			return InetAddress.getByName(host).isLoopbackAddress();
+		} catch (UnknownHostException e) {
+			// the server will not start
+			return false;
+		}
+	}
+
+	/** The usual names, and the configured one as clients on this machine may use it. */
+	private static Set<String> loopbackNames(String host) {
+		String name = host.toLowerCase(Locale.ROOT);
+		if (LOOPBACK.contains(name)) {
+			return LOOPBACK;
+		}
+		Set<String> names = new HashSet<>(LOOPBACK);
+		names.add(name);
+		if (name.indexOf(':') >= 0 && !name.startsWith("[")) {
+			names.add('[' + name + ']');
+		}
+		return Set.copyOf(names);
+	}
+
+	/** The passwords of the stores are not needed any more and must not stay in memory with the server. */
+	private static Map<String, Object> withoutPasswords(Map<String, ?> properties) {
+		Map<String, Object> result = new HashMap<>(properties);
+		result.keySet().removeIf(name -> name.startsWith(TLS) && name.endsWith(".password"));
+		return Map.copyOf(result);
 	}
 
 	/**
