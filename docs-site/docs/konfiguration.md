@@ -16,6 +16,7 @@ Alles hat einen Standardwert. Ist eine Zahl ungültig oder außerhalb ihres Bere
 | `sjrws.request.timeout` | `30` | Sekunden, bis ein Request mit Headern und Body ganz empfangen sein muss. Genauso lange wartet der Server auf einen Client, der die Antwort nicht abnimmt. Danach schließt er die Verbindung |
 | `sjrws.idle.timeout` | `30` | Sekunden, die eine unbenutzte Verbindung offen bleibt |
 | `sjrws.shutdown.timeout` | `5` | Sekunden, die laufende Requests beim Stoppen noch bekommen. Neue Requests werden in dieser Zeit abgelehnt |
+| `sjrws.netty.threads` | `1` | nur `server.netty`: Anzahl der I/O-Threads. Einer reicht, weil die Requests in virtuellen Threads laufen |
 | `sjrws.security.headers` | `true` | setzt die Header aus [Sicherheit](./sicherheit) |
 | `sjrws.session.shared` | `false` | nur im Servlet Whiteboard: alle Anwendungen teilen sich die [Sessions](./osgi#sessions) |
 | `sjrws.tls.*` | aus | siehe [TLS](./tls) |
@@ -92,7 +93,7 @@ Der Client braucht genau wie der Server einen Transport. Jeder ist ein eigenes B
 |---|---|---|---|
 | `client.jdk` | `jdk` | der Normalfall, auch HTTP/2 | keine |
 | `client.apache` | `apache` | braucht keinen eigenen I/O-Thread | Apache HttpClient 5 (in OSGi enthalten) und SLF4J |
-| `client.jetty` | `jetty` | Jetty ist schon vorhanden | Jetty Client |
+| `client.jetty` | `jetty` | Jetty ist schon vorhanden | Jetty Client, in OSGi dazu die Bundles `jetty-compression-common` und `jetty-compression-gzip` |
 | `client.netty` | `netty` | Netty ist schon vorhanden | Netty |
 
 Alle außer `jdk` sprechen nur HTTP/1.1.

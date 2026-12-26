@@ -7,7 +7,11 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-@Export
+/**
+ * Implementation shared by the bundles of SJRWS. It is exported for them only and is no API: it can change
+ * with every release, whatever the version says.
+ */
+@Export(attribute = "x-internal:=true")
 @Version("1.0.0")
 package org.eclipse.osgitech.sjrws.common;
 
