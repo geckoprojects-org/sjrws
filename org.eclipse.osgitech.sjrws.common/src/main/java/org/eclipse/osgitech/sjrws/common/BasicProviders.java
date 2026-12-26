@@ -42,6 +42,7 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.EntityPart;
 import jakarta.ws.rs.core.Form;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.NoContentException;
@@ -80,11 +81,16 @@ final class BasicProviders {
 		}
 	}
 
-	static Charset charset(MediaType type) {
+	/**
+	 * The charset to write with. The name can come from the Accept header of a request, so one which Java does not know
+	 * is no error: UTF-8 is written, and the Content-Type says so instead of announcing what the entity is not.
+	 */
+	static Charset charset(MediaType type, MultivaluedMap<String, Object> headers) {
 		String name = type == null ? null : type.getParameters().get(MediaType.CHARSET_PARAMETER);
 		try {
 			return name == null ? StandardCharsets.UTF_8 : Charset.forName(name);
 		} catch (IllegalArgumentException e) {
+			headers.putSingle(HttpHeaders.CONTENT_TYPE, type.withCharset(StandardCharsets.UTF_8.name()));
 			return StandardCharsets.UTF_8;
 		}
 	}
@@ -171,7 +177,7 @@ final class BasicProviders {
 		@Override
 		void write(String value, MediaType mediaType, MultivaluedMap<String, Object> headers, OutputStream out)
 				throws IOException {
-			out.write(value.getBytes(charset(mediaType)));
+			out.write(value.getBytes(charset(mediaType, headers)));
 		}
 
 		@Override
@@ -210,7 +216,7 @@ final class BasicProviders {
 		void write(Reader value, MediaType mediaType, MultivaluedMap<String, Object> headers, OutputStream out)
 				throws IOException {
 			try (value) {
-				Writer writer = new OutputStreamWriter(out, charset(mediaType));
+				Writer writer = new OutputStreamWriter(out, charset(mediaType, headers));
 				value.transferTo(writer);
 				writer.flush();
 			}
@@ -339,13 +345,17 @@ final class BasicProviders {
 		@Override
 		public void writeTo(Object value, Class<?> type, Type generic, Annotation[] annotations, MediaType mediaType,
 				MultivaluedMap<String, Object> headers, OutputStream out) throws IOException {
-			out.write(value.toString().getBytes(charset(mediaType)));
+			out.write(value.toString().getBytes(charset(mediaType, headers)));
 		}
 	}
 
 	/** Converts text to a primitive type, its wrapper or a number. */
 	static Object parse(String text, Class<?> type) {
 		if (type == boolean.class || type == Boolean.class) {
+			// Boolean.valueOf takes everything else for false, also "yes" and "1"
+			if (!text.equalsIgnoreCase("true") && !text.equalsIgnoreCase("false")) {
+				throw new IllegalArgumentException("Neither true nor false");
+			}
 			return Boolean.valueOf(text);
 		} else if (type == char.class || type == Character.class) {
 			if (text.length() != 1) {
@@ -385,8 +395,9 @@ final class BasicProviders {
 		}
 	}
 
-	static void writeForm(MultivaluedMap<?, ?> form, MediaType mediaType, OutputStream out) throws IOException {
-		Charset charset = charset(mediaType);
+	static void writeForm(MultivaluedMap<?, ?> form, MediaType mediaType, MultivaluedMap<String, Object> headers,
+			OutputStream out) throws IOException {
+		Charset charset = charset(mediaType, headers);
 		StringBuilder sb = new StringBuilder();
 		form.forEach((name, values) -> {
 			for (Object value : (Collection<?>) values) {
@@ -421,7 +432,7 @@ final class BasicProviders {
 		@Override
 		void write(MultivaluedMap value, MediaType mediaType, MultivaluedMap<String, Object> headers, OutputStream out)
 				throws IOException {
-			writeForm(value, mediaType, out);
+			writeForm(value, mediaType, headers, out);
 		}
 
 		@Override
@@ -440,7 +451,7 @@ final class BasicProviders {
 		@Override
 		void write(Form value, MediaType mediaType, MultivaluedMap<String, Object> headers, OutputStream out)
 				throws IOException {
-			writeForm(value.asMap(), mediaType, out);
+			writeForm(value.asMap(), mediaType, headers, out);
 		}
 
 		@Override

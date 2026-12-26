@@ -197,7 +197,7 @@ final class XmlSourceProvider implements MessageBodyReader<Source>, MessageBodyW
 				effective = sax(input);
 			}
 			Transformer transformer = transformer();
-			transformer.setOutputProperty("encoding", BasicProviders.charset(mediaType).name());
+			transformer.setOutputProperty("encoding", BasicProviders.charset(mediaType, headers).name());
 			transformer.transform(effective, new StreamResult(out));
 		} catch (TransformerException | SAXException | ParserConfigurationException e) {
 			throw new IOException("Cannot write the XML document", e);

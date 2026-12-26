@@ -48,6 +48,7 @@ import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.RuntimeType;
 import jakarta.ws.rs.core.EntityPart;
 import jakarta.ws.rs.core.GenericType;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 
@@ -184,5 +185,40 @@ class EntityTest {
 		MediaType boundary = new MediaType("multipart", "form-data", Map.of("boundary", "b\r\n\r\nx"));
 		assertThrows(IllegalArgumentException.class,
 				() -> MultipartFormat.write(List.of(new Part("a", MediaType.TEXT_PLAIN_TYPE, content)), boundary, new Headers<>(), out));
+	}
+
+	@Test
+	void unknownCharsetIsNotAnnounced() throws IOException {
+		MediaType type = MediaType.valueOf("text/plain; charset=klingon");
+		MultivaluedMap<String, Object> headers = new Headers<>();
+		headers.putSingle(HttpHeaders.CONTENT_TYPE, type);
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		MessageBodies.write(PROVIDERS, List.of(), "\u20ac", String.class, String.class, ResponseImpl.NO_ANNOTATIONS, type, headers,
+				out, new HashMap<>());
+		assertEquals("\u20ac", out.toString(StandardCharsets.UTF_8));
+		assertEquals("text/plain;charset=UTF-8", MessageHeaders.string(headers, HttpHeaders.CONTENT_TYPE));
+		// a known one stays
+		type = MediaType.valueOf("text/plain; charset=ISO-8859-1");
+		headers.putSingle(HttpHeaders.CONTENT_TYPE, type);
+		out.reset();
+		MessageBodies.write(PROVIDERS, List.of(), "\u00e4", String.class, String.class, ResponseImpl.NO_ANNOTATIONS, type, headers,
+				out, new HashMap<>());
+		assertEquals(1, out.size());
+		assertEquals(type, headers.getFirst(HttpHeaders.CONTENT_TYPE));
+	}
+
+	@Test
+	void booleanEntityIsTrueOrFalse() throws IOException {
+		MediaType text = MediaType.TEXT_PLAIN_TYPE;
+		for (String valid : new String[] { "true", "FALSE" }) {
+			assertEquals(Boolean.valueOf(valid), MessageBodies.read(PROVIDERS, List.of(), Boolean.class, Boolean.class,
+					ResponseImpl.NO_ANNOTATIONS, text, new Headers<>(), new ByteArrayInputStream(valid.getBytes(StandardCharsets.UTF_8)),
+					new HashMap<>()));
+		}
+		for (String invalid : new String[] { "yes", "1", " true" }) {
+			assertThrows(BadRequestException.class, () -> MessageBodies.read(PROVIDERS, List.of(), boolean.class, boolean.class,
+					ResponseImpl.NO_ANNOTATIONS, text, new Headers<>(), new ByteArrayInputStream(invalid.getBytes(StandardCharsets.UTF_8)),
+					new HashMap<>()));
+		}
 	}
 }
