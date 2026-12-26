@@ -2,70 +2,59 @@
 
 ## Vergleich mit dem Whiteboard auf Basis von Jersey
 
-Kurz gefasst: SJRWS braucht deutlich weniger Threads, Klassen und Speicher. Beim Durchsatz hängt der Abstand stark von der Umgebung ab: In einem kleinen Container mit den Voreinstellungen der JVM ist er groß, mit fest zugeteilten Prozessoren ohne Container klein. Deshalb stehen hier mehrere Messungen nebeneinander.
+Beide Whiteboards laufen mit derselben Anwendung (20 Resources) auf Java 25. SJRWS nutzt den Transport `server.jdk`, das Gegenstück ist `org.eclipse.osgitech.rest.jetty` 1.2.3 mit Jersey 3.1.3 und Jetty 11. Gemessen am 26.12.2026 in zwei Umgebungen, jeweils dreimal, angegeben ist der Median:
 
-### Raspberry Pi 5
+- **Notebook:** x86-64, 16 Kerne, im Container mit `performance/run.sh`. Die Grenzen setzt podman.
+- **Raspberry Pi 5:** 8 GB, Ubuntu 26.04, ohne Container mit `performance/device.sh`. Die Grenzen setzt systemd, der Server läuft auf zwei festen Kernen. Andere Dienste liefen auf dem Gerät nebenher.
 
-Gemessen am 26.12.2026 auf einem Raspberry Pi 5 mit 8 GB, Ubuntu 26.04 und OpenJDK 25, ohne Container, mit `performance/device.sh`. Die Grenzen setzt systemd (`MemoryMax`, `CPUQuota`), der Server läuft auf zwei festen Kernen, der Lastgenerator auf den beiden anderen. Andere Dienste liefen auf dem Gerät nebenher. Drei Runden, angegeben ist der Median, in Klammern der kleinste und der größte Wert. Die Rohdaten liegen in `performance/results/`.
+Der Lastgenerator lief jeweils auf demselben Rechner. Die Rohdaten beider Messungen liegen in `performance/results/`.
 
-**512 MB, 2 Kerne, Standardwerte der JVM**
-
-| | SJRWS | Jersey |
-|---|---:|---:|
-| Erreichbar nach | 1,5 s | 2,9 s |
-| Speicher nach dem Start (RSS) | 130 MB | 163 MB |
-| Speicher nach der Last (RSS) | 178 MB | 262 MB |
-| Spitze, vom System gezählt | 158 MB | 256 MB |
-| Threads nach der Last | 21 | 217 |
-| Requests je Sekunde, 32 Verbindungen | 3.900 (2.900 bis 4.200) | 1.200 (1.000 bis 1.200) |
-| Requests je Sekunde, 200 Verbindungen | 8.300 (7.500 bis 11.500) | 1.100 (1.100 bis 1.200) |
-| 99 % der Antworten bei 200 Verbindungen | 87 ms | 1.117 ms |
-
-**128 MB, 1 Kern, Einstellungen wie unten**
-
-| | SJRWS | Jersey |
-|---|---:|---:|
-| Spitze, vom System gezählt | 112 MB | über der Grenze |
-| Requests je Sekunde, 32 Verbindungen | 4.200 (4.100 bis 4.400) | in allen drei Runden unter Last vom System beendet |
-| Requests je Sekunde, 200 Verbindungen | 4.000 (3.800 bis 4.100) | |
-| 99 % der Antworten bei 200 Verbindungen | 83 ms | |
-
-**Mit 96 MB und einem halben Kern wurde auch SJRWS in allen drei Runden unter Last vom System beendet.** Auf dem Pi sind 128 MB die kleinste gemessene Grenze, mit wenig Reserve. Der Speicherbedarf liegt dort rund 40 bis 50 MB höher als auf dem Notebook, die Ursache ist noch nicht untersucht.
-
-Einschränkungen: Der Lastgenerator lief auf demselben Gerät und kann die Werte von SJRWS begrenzt haben. Die Werte gelten für kleine Antworten.
-
-### Notebook, im Container
-
-Beide Whiteboards laufen mit derselben Anwendung (20 Resources) in einem Container mit Java 25. SJRWS nutzt den Transport `server.jdk`, das Gegenstück ist `org.eclipse.osgitech.rest.jetty` 1.2.3 mit Jersey 3.1.3 und Jetty 11. Gemessen am 26.12.2026 auf einem Notebook, Lastgenerator auf demselben Rechner. Angegeben ist der Median aus drei Läufen.
-
-In einem Container mit 512 MB und 2 Prozessoren wählt die JVM von sich aus den seriellen Garbage Collector und 128 MB Heap. Jersey wird dort sehr langsam, SJRWS nicht. Ohne Container, mit derselben Prozessor-Grenze, erreichte Jersey in einem einzelnen Lauf rund 42.000 Requests je Sekunde und mit zwei fest zugeteilten Kernen rund 69.000, SJRWS 80.000 und 100.000. **Der große Abstand in der folgenden Tabelle gilt also nur für diese Umgebung.**
+Kurz gefasst: SJRWS braucht in beiden Umgebungen deutlich weniger Threads, Klassen und Speicher und startet schneller. Der Raspberry Pi braucht für dasselbe rund 40 bis 50 MB mehr Speicher als das Notebook. Wie groß der Abstand beim Durchsatz ist, hängt stark von der Umgebung ab, siehe unten.
 
 **512 MB, 2 Prozessoren, Standardwerte der JVM**
 
-| | SJRWS | Jersey |
-|---|---:|---:|
-| Bundles, mit SCR und ConfigurationAdmin | 13 | 42 |
-| Größe der Bundles | 1,4 MB | 10 MB |
-| Geladene Klassen | 3589 | 5118 |
-| Speicher nach dem Start | 81 MB | 108 MB |
-| Speicher nach der Last | 131 MB | 217 MB |
-| Heap nach der Last | 7 MB | 13 MB |
-| Threads nach der Last | 21 | 217 |
-| Requests je Sekunde, 32 Verbindungen | 69.200 | 5.600 |
-| Requests je Sekunde, 200 Verbindungen | 63.000 | 13.300 |
-| 99 % der Antworten bei 200 Verbindungen | 18,5 ms | 66,9 ms |
+| | Notebook SJRWS | Notebook Jersey | Pi 5 SJRWS | Pi 5 Jersey |
+|---|---:|---:|---:|---:|
+| Bundles, mit SCR und ConfigurationAdmin | 13 | 42 | 13 | 42 |
+| Größe der Bundles | 1,4 MB | 10 MB | 1,4 MB | 10 MB |
+| Geladene Klassen | 3589 | 5118 | 3579 | 5126 |
+| Laufzeit der JVM bei der ersten Antwort | 0,7 s | 1,1 s | 1,6 s | 3,0 s |
+| Speicher nach dem Start | 81 MB | 108 MB | 130 MB | 163 MB |
+| Speicher nach der Last | 131 MB | 217 MB | 178 MB | 262 MB |
+| Spitze unter Last, vom System gezählt | nicht gemessen | nicht gemessen | 158 MB | 256 MB |
+| Heap nach der Last | 7 MB | 13 MB | 7 MB | 13 MB |
+| Threads nach der Last | 21 | 217 | 21 | 217 |
+| Requests je Sekunde, 32 Verbindungen | 69.200 | 5.600 | 3.900 | 1.200 |
+| Requests je Sekunde, 200 Verbindungen | 63.000 | 13.300 | 8.300 | 1.100 |
+| 99 % der Antworten bei 200 Verbindungen | 18,5 ms | 66,9 ms | 87 ms | 1.117 ms |
 
 **128 MB, 1 Prozessor, Einstellungen wie unten**
 
-| | SJRWS | Jersey |
+| | Notebook SJRWS | Notebook Jersey | Pi 5 SJRWS | Pi 5 Jersey |
+|---|---:|---:|---:|---:|
+| Speicher nach dem Start | 72 MB | 91 MB | 118 MB | 146 MB |
+| Spitze unter Last, vom System gezählt | nicht gemessen | nicht gemessen | 112 MB | über der Grenze |
+| Requests je Sekunde, 32 Verbindungen | 22.200 | 4.500 | 4.200 | beendet |
+| Requests je Sekunde, 200 Verbindungen | 20.400 | beendet | 4.000 | beendet |
+
+„Beendet“ heißt: Der Server lief unter Last in die Speichergrenze, auf dem Pi in allen drei Runden. „Speicher“ ist der Wert, den der Prozess selbst meldet (RSS). Er enthält auch geteilte Dateien wie die Bibliotheken des JDK und kann deshalb über dem liegen, was das System der Grenze anrechnet.
+
+**96 MB, halber Prozessor, Einstellungen wie unten, nur SJRWS**
+
+| | Notebook | Pi 5 |
 |---|---:|---:|
-| Speicher nach dem Start | 72 MB | 91 MB |
-| Requests je Sekunde, 32 Verbindungen | 22.200 | 4.500 |
-| Requests je Sekunde, 200 Verbindungen | 20.400 | bricht ab, Server beendet sich |
+| Ergebnis | läuft fehlerfrei durch (ein Lauf) | in allen drei Runden unter Last beendet |
+| Spitze unter Last, vom System gezählt | 95 MB (die Grenze entspricht 101 MB) | über der Grenze |
+| Requests je Sekunde, 32 Verbindungen | 6.200 | |
 
-Im Container auf dem Notebook läuft SJRWS mit diesen Einstellungen auch noch mit einer Grenze von 96 MB und einem halben Prozessor fehlerfrei durch, mit rund 6.000 Requests je Sekunde. Viel Reserve bleibt dann nicht: Der Container zählte in der Spitze 95 MB (die Grenze entspricht 101 MB), einschließlich zwischengespeicherter Dateien. Auf dem Raspberry Pi 5 reicht das nicht, siehe oben.
+**Auf dem Raspberry Pi 5 sind 128 MB die kleinste gemessene Grenze, und die Reserve ist klein.** Warum der Pi mehr Speicher braucht als das Notebook, ist noch nicht untersucht.
 
-Die Zahlen gelten für kleine Antworten und nur zum Vergleich untereinander. Bei SJRWS wichen die drei Läufe um höchstens 15 % voneinander ab. Jersey schwankte mit 512 MB stärker: 5.300 bis 7.700 Requests je Sekunde bei 32 Verbindungen, 12.900 bis 22.200 bei 200. Ein früherer Lauf kam auf 9.900 und 24.600. Der Vergleich lässt sich mit `performance/run.sh 128m 1` wiederholen.
+### Wie die Zahlen zu lesen sind
+
+- **Der Abstand beim Durchsatz hängt von der Umgebung ab.** In einem Container mit 512 MB und 2 Prozessoren wählt die JVM von sich aus den seriellen Garbage Collector und 128 MB Heap. Jersey wird dort sehr langsam, SJRWS nicht. Auf dem Notebook ohne Container, mit derselben Prozessor-Grenze, erreichte Jersey in einem einzelnen Lauf rund 42.000 Requests je Sekunde und mit zwei fest zugeteilten Kernen rund 69.000, SJRWS 80.000 und 100.000. Der Faktor 12 aus der Tabelle gilt also nur für den kleinen Container.
+- **Streuung:** Auf dem Notebook wichen die drei Läufe bei SJRWS um höchstens 15 % voneinander ab, Jersey schwankte mit 512 MB zwischen 5.300 und 7.700 Requests je Sekunde bei 32 Verbindungen und zwischen 12.900 und 22.200 bei 200. Auf dem Pi lagen die Läufe von SJRWS bei 2.900 bis 4.200 und bei 7.500 bis 11.500.
+- **Lastgenerator:** Er lief auf demselben Rechner. Auf dem Pi kann er die Werte von SJRWS begrenzt haben.
+- Die Zahlen gelten für kleine Antworten und nur zum Vergleich untereinander.
 
 ## Einstellungen für kleine Geräte
 
