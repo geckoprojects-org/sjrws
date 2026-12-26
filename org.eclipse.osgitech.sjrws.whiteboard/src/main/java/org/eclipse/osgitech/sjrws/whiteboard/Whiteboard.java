@@ -129,6 +129,7 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 	@Deactivate
 	void stop() {
 		closing = true;
+		// the only wait: the services are unbound after this, and each of them would wait again for the same requests
 		worker.await(worker.schedule(), graceSeconds() * 2L);
 		// services which are still in use by a request that does not end are returned by the framework
 	}
@@ -167,7 +168,7 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 		}
 		CompletableFuture<Void> pass = schedule();
 		Server current = server;
-		if (current != null && current.uses(transport)) {
+		if (!closing && current != null && current.uses(transport)) {
 			// the transport must not be used after this event
 			worker.await(pass, graceSeconds() * 2L);
 		}
@@ -192,6 +193,10 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 		if (holder != null) {
 			// from now on requests do not get the service any more
 			holder.setGone();
+			if (closing) {
+				// stop() has already waited, with one deadline for all services
+				return;
+			}
 			worker.await(CompletableFuture.allOf(schedule(), holder.unused()), graceSeconds());
 		}
 	}
