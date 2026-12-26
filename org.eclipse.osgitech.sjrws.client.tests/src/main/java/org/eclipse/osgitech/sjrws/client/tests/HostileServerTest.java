@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -29,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -50,6 +52,7 @@ import java.util.function.BooleanSupplier;
 import org.eclipse.osgitech.sjrws.client.ClientImpl;
 import org.eclipse.osgitech.sjrws.client.Connections;
 import org.eclipse.osgitech.sjrws.client.ExtensionSet;
+import org.eclipse.osgitech.sjrws.client.transport.ClientTransport;
 import org.eclipse.osgitech.sjrws.common.Config;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,6 +69,7 @@ import jakarta.ws.rs.client.Invocation;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.StreamingOutput;
 import jakarta.ws.rs.ext.MessageBodyReader;
 import jakarta.ws.rs.sse.SseEventSource;
 
@@ -82,6 +86,7 @@ public class HostileServerTest {
 	}
 
 	private static final String OK = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\n\r\nok";
+	private static final String REJECTED = "HTTP/1.1 413 Content Too Large\r\nConnection: close\r\nContent-Length: 3\r\n\r\nbig";
 
 	private final ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor();
 	private final List<String> heads = new CopyOnWriteArrayList<>();
@@ -220,6 +225,59 @@ public class HostileServerTest {
 		assertEquals(List.of(), heads, "nothing of it must reach the server");
 		assertEquals(200, client.target(base()).path("p").request().header("X-A", "v").method("M-SEARCH").getStatus());
 		assertTrue(heads.get(0).startsWith("M-SEARCH /p HTTP/1.1\r\n"), heads.get(0));
+	}
+
+	/**
+	 * A server may answer and close the connection before it has read the request, for example because
+	 * the entity is too large for it. That resets the connection while the client is still sending, and
+	 * the failed upload must not hide the response which has arrived.
+	 */
+	@Test
+	void responseOfAServerWhichDoesNotReadTheEntityIsDelivered() {
+		String transport = ServiceLoader.load(ClientTransport.class).iterator().next().name();
+		assumeFalse(Set.of("jdk", "jetty").contains(transport), "The HTTP clients of the JDK and of Jetty give up a response when "
+				+ "the upload fails before they have read it, and offer no way to read it after that");
+		handler = (socket, head) -> {
+			socket.getInputStream().readNBytes(100_000);
+			send(socket, REJECTED);
+			// with unread bytes of the request, which resets the connection
+			socket.close();
+		};
+		assertRejected();
+	}
+
+	/** The same server with better manners: it takes what the client still sends, so no client has an excuse. */
+	@Test
+	void responseOfAServerWhichDropsTheEntityIsDelivered() {
+		handler = (socket, head) -> {
+			socket.getInputStream().readNBytes(100_000);
+			send(socket, REJECTED);
+			socket.shutdownOutput();
+			socket.getInputStream().transferTo(OutputStream.nullOutputStream());
+			socket.close();
+		};
+		assertRejected();
+	}
+
+	private void assertRejected() {
+		client = builder().build();
+		// more than the buffers of the sockets take, so the client is still sending when the answer comes
+		byte[] block = new byte[64 * 1024];
+		StreamingOutput large = out -> {
+			for (int i = 0; i < 512; i++) {
+				out.write(block);
+			}
+		};
+		for (boolean streamed : List.of(true, false)) {
+			for (int i = 0; i < 20; i++) {
+				Entity<?> entity = streamed ? Entity.entity(large, MediaType.APPLICATION_OCTET_STREAM)
+						: Entity.entity(new byte[512 * block.length], MediaType.APPLICATION_OCTET_STREAM);
+				try (Response response = client.target(base()).path("p").request().post(entity)) {
+					assertEquals(413, response.getStatus());
+					assertEquals("big", response.readEntity(String.class));
+				}
+			}
+		}
 	}
 
 	/** The server reads nothing for longer than a second, so the writer of the entity is blocked for a while. */

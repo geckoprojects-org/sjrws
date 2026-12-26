@@ -14,6 +14,7 @@ import java.io.InputStream;
 
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
+import org.eclipse.osgitech.sjrws.server.transport.Lingering;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 
 import jakarta.ws.rs.core.HttpHeaders;
@@ -32,7 +33,10 @@ final class UnreadBody {
 	}
 
 	/**
-	 * Skips the body, or announces that the connection will be closed if it is too large.
+	 * Skips the body, or announces that the connection will be closed if it is too large. The client
+	 * then gets the response while it is still sending, and the transport drops the rest after it. A
+	 * transport which cannot do that would reset the connection, and the client would lose the
+	 * response: for it the rest is dropped here, before the response.
 	 *
 	 * @param used whether somebody has already read from the body
 	 */
@@ -41,8 +45,12 @@ final class UnreadBody {
 			return;
 		}
 		// without the answer to Expect the client has not sent anything yet
-		if (!used && exchange.headers().containsKey("Expect")
-				|| !skip(exchange, Math.min(2 * options.maxEntitySize(), MAX_SKIPPED))) {
+		if (!used && exchange.headers().containsKey("Expect")) {
+			close(responseHeaders);
+		} else if (!skip(exchange, Math.min(2 * options.maxEntitySize(), MAX_SKIPPED))) {
+			if (!exchange.lingers()) {
+				Lingering.drain(exchange.body());
+			}
 			close(responseHeaders);
 		}
 	}

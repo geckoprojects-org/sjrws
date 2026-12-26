@@ -302,9 +302,15 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 			return in.available();
 		}
 
+		/**
+		 * Does not close the stream of the transport. Many readers close what they have parsed, also when
+		 * they fail, and the rest of the body could then not be skipped any more: the connection would
+		 * end with unread bytes, which resets it before the client has the response. The transport
+		 * closes its stream with the exchange.
+		 */
 		@Override
-		public void close() throws IOException {
-			in.close();
+		public void close() {
+			// see above
 		}
 	}
 

@@ -100,7 +100,8 @@ class ConfigurationTest {
 		await(() -> whiteboard.runtime() == null);
 		assertFalse(isAvailable(endpoint.resolve("hello")));
 		configure(Map.of("sjrws.port", 0));
-		await(() -> whiteboard.runtime() != null);
+		// the runtime is announced before its applications are routed
+		await(() -> whiteboard.runtime() != null && whiteboard.status("hello") == 200);
 		assertEquals("a", whiteboard.get("hello").body());
 	}
 

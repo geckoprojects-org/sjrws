@@ -51,6 +51,11 @@ final class RequestBody extends InputStream {
 		this.deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeoutSeconds);
 	}
 
+	/** Until when the client has to send the body, a value of {@link System#nanoTime()}. */
+	long deadline() {
+		return deadline;
+	}
+
 	void expectContinue() {
 		continueExpected = true;
 	}

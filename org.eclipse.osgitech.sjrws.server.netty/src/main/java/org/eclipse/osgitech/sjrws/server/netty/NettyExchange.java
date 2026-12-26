@@ -131,6 +131,11 @@ final class NettyExchange implements Exchange {
 	}
 
 	@Override
+	public boolean lingers() {
+		return true;
+	}
+
+	@Override
 	public OutputStream commit(int status, MultivaluedMap<String, String> responseHeaders, long length) throws IOException {
 		HttpResponse response = new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(status));
 		responseHeaders.forEach((name, values) -> response.headers().add(name, values));
@@ -178,11 +183,14 @@ final class NettyExchange implements Exchange {
 			return;
 		}
 		context.writeAndFlush(LastHttpContent.EMPTY_LAST_CONTENT).addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
-		if (body.finish() && keepAlive) {
+		boolean finished = body.finish();
+		if (finished && keepAlive) {
 			connection.completed(context);
-		} else {
+		} else if (finished) {
 			// after everything which was written before
 			connection.closeAfter(context, context.writeAndFlush(Unpooled.EMPTY_BUFFER));
+		} else {
+			connection.linger(context, context.writeAndFlush(Unpooled.EMPTY_BUFFER), body.deadline());
 		}
 	}
 

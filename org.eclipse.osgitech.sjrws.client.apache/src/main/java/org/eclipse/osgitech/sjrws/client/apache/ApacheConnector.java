@@ -97,7 +97,7 @@ final class ApacheConnector implements Connector {
 		HttpUriRequestBase request = new HttpUriRequestBase(given.method(), given.uri());
 		given.headers().forEach((name, values) -> values.forEach(v -> request.addHeader(name, v)));
 		if (given.body() != null) {
-			request.setEntity(new InputStreamEntity(given.body(), given.length(), null));
+			request.setEntity(new InputStreamEntity(new CheckedConnection.Source(given.body()), given.length(), null));
 		}
 		CompletableFuture<ClassicHttpResponse> result = new CompletableFuture<>();
 		Thread.ofVirtual().name("sjrws-client-apache").start(() -> execute(request, given.body(), result));
@@ -134,6 +134,8 @@ final class ApacheConnector implements Connector {
 			if (!result.complete(response)) {
 				abort(request, response);
 			}
+		} catch (CheckedConnection.Source.Failure e) {
+			result.completeExceptionally(e.getCause());
 		} catch (IOException | HttpException | RuntimeException | LinkageError e) {
 			result.completeExceptionally(e);
 		}
