@@ -42,7 +42,14 @@ public final class Settings {
 
 	public boolean flag(String name, boolean defaultValue) {
 		String value = text(name);
-		return value == null ? defaultValue : Boolean.parseBoolean(value);
+		if (value == null) {
+			return defaultValue;
+		}
+		// a typing error must not switch off a protection
+		if (!value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false")) {
+			throw new IllegalArgumentException(prefix + name + " is neither true nor false");
+		}
+		return Boolean.parseBoolean(value);
 	}
 
 	/** @throws IllegalArgumentException if the value is not a number or not in the range */

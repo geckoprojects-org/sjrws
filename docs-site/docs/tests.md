@@ -19,6 +19,13 @@ mvn verify -Ptck,tck5                       # mit Jakarta REST 5
 mvn verify -Ptck -Dtck.transport=netty      # mit einem anderen Transport
 ```
 
+## Unterschiede zum Whiteboard auf Basis von Jersey
+
+- Scheitert eine Extension beim Konfigurieren, wird nur sie als fehlerhaft gemeldet. Die Anwendung läuft weiter. Wer eine Extension zwingend braucht, verlangt sie mit `osgi.jakartars.extension.select`.
+- Eine Resource ohne `@Path` erscheint unter den fehlerhaften Resources.
+- `AbstractBinder` und andere Klassen aus Jersey und HK2 gibt es nicht. Für `@Context` ersetzt sie ein [`ContextValueProvider`](./json#eigene-typen-fur-context).
+- Die PIDs `JakartarsWhiteboardComponent` und `JakartarsServletWhiteboardRuntimeComponent` haben keine Wirkung, siehe [Whiteboard](./osgi).
+
 ## Nicht unterstützt
 
 - CDI und Bean Validation

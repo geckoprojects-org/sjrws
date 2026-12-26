@@ -85,7 +85,7 @@ final class Deployment {
 		Object service;
 		try {
 			service = candidate.holder.acquire();
-		} catch (RuntimeException e) {
+		} catch (RuntimeException | LinkageError e) {
 			throw new Failure(candidate, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, e);
 		}
 		if (service == null) {
@@ -106,7 +106,7 @@ final class Deployment {
 					Collections.unmodifiableMap(target.application.selectable));
 			ApplicationHandler.addComponents(application, config, resources);
 			ownModels.addAll(resources);
-		} catch (RuntimeException e) {
+		} catch (RuntimeException | LinkageError e) {
 			throw invalid(target.application, e);
 		}
 		for (Candidate extension : target.extensions) {
@@ -120,7 +120,7 @@ final class Deployment {
 				}
 				models.put(model, resource);
 				resources.add(model);
-			} catch (RuntimeException e) {
+			} catch (RuntimeException | LinkageError e) {
 				throw invalid(resource, e);
 			}
 		}
@@ -128,7 +128,7 @@ final class Deployment {
 			handler = new ApplicationHandler(context + target.base, application, config, resources, List.of(new PromiseAdapter()));
 		} catch (InvalidComponentException e) {
 			throw invalid(owner(e.component()), e.getCause());
-		} catch (RuntimeException e) {
+		} catch (RuntimeException | LinkageError e) {
 			throw invalid(target.application, e);
 		}
 	}

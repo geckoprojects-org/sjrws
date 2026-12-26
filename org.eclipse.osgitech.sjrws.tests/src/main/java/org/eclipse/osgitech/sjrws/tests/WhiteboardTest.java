@@ -54,6 +54,8 @@ import org.osgi.test.common.annotation.InjectBundleContext;
 import jakarta.ws.rs.core.Application;
 import jakarta.ws.rs.ext.WriterInterceptor;
 
+import jakarta.ws.rs.core.Feature;
+
 /** The dynamics of the whiteboard, requirements D-1 to D-9. */
 @Timeout(20)
 class WhiteboardTest {
@@ -304,6 +306,19 @@ class WhiteboardTest {
 		registration.setProperties(new Hashtable<>(RESOURCE));
 		await(() -> whiteboard.status("hello") == 200);
 		assertEquals(0, whiteboard.runtime().getRuntimeDTO().failedResourceDTOs.length);
+	}
+
+	/** For example, because a bundle with optional imports is used without them. */
+	@Test
+	void extensionWithMissingClassesDoesNotAffectOthers() {
+		whiteboard.add(Hello.class, new Hello("a"), RESOURCE);
+		ServiceRegistration<Feature> broken = whiteboard.add(Feature.class, features -> {
+			throw new NoClassDefFoundError("missing");
+		}, EXTENSION);
+		assertEquals("a", whiteboard.get("hello").body());
+		assertEquals(1, whiteboard.runtime().getRuntimeDTO().failedExtensionDTOs.length);
+		broken.unregister();
+		assertEquals(0, whiteboard.runtime().getRuntimeDTO().failedExtensionDTOs.length);
 	}
 
 	@Test

@@ -24,4 +24,47 @@ public Map<String, Object> status() {
 
 ## EMF
 
-Die Message Body Reader und Writer von Eclipse Fennec sind gewöhnliche Extensions und werden wie jede andere gebunden, siehe [Client-Bindung](./osgi-client). `org.eclipse.fennec.codec.rest` importiert derzeit noch Jersey-Pakete und `jakarta.ws.rs` nur bis Version 4 (ausschließlich). Bis das dort geändert ist, lässt es sich mit SJRWS nicht auflösen.
+Die Message Body Reader und Writer von Eclipse Fennec (`org.eclipse.fennec.codec.rest`) sind gewöhnliche Extensions und werden wie jede andere gebunden, siehe [Client-Bindung](./osgi-client). Zwei Dinge fehlen dafür derzeit noch in Fennec:
+
+- Das Bundle importiert `jakarta.ws.rs` nur bis Version 4 (ausschließlich) und Jersey-Pakete als Pflicht.
+- `CodecResourceSetFeature` stellt das `ResourceSet` über HK2 bereit.
+
+Mit angepassten Importen laufen die HTTP-Tests von Fennec Codec auch mit SJRWS. An die Stelle des Features tritt ein [`ContextValueProvider`](#eigene-typen-fur-context).
+
+## Eigene Typen für `@Context`
+
+Ein `ContextValueProvider` liefert für jeden Request einen Wert, der sich mit `@Context` injizieren lässt. Er ersetzt die Binder von HK2:
+
+```java
+@Component(service = Feature.class)
+@JakartarsExtension
+@JakartarsName("CodecResourceSetFeature")
+public class ResourceSetFeature implements Feature {
+
+	@Reference(policy = ReferencePolicy.DYNAMIC, policyOption = ReferencePolicyOption.GREEDY)
+	private volatile ResourceSetProvider provider;
+
+	@Override
+	public boolean configure(FeatureContext context) {
+		context.register(new ContextValueProvider<ResourceSet>() {
+			@Override
+			public Class<ResourceSet> type() {
+				return ResourceSet.class;
+			}
+
+			@Override
+			public ResourceSet create(ContainerRequestContext request) {
+				return provider.getResourceSet(request);
+			}
+
+			@Override
+			public void release(ResourceSet value, ContainerRequestContext request) {
+				provider.releaseResourceSet(value, request);
+			}
+		});
+		return true;
+	}
+}
+```
+
+Der Wert entsteht erst bei der ersten Benutzung und wird nach dem Request mit `release` freigegeben.

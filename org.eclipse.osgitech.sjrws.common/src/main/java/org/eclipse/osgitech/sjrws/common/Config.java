@@ -209,7 +209,7 @@ public final class Config implements Configuration {
 						if (feature.configure(new Context(this))) {
 							enabledFeatures.add(feature);
 						}
-					} catch (RuntimeException e) {
+					} catch (RuntimeException | LinkageError e) {
 						throw new InvalidComponentException(feature, e);
 					}
 				}

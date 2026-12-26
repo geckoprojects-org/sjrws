@@ -255,6 +255,12 @@
 					<groupId>org.apache.maven.plugins</groupId>
 					<artifactId>maven-surefire-plugin</artifactId>
 					<version>3.5.4</version>
+					<configuration>
+						<!-- proves that everything works without OSGi -->
+						<classpathDependencyExcludes>
+							<classpathDependencyExclude>org.osgi:*</classpathDependencyExclude>
+						</classpathDependencyExcludes>
+					</configuration>
 				</plugin>
 				<plugin>
 					<groupId>org.apache.maven.plugins</groupId>
