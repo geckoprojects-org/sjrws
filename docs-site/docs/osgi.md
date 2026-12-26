@@ -52,6 +52,23 @@ public class Hello {
 
 Eine Resource mit `ServiceScope.PROTOTYPE` lebt genau einen Request lang und darf Request-Parameter als Felder haben. Ein Singleton wird von allen Requests geteilt, bei ihm wird nur `@Context` gesetzt.
 
+### `@Context` in eigenen Threads
+
+Parameter einer Resource-Methode und Felder einer Instanz, die nur einen Request lang lebt, bekommen für `UriInfo`, `HttpHeaders`, `Request`, `SecurityContext`, `ResourceInfo` und `ContainerRequestContext` den Wert des Requests selbst. Er gilt in jedem Thread, auch in einem, den die Anwendung startet, und zwar bis die Antwort vollständig ist.
+
+Was sich alle Requests teilen, also Singletons, Filter und andere Provider, bekommt einen Stellvertreter. Er findet den Request nur in dem Thread, der ihn bearbeitet, und in allem, was SJRWS selbst aufruft: Filter, Interceptors, `MessageBodyWriter`, `TimeoutHandler`, `CompletionCallback`, `ConnectionCallback` und das Schreiben von Events, egal welcher Thread sie sendet. In einem eigenen Thread der Anwendung meldet der Stellvertreter `IllegalStateException`. Wer dort Werte des Requests braucht, liest sie vorher aus oder nimmt sie als Parameter der Methode entgegen. Dasselbe gilt für `ResourceContext`, für Werte eines `ContextValueProvider` und für Objekte des Transports wie `HttpServletRequest`.
+
+### `@PostConstruct` und `@PreDestroy`
+
+Für Instanzen, die SJRWS selbst erzeugt, ruft es Methoden ohne Parameter mit `jakarta.annotation.PostConstruct` und `jakarta.annotation.PreDestroy` auf. Eine weitere Abhängigkeit braucht es dafür nicht.
+
+| Instanz | `@PostConstruct` | `@PreDestroy` |
+|---|---|---|
+| Resource oder Sub-Resource aus einer Klasse, je Request | nach der Injektion, vor der Methode | sobald die Antwort vollständig ist, auch nach Fehlern und Abbrüchen |
+| Provider oder Feature aus `Application.getClasses()` | wenn die Anwendung eingerichtet wird | wenn die Anwendung ersetzt oder beendet ist und ihr letzter Request fertig ist |
+
+Für OSGi-Services und für Instanzen aus `getSingletons()` gilt das nicht, ihren Lebenszyklus bestimmt, wer sie erzeugt hat. Im Servlet-Container ohne OSGi wird `@PreDestroy` der Provider noch nicht aufgerufen.
+
 ## Servlet Whiteboard
 
 Mit `org.eclipse.osgitech.sjrws.server.servlet` läuft das REST Whiteboard im vorhandenen Servlet Whiteboard, zum Beispiel Apache Felix HTTP. Eigenschaften, die mit `osgi.http.whiteboard.` beginnen, werden an das Servlet weitergereicht. Damit lässt sich zum Beispiel ein Servlet-Kontext auswählen.
