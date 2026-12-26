@@ -30,6 +30,7 @@ import org.eclipse.osgitech.sjrws.osgi.UpdateWorker;
 import org.eclipse.osgitech.sjrws.server.ApplicationHandler;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 import org.eclipse.osgitech.sjrws.server.transport.ServerTransport;
+import org.eclipse.osgitech.sjrws.server.transport.UnavailableException;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Candidate;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Failure;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Role;
@@ -98,8 +99,12 @@ public final class Whiteboard implements Selection.Inspector {
 	private record Attempt(Failure failure, List<WhiteboardService.Properties> involved) {
 	}
 
-	/** A start of the server which did not work. It is tried again when the delay is over. */
-	private record FailedStart(ServerTransport transport, Settings settings, int attempts, long retryAt) {
+	/**
+	 * A start of the server which did not work. It is tried again when the delay is over.
+	 *
+	 * @param waiting the reason if it only makes sense to try again after a change, otherwise {@code null}
+	 */
+	private record FailedStart(ServerTransport transport, Settings settings, int attempts, long retryAt, String waiting) {
 
 		boolean isFor(ServerTransport otherTransport, Settings otherSettings) {
 			return transport == otherTransport && settings == otherSettings;
@@ -133,6 +138,8 @@ public final class Whiteboard implements Selection.Inspector {
 	/** What is wanted, written by events. */
 	private volatile ServerTransport wantedTransport;
 	private volatile Settings wantedSettings;
+	/** Whether the transport told that its environment changed, since the worker looked at it. */
+	private volatile boolean transportChanged;
 	private volatile boolean started;
 	private volatile boolean closing;
 
@@ -202,6 +209,12 @@ public final class Whiteboard implements Selection.Inspector {
 	@Reference(policy = ReferencePolicy.DYNAMIC, policyOption = ReferencePolicyOption.GREEDY)
 	void bindTransport(ServerTransport transport) {
 		wantedTransport = transport;
+		schedule();
+	}
+
+	/** The transport changes its properties when the server it adds itself to has changed. */
+	void updatedTransport(ServerTransport transport) {
+		transportChanged = true;
 		schedule();
 	}
 
@@ -472,9 +485,12 @@ public final class Whiteboard implements Selection.Inspector {
 
 	/** Starts or stops the server if the transport or the configuration changed. */
 	private void updateServer() {
+		// before the state is read, so that a change after this is seen by the next update
+		boolean changed = transportChanged;
+		transportChanged = false;
 		Settings newSettings = wantedSettings;
 		ServerTransport newTransport = wantedTransport;
-		if (server != null && server.canUse(newTransport, newSettings)) {
+		if (server != null && server.canUse(newTransport, newSettings) && !server.isStale()) {
 			if (!server.hasRuntimeProperties(newSettings)) {
 				// nothing the server reads, so no connection is closed for it
 				server = server.with(newSettings);
@@ -491,7 +507,8 @@ public final class Whiteboard implements Selection.Inspector {
 			failedStart = null;
 			return;
 		}
-		if (failedStart != null && failedStart.isFor(newTransport, newSettings) && System.nanoTime() - failedStart.retryAt() < 0) {
+		if (failedStart != null && failedStart.isFor(newTransport, newSettings)
+				&& (failedStart.waiting() != null ? !changed : System.nanoTime() - failedStart.retryAt() < 0)) {
 			// other events do not make the port free
 			return;
 		}
@@ -499,18 +516,35 @@ public final class Whiteboard implements Selection.Inspector {
 			server = Server.start(newTransport, newSettings);
 			failedStart = null;
 			setRuntimeProperties();
+		} catch (UnavailableException e) {
+			unregister();
+			waitForChange(newTransport, newSettings, e);
 		} catch (IOException | RuntimeException e) {
 			unregister();
 			retryLater(newTransport, newSettings, e);
 		}
 	}
 
+	/**
+	 * Nothing changes by itself here, so nothing is tried again until the transport or the configuration
+	 * tells a change. The reason is logged once, however often the transport changes without success.
+	 */
+	private void waitForChange(ServerTransport transport, Settings settings, UnavailableException cause) {
+		String reason = String.valueOf(cause.getMessage());
+		boolean again = failedStart != null && failedStart.isFor(transport, settings) && reason.equals(failedStart.waiting());
+		stopRetry();
+		failedStart = new FailedStart(transport, settings, 1, 0, reason);
+		if (!again) {
+			LOG.log(Level.WARNING, "The whiteboard of the configuration {0} is not started: {1}", PID, reason);
+		}
+	}
+
 	/** A port is often only in use for a while, for example by the previous process. */
 	private void retryLater(ServerTransport transport, Settings settings, Exception cause) {
-		boolean again = failedStart != null && failedStart.isFor(transport, settings);
+		boolean again = failedStart != null && failedStart.isFor(transport, settings) && failedStart.waiting() == null;
 		int attempts = again ? failedStart.attempts() + 1 : 1;
 		long delay = Math.min(MAX_RETRY_DELAY, 1L << Math.min(attempts - 1, 5));
-		failedStart = new FailedStart(transport, settings, attempts, System.nanoTime() + TimeUnit.SECONDS.toNanos(delay));
+		failedStart = new FailedStart(transport, settings, attempts, System.nanoTime() + TimeUnit.SECONDS.toNanos(delay), null);
 		if (again) {
 			LOG.log(Level.DEBUG, "The server still cannot be started", cause);
 		} else {

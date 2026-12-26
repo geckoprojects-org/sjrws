@@ -10,28 +10,39 @@
 package org.eclipse.osgitech.sjrws.server.servlet;
 
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Hashtable;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import org.eclipse.osgitech.sjrws.server.transport.ServerTransport;
 import org.osgi.annotation.bundle.Capability;
 import org.osgi.annotation.bundle.Requirement;
 import org.osgi.framework.BundleContext;
+import org.osgi.framework.Constants;
+import org.osgi.framework.Filter;
 import org.osgi.framework.ServiceReference;
 import org.osgi.framework.ServiceRegistration;
 import org.osgi.service.component.AnyService;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Deactivate;
 import org.osgi.service.component.annotations.Reference;
 import org.osgi.service.component.annotations.ReferenceCardinality;
 import org.osgi.service.component.annotations.ReferencePolicy;
 
-/** Registers a transport for each Servlet Whiteboard, as long as it exists. */
+/**
+ * Registers the transport as long as there is a Servlet Whiteboard, and knows all of them. A REST
+ * whiteboard selects its ones with {@code osgi.http.whiteboard.target}, so one transport serves any
+ * number of REST whiteboards on different HTTP runtimes.
+ */
 @Component(service = {}, immediate = true)
 @Capability(namespace = "osgi.service", attribute = "objectClass:List<String>=\"org.eclipse.osgitech.sjrws.server.transport.ServerTransport\"", uses = ServerTransport.class)
 @Requirement(namespace = "osgi.implementation", name = "osgi.http", version = "2.0")
@@ -40,92 +51,151 @@ public final class WhiteboardTransports {
 	private static final String RUNTIME = "(objectClass=org.osgi.service.servlet.runtime.HttpServiceRuntime)";
 	private static final String ENDPOINT = "osgi.http.endpoint";
 
-	/** The transport for one HTTP whiteboard with the addresses it was created for. */
-	private static final class Transport {
-
-		final List<URI> endpoints;
-		/** {@code null} while the service is registered. Guarded by the lock of the component. */
-		ServiceRegistration<ServerTransport> registration;
-
-		Transport(List<URI> endpoints) {
-			this.endpoints = endpoints;
-		}
-	}
+	/** Counts the changes of the HTTP runtimes. A change of this property tells the users of the transport to look again. */
+	static final String CHANGES = "sjrws.servlet.runtimes.changecount";
 
 	private final BundleContext context;
-	/** Guarded by this. */
-	private final Map<ServiceReference<?>, Transport> transports = new HashMap<>();
+	/** The HTTP runtimes with their properties as they were seen last. Guarded by this, like the two below. */
+	private final Map<ServiceReference<?>, Map<String, Object>> runtimes = new HashMap<>();
+	private long changes;
+	private ServiceRegistration<ServerTransport> registration;
 
 	@Activate
 	public WhiteboardTransports(BundleContext context) {
 		this.context = context;
 	}
 
-	/** The service itself is not needed, so its interface does not have to be available here. */
-	@Reference(service = AnyService.class, target = RUNTIME, cardinality = ReferenceCardinality.AT_LEAST_ONE, policy = ReferencePolicy.DYNAMIC)
-	void bindRuntime(ServiceReference<?> reference) {
-		update(reference, endpoints(reference.getProperty(ENDPOINT)));
-	}
-
-	/**
-	 * The properties change with every servlet, which is of no interest here. If the addresses change,
-	 * the transport is replaced, so that the whiteboard starts again and announces the new ones.
-	 */
-	void updatedRuntime(ServiceReference<?> reference) {
-		update(reference, endpoints(reference.getProperty(ENDPOINT)));
-	}
-
-	void unbindRuntime(ServiceReference<?> reference) {
-		update(reference, List.of());
-	}
-
-	/**
-	 * Services are registered and unregistered without the lock, because that calls the whiteboard.
-	 * So another thread can change the same runtime in the meantime, and the last change has to win.
-	 *
-	 * @param endpoints empty for a server which is gone or not started yet
-	 */
-	private void update(ServiceReference<?> reference, List<URI> endpoints) {
-		Transport next = null;
-		ServiceRegistration<ServerTransport> previous = null;
+	/** Called when the runtimes which already exist are bound. */
+	@Activate
+	void start() {
+		long before;
 		synchronized (this) {
-			Transport current = transports.get(reference);
-			if (current == null ? endpoints.isEmpty() : current.endpoints.equals(endpoints)) {
-				return;
-			}
-			if (current != null) {
-				previous = current.registration;
-				transports.remove(reference);
-			}
-			if (!endpoints.isEmpty()) {
-				next = new Transport(endpoints);
-				transports.put(reference, next);
-			}
+			before = changes;
 		}
-		unregister(previous);
-		if (next == null) {
-			return;
-		}
-		ServiceRegistration<ServerTransport> registration = context.registerService(ServerTransport.class,
-				new WhiteboardTransport(context, endpoints), new Hashtable<>());
+		// without the lock, because that calls the whiteboard
+		ServiceRegistration<ServerTransport> own = context.registerService(ServerTransport.class,
+				new WhiteboardTransport(context, this), properties(before));
+		boolean changed;
 		synchronized (this) {
-			if (transports.get(reference) == next) {
-				next.registration = registration;
-				return;
-			}
+			registration = own;
+			changed = changes != before;
 		}
-		// replaced or removed while it was registered
-		unregister(registration);
+		if (changed) {
+			announce();
+		}
 	}
 
-	private static void unregister(ServiceRegistration<ServerTransport> registration) {
-		if (registration != null) {
+	@Deactivate
+	void stop() {
+		ServiceRegistration<ServerTransport> own;
+		synchronized (this) {
+			own = registration;
+			registration = null;
+		}
+		if (own != null) {
 			try {
-				registration.unregister();
+				own.unregister();
 			} catch (IllegalStateException e) {
 				// already done by the framework
 			}
 		}
+	}
+
+	/** The service itself is not needed, so its interface does not have to be available here. */
+	@Reference(service = AnyService.class, target = RUNTIME, cardinality = ReferenceCardinality.AT_LEAST_ONE, policy = ReferencePolicy.DYNAMIC)
+	void bindRuntime(ServiceReference<?> reference) {
+		update(reference, properties(reference));
+	}
+
+	/** The properties change with every servlet, which is of no interest here: only the count of these changes is left out. */
+	void updatedRuntime(ServiceReference<?> reference) {
+		update(reference, properties(reference));
+	}
+
+	void unbindRuntime(ServiceReference<?> reference) {
+		update(reference, null);
+	}
+
+	private static Map<String, Object> properties(ServiceReference<?> reference) {
+		Map<String, Object> result = new HashMap<>();
+		for (String name : reference.getPropertyKeys()) {
+			if (!name.equals(Constants.SERVICE_CHANGECOUNT)) {
+				result.put(name, reference.getProperty(name));
+			}
+		}
+		return result;
+	}
+
+	private static Hashtable<String, Object> properties(long count) {
+		Hashtable<String, Object> result = new Hashtable<>();
+		result.put(CHANGES, count);
+		return result;
+	}
+
+	/** @param seen {@code null} for a runtime which is gone */
+	private void update(ServiceReference<?> reference, Map<String, Object> seen) {
+		synchronized (this) {
+			Map<String, Object> previous = seen == null ? runtimes.remove(reference) : runtimes.put(reference, seen);
+			if (same(previous, seen)) {
+				return;
+			}
+			changes++;
+		}
+		announce();
+	}
+
+	/** Values can be arrays, which are only equal to themselves. */
+	private static boolean same(Map<String, Object> first, Map<String, Object> second) {
+		if (first == null || second == null || first.size() != second.size()) {
+			return first == second;
+		}
+		for (Map.Entry<String, Object> entry : first.entrySet()) {
+			if (!Objects.deepEquals(entry.getValue(), second.get(entry.getKey()))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Tells the REST whiteboards that their HTTP runtimes or the addresses of these may have changed.
+	 * Without the lock, because the event calls them. Two threads can overtake each other here, which
+	 * does no harm: the value only has to change, the whiteboards read the present state.
+	 */
+	private void announce() {
+		ServiceRegistration<ServerTransport> own;
+		long count;
+		synchronized (this) {
+			own = registration;
+			count = changes;
+		}
+		if (own != null) {
+			try {
+				own.setProperties(properties(count));
+			} catch (IllegalStateException e) {
+				// unregistered in the meantime
+			}
+		}
+	}
+
+	/**
+	 * The addresses of the HTTP runtimes which a servlet with this target is registered with, those of
+	 * the runtime with the highest ranking first.
+	 *
+	 * @param target {@code null} for all runtimes
+	 */
+	List<URI> endpoints(Filter target) {
+		List<ServiceReference<?>> selected = new ArrayList<>();
+		synchronized (this) {
+			selected.addAll(runtimes.keySet());
+		}
+		selected.removeIf(r -> target != null && !target.match(r));
+		selected.sort(Comparator.reverseOrder());
+		Set<URI> result = new LinkedHashSet<>();
+		for (ServiceReference<?> reference : selected) {
+			result.addAll(endpoints(reference.getProperty(ENDPOINT)));
+		}
+		return List.copyOf(result);
 	}
 
 	private static List<URI> endpoints(Object value) {

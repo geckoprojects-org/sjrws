@@ -24,12 +24,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Stream;
 
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.PrototypeServiceFactory;
 import org.osgi.framework.ServiceReference;
 import org.osgi.framework.ServiceRegistration;
+import org.osgi.service.cm.ConfigurationAdmin;
 import org.osgi.service.jakartars.runtime.JakartarsServiceRuntime;
 import org.osgi.util.tracker.ServiceTracker;
 
@@ -38,6 +41,8 @@ final class WhiteboardFixture implements AutoCloseable {
 
 	static final Map<String, Object> RESOURCE = Map.of("osgi.jakartars.resource", true);
 	static final Map<String, Object> EXTENSION = Map.of("osgi.jakartars.extension", true);
+
+	private static final AtomicInteger GENERATION = new AtomicInteger();
 
 	private final BundleContext context;
 	private final List<ServiceRegistration<?>> registrations = new ArrayList<>();
@@ -97,6 +102,13 @@ final class WhiteboardFixture implements AutoCloseable {
 		return result;
 	}
 
+	/** A service whose type this bundle does not know. */
+	ServiceRegistration<?> register(String type, Object service, Map<String, Object> properties) {
+		ServiceRegistration<?> result = context.registerService(type, service, new Hashtable<>(properties));
+		registrations.add(result);
+		return result;
+	}
+
 	/** Registers the service and waits until the whiteboard has processed it. */
 	<T> ServiceRegistration<T> add(Class<? super T> type, T service, Map<String, Object> properties) {
 		long before = changeCount();
@@ -126,6 +138,23 @@ final class WhiteboardFixture implements AutoCloseable {
 				throw new AssertionError(e);
 			}
 		}
+	}
+
+	/**
+	 * Replaces the configuration of the whiteboard and waits until the server runs with it. The
+	 * whiteboard publishes properties it does not know at its runtime service, which shows that.
+	 */
+	void configure(ConfigurationAdmin configurations, Map<String, Object> properties) throws IOException {
+		Integer generation = GENERATION.incrementAndGet();
+		update(configurations, with(properties, "test.generation", generation));
+		await(() -> reference() != null && generation.equals(reference().getProperty("test.generation")));
+	}
+
+	/** Replaces the configuration of the whiteboard without waiting for it. */
+	static void update(ConfigurationAdmin configurations, Map<String, Object> properties) throws IOException {
+		configurations.getConfiguration("org.eclipse.osgitech.sjrws.whiteboard", "?")
+				.update(new Hashtable<>(with(Map.of("sjrws.port", 0), properties.entrySet().stream()
+						.flatMap(e -> Stream.of(e.getKey(), e.getValue())).toArray())));
 	}
 
 	String endpoint() {
