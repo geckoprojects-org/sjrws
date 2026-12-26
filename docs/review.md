@@ -161,7 +161,7 @@ Regeln für die Messung:
 |---|---|---|
 | R-100 | Lizenzen: Header in jeder Datei, `LICENSE` und `NOTICE`, Lizenzen aller Abhängigkeiten verträglich mit der EPL-2.0 | Eclipse Dash License Tool |
 | R-101 | Herkunft: übernommener Code nennt Quelle, Autoren und Lizenz. Nichts ist unbemerkt aus Jersey, RESTEasy oder der Spezifikation kopiert | Durchsicht, besonders des Codec-Moduls und der eingebetteten OSGi-Pakete |
-| R-102 | Namen: Die Verwendung von `org.eclipse` in Paketen ist mit der Eclipse Foundation oder dem Projekt geklärt, „kompatibel“ und „konform“ werden nur zulässig benutzt | Klärung durch den Projektverantwortlichen |
+| R-102 | Namen: `org.eclipse` darf in Paketen verwendet werden (geklärt am 26.12.2026), das Projekt soll möglicherweise ein Eclipse-Projekt werden. „Kompatibel“ und „konform“ werden nur zulässig benutzt | Durchsicht der Dokumentation. Vorbereitung auf ein Eclipse-Projekt: Header, `NOTICE`, geprüfte Abhängigkeiten, Herkunft jedes Beitrags |
 | R-103 | Release: POM-Angaben für Maven Central, Signaturen, Quellen, Javadoc, wiederholbarer Build, keine SNAPSHOT-Abhängigkeiten | Probelauf ohne Veröffentlichung |
 | R-104 | `SECURITY.md`, `CONTRIBUTING.md`, Changelog, Regeln für unterstützte Versionen | Durchsicht |
 | R-105 | Dokumentation: jedes Beispiel kompiliert und läuft, jede Einstellung ist beschrieben, jeder beschriebene Wert existiert im Code | Beispiele als Test, Abgleich der Namen per Skript |
