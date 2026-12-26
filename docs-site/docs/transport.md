@@ -70,6 +70,8 @@ Alle bestehen dieselben Tests. Wo HTTP Spielraum lässt oder der Webserver selbs
 
 Meldet ein `Content-Length` einen zu großen Body, kommt 413 auf allen Transporten erst, wenn der Body da ist oder `sjrws.request.timeout` abläuft. Bis zu einer Grenze wird er gelesen, damit der Client die Antwort sieht.
 
+Liest die Anwendung den Body eines Requests nicht, überspringt ihn der Kern bis zum Doppelten von `sjrws.max.entity.size`, höchstens 4 MiB. Ist er größer, trägt die Antwort `Connection: close`, damit der Client die Verbindung nicht für den nächsten Request nimmt. Das gilt für jeden Status. Beginnt die Antwort, bevor sie vollständig ist (mehr als 8 KiB oder ein `StreamingOutput`), und hat die Anwendung bis dahin nichts vom Body gelesen, kommt `Connection: close` ohne Überspringen, denn sie könnte ihn noch lesen.
+
 In einem Servlet-Container gilt, was der Container tut.
 
 Die virtuellen Threads für Requests brauchen keine eigenen Plattform-Threads. Diese hier startet der jeweilige Webserver, und `stop()` beendet sie:

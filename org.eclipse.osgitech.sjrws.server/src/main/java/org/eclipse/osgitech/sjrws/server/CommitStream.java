@@ -77,7 +77,7 @@ final class CommitStream extends OutputStream {
 
 	private void start() throws IOException {
 		if (out == null) {
-			commit(MessageHeaders.contentLength(response.getMetadata()));
+			commit(MessageHeaders.contentLength(response.getMetadata()), false);
 			if (count > 0 && !head) {
 				out.write(buffer, 0, count);
 			}
@@ -96,7 +96,7 @@ final class CommitStream extends OutputStream {
 	@Override
 	public void close() throws IOException {
 		if (out == null) {
-			commit(count > 0 || !head ? count : unsentLength());
+			commit(count > 0 || !head ? count : unsentLength(), true);
 			if (count > 0 && !head) {
 				out.write(buffer, 0, count);
 			}
@@ -117,7 +117,8 @@ final class CommitStream extends OutputStream {
 		count = 0;
 	}
 
-	private void commit(long length) throws IOException {
+	/** @param complete whether the whole response is known, so that nobody reads the request any more */
+	private void commit(long length, boolean complete) throws IOException {
 		Headers<String> headers = new Headers<>();
 		response.getMetadata().forEach((name, values) -> {
 			if (name.equalsIgnoreCase(HttpHeaders.CONTENT_LENGTH) || name.equalsIgnoreCase("Transfer-Encoding")) {
@@ -146,8 +147,12 @@ final class CommitStream extends OutputStream {
 			// what the answer to GET would have
 			headers.putSingle(HttpHeaders.CONTENT_LENGTH, Long.toString(length));
 		}
-		if (status >= 400) {
-			UnreadBody.discard(request.exchange, request.options, headers);
+		if (status >= 400 || complete) {
+			UnreadBody.discard(request.exchange, request.options, headers, request.bodyUsed());
+		} else if (!request.bodyUsed() && UnreadBody.exists(request.exchange)) {
+			// The application ignores the body or reads it while it sends the response. Whether the transport
+			// can skip the rest is only known when the headers are sent, and it must not close without notice.
+			UnreadBody.close(headers);
 		}
 		request.committed = true;
 		out = request.exchange.commit(status, headers, head || bodiless ? Exchange.NO_BODY : length);

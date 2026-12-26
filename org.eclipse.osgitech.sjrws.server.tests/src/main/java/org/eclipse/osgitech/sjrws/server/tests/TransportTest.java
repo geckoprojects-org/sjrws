@@ -176,6 +176,14 @@ public class TransportTest {
 			sink.complete(events);
 		}
 
+		/** Does not read its entity. */
+		@POST
+		@Path("ignored")
+		@Consumes(MediaType.APPLICATION_OCTET_STREAM)
+		public String ignored() {
+			return "ignored";
+		}
+
 		@GET
 		@Path("unchanged")
 		public Response unchanged() {
@@ -897,6 +905,54 @@ public class TransportTest {
 			assertEquals("7http", new String(reply(socket).body(), StandardCharsets.ISO_8859_1));
 			send(socket, "GET /?n=8 HTTP/1.1\r\n" + HOST + "\r\n");
 			assertEquals("8http", new String(reply(socket).body(), StandardCharsets.ISO_8859_1));
+		}
+	}
+
+	/**
+	 * A client uses its connection for the next request, unless the response says that it will be
+	 * closed. So a server which does not read a body to its end has to announce that.
+	 */
+	@Test
+	void connectionWithAnUnreadBodyIsUsableOrAnnouncedAsClosed() throws Exception {
+		int limit = 200_000;
+		start(ServerOptions.MAX_ENTITY_SIZE, limit);
+		for (String path : List.of("/length", "/ignored")) {
+			for (int size : List.of(1000, 150_000, 300_000, 6_000_000)) {
+				for (boolean chunked : List.of(false, true)) {
+					String request = "POST " + path + " HTTP/1.1\r\n" + HOST + "Content-Type: application/octet-stream\r\n"
+							+ (chunked ? "Transfer-Encoding: chunked" : "Content-Length: " + size) + "\r\n\r\n";
+					String name = path + " with " + size + " bytes" + (chunked ? " in chunks" : "");
+					try (Socket socket = connect()) {
+						send(socket, request);
+						Thread body = Thread.startVirtualThread(() -> {
+							try {
+								byte[] part = new byte[1000];
+								for (int sent = 0; sent < size; sent += part.length) {
+									int length = Math.min(part.length, size - sent);
+									send(socket, chunked ? Integer.toHexString(length) + "\r\n" : "");
+									socket.getOutputStream().write(part, 0, length);
+									send(socket, chunked ? "\r\n" : "");
+								}
+								send(socket, chunked ? "0\r\n\r\n" : "");
+							} catch (IOException e) {
+								// the server does not want the rest
+							}
+						});
+						Reply reply = reply(socket);
+						// a length which is not announced is only noticed by reading
+						boolean noticed = size > limit && (!chunked || path.equals("/length"));
+						assertEquals(noticed ? 413 : 200, reply.status(), name);
+						if ("close".equalsIgnoreCase(reply.headers().get("connection"))) {
+							continue;
+						}
+						body.join();
+						send(socket, "GET /?n=7 HTTP/1.1\r\n" + HOST + "\r\n");
+						Reply next = reply(socket);
+						assertTrue(next != null, "the connection was closed without notice after " + name);
+						assertEquals("7http", new String(next.body(), StandardCharsets.ISO_8859_1), name);
+					}
+				}
+			}
 		}
 	}
 

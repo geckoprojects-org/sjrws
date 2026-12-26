@@ -123,6 +123,7 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 	private Map<Injection, Lease> leases;
 	private String method;
 	private UriInfoImpl uriInfo;
+	private final LimitedInputStream body;
 	private InputStream entity;
 	private boolean entityReplaced;
 	private SecurityContext securityContext;
@@ -138,7 +139,8 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 		this.options = options;
 		this.headers = Headers.copyOf(exchange.headers());
 		this.method = exchange.method();
-		this.entity = new LimitedInputStream(exchange.body(), options.maxEntitySize());
+		this.body = new LimitedInputStream(exchange.body(), options.maxEntitySize());
+		this.entity = body;
 		this.securityContext = exchange.securityContext() == null ? new Anonymous(exchange.secure()) : exchange.securityContext();
 		String host = headers.getFirst(HttpHeaders.HOST);
 		String origin = (exchange.secure() ? "https://" : "http://") + (host == null ? exchange.localAuthority() : host);
@@ -221,6 +223,9 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 		private final InputStream in;
 		private long remaining;
 
+		/** Whether somebody has read from it, successfully or not. */
+		volatile boolean used;
+
 		LimitedInputStream(InputStream in, long limit) {
 			this.in = in;
 			this.remaining = limit;
@@ -228,6 +233,7 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 
 		@Override
 		public int read() throws IOException {
+			used = true;
 			int b = in.read();
 			if (b >= 0) {
 				count(1);
@@ -237,6 +243,7 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 
 		@Override
 		public int read(byte[] buffer, int offset, int length) throws IOException {
+			used = true;
 			int n = in.read(buffer, offset, length);
 			if (n > 0) {
 				count(n);
@@ -260,6 +267,11 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 		public void close() throws IOException {
 			in.close();
 		}
+	}
+
+	/** Whether the application has begun to read the body of the request. It can still be doing so. */
+	boolean bodyUsed() {
+		return body.used;
 	}
 
 	UriInfoImpl uriInfo() {

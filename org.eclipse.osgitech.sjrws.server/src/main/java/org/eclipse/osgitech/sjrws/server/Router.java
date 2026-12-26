@@ -203,7 +203,7 @@ public final class Router implements RequestHandler {
 			// where such a request ends is not known, and what follows must not be taken for the next one (CWE-444)
 			headers.putSingle("Connection", "close");
 		} else {
-			UnreadBody.discard(exchange, options, headers);
+			UnreadBody.discard(exchange, options, headers, false);
 		}
 		exchange.commit(status, headers, 0).close();
 		exchange.close();
