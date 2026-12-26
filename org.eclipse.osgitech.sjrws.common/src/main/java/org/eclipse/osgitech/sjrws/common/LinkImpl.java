@@ -114,11 +114,12 @@ final class LinkImpl extends Link {
 			}
 			uri(value.substring(1, end).trim());
 			for (String part : HeaderUtil.split(value.substring(end + 1), ';')) {
+				// a parameter needs no value (RFC 8288, 3), and one which is not understood does not make the link invalid
 				int eq = part.indexOf('=');
-				if (eq <= 0) {
-					throw new IllegalArgumentException("Not a valid link parameter");
+				String name = name((eq < 0 ? part : part.substring(0, eq)).trim());
+				if (HeaderUtil.isToken(name)) {
+					params.put(name, eq < 0 ? "" : HeaderUtil.unquote(part.substring(eq + 1)));
 				}
-				param(name(part.substring(0, eq).trim()), HeaderUtil.unquote(part.substring(eq + 1)));
 			}
 			return this;
 		}
@@ -180,6 +181,11 @@ final class LinkImpl extends Link {
 		public Link.Builder param(String name, String value) {
 			if (name == null || value == null) {
 				throw new IllegalArgumentException("Name and value must not be null");
+			}
+			if (!HeaderUtil.isToken(name)) {
+				throw new IllegalArgumentException("The name of a link parameter is not a token (RFC 9110, 5.6.2)."
+						+ " The parameter is not added, because other characters could add parameters or links to the header."
+						+ " Use only letters, digits and !#$%&'*+-.^_`|~ in the name.");
 			}
 			params.put(name, value);
 			return this;

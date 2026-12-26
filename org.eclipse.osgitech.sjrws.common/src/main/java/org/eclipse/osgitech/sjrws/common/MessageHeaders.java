@@ -113,7 +113,17 @@ public final class MessageHeaders {
 		List<?> values = headers.get(HttpHeaders.SET_COOKIE);
 		if (values != null) {
 			for (Object value : values) {
-				NewCookie cookie = value instanceof NewCookie c ? c : (NewCookie) HeaderDelegates.find(NewCookie.class).fromString(HeaderUtil.asString(value));
+				NewCookie cookie;
+				if (value instanceof NewCookie c) {
+					cookie = c;
+				} else {
+					try {
+						cookie = HeaderDelegates.parseNewCookie(HeaderUtil.asString(value));
+					} catch (IllegalArgumentException e) {
+						// one header which is not a cookie must not hide the cookies of the others
+						continue;
+					}
+				}
 				result.put(cookie.getName(), cookie);
 			}
 		}
@@ -143,7 +153,13 @@ public final class MessageHeaders {
 				if (value instanceof Link link) {
 					result.add(link);
 				} else {
-					HeaderUtil.split(HeaderUtil.asString(value), ',').forEach(l -> result.add(LinkImpl.parse(l)));
+					for (String link : HeaderUtil.splitLinks(HeaderUtil.asString(value))) {
+						try {
+							result.add(LinkImpl.parse(link));
+						} catch (IllegalArgumentException e) {
+							// one element which is not a link must not hide the other links
+						}
+					}
 				}
 			}
 		}
@@ -180,16 +196,19 @@ public final class MessageHeaders {
 	public static List<Weighted> weighted(String header) {
 		List<Weighted> result = new ArrayList<>();
 		for (String element : HeaderUtil.split(header, ',')) {
-			int semicolon = element.indexOf(';');
+			List<String> parts = HeaderUtil.split(element, ';');
+			if (parts.isEmpty()) {
+				continue;
+			}
 			String quality = null;
-			if (semicolon >= 0) {
-				String parameter = element.substring(semicolon + 1).trim();
-				if (parameter.startsWith("q=")) {
-					quality = parameter.substring(2).trim();
+			// the weight can follow other parameters, and its name is not case-sensitive
+			for (String parameter : parts.subList(1, parts.size())) {
+				int eq = parameter.indexOf('=');
+				if (eq > 0 && parameter.substring(0, eq).trim().equalsIgnoreCase("q")) {
+					quality = parameter.substring(eq + 1).trim();
 				}
 			}
-			result.add(new Weighted((semicolon < 0 ? element : element.substring(0, semicolon)).trim(),
-					MediaTypes.quality(quality)));
+			result.add(new Weighted(parts.get(0), MediaTypes.quality(quality)));
 		}
 		result.sort((a, b) -> Double.compare(b.quality(), a.quality()));
 		return result;

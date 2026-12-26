@@ -22,30 +22,55 @@ public final class HeaderUtil {
 	private HeaderUtil() {
 	}
 
-	/** Splits at the separator, ignoring separators in quoted strings and URI references. */
+	/** Splits at the separator, ignoring separators in quoted strings. */
 	public static List<String> split(String value, char separator) {
+		return split(value, separator, true, false);
+	}
+
+	/**
+	 * Splits the value of a Link header into its links. Only here a comma can be part of a URI reference, and only a
+	 * {@code <} at the start of an element opens one: in other headers and at other places it is an ordinary character,
+	 * which must not hide the elements after it.
+	 */
+	public static List<String> splitLinks(String value) {
+		return split(value, ',', true, true);
+	}
+
+	/**
+	 * Splits a Cookie or Set-Cookie header at each semicolon. Quotes have no meaning for that (RFC 6265, 5.2 and 5.4), so
+	 * that a value with a single quote cannot hide the cookies after it.
+	 */
+	public static List<String> splitCookie(String value) {
+		return split(value, ';', false, false);
+	}
+
+	private static List<String> split(String value, char separator, boolean quotes, boolean uris) {
 		List<String> result = new ArrayList<>(4);
 		int start = 0;
 		boolean quoted = false;
 		boolean uri = false;
+		boolean first = true;
 		for (int i = 0; i < value.length(); i++) {
 			char c = value.charAt(i);
-			if (quoted) {
+			if (uri) {
+				uri = c != '>';
+			} else if (quoted) {
 				if (c == '\\') {
 					i++;
 				} else if (c == '"') {
 					quoted = false;
 				}
-			} else if (c == '"') {
-				quoted = true;
-			} else if (c == '<') {
+			} else if (c == '<' && uris && first) {
 				uri = true;
-			} else if (c == '>') {
-				uri = false;
-			} else if (c == separator && !uri) {
+			} else if (c == '"' && quotes) {
+				quoted = true;
+			} else if (c == separator) {
 				add(result, value.substring(start, i));
 				start = i + 1;
+				first = true;
+				continue;
 			}
+			first &= c == ' ' || c == '\t';
 		}
 		add(result, value.substring(start));
 		return result;
