@@ -2,34 +2,34 @@
 
 ## Vergleich mit dem Whiteboard auf Basis von Jersey
 
-Beide Whiteboards laufen mit derselben Anwendung (20 Resources) in einem Container mit Java 25. SJRWS nutzt den Transport `server.jdk`, das Gegenstück ist `org.eclipse.osgitech.rest.jetty` 1.2.3 mit Jersey 3.1.3 und Jetty 11. Gemessen am 26.12.2026 auf einem Notebook, Lastgenerator auf demselben Rechner.
+Beide Whiteboards laufen mit derselben Anwendung (20 Resources) in einem Container mit Java 25. SJRWS nutzt den Transport `server.jdk`, das Gegenstück ist `org.eclipse.osgitech.rest.jetty` 1.2.3 mit Jersey 3.1.3 und Jetty 11. Gemessen am 26.12.2026 auf einem Notebook, Lastgenerator auf demselben Rechner. Angegeben ist der Median aus drei Läufen.
 
 **512 MB, 2 Prozessoren, Standardwerte der JVM**
 
 | | SJRWS | Jersey |
 |---|---:|---:|
-| Bundles | 10 | 42 |
-| Größe der Bundles | 0,9 MB | 10 MB |
-| Geladene Klassen | 3186 | 5118 |
-| Speicher nach dem Start | 76 MB | 108 MB |
-| Speicher nach der Last | 127 MB | 216 MB |
-| Heap nach der Last | 6 MB | 13 MB |
-| Threads nach der Last | 20 | 217 |
-| Requests je Sekunde, 32 Verbindungen | 70.300 | 9.900 |
-| Requests je Sekunde, 200 Verbindungen | 62.600 | 24.600 |
-| 99 % der Antworten bei 200 Verbindungen | 17,5 ms | 59,8 ms |
+| Bundles, mit SCR und ConfigurationAdmin | 13 | 42 |
+| Größe der Bundles | 1,4 MB | 10 MB |
+| Geladene Klassen | 3589 | 5118 |
+| Speicher nach dem Start | 81 MB | 108 MB |
+| Speicher nach der Last | 131 MB | 217 MB |
+| Heap nach der Last | 7 MB | 13 MB |
+| Threads nach der Last | 21 | 217 |
+| Requests je Sekunde, 32 Verbindungen | 69.200 | 5.600 |
+| Requests je Sekunde, 200 Verbindungen | 63.000 | 13.300 |
+| 99 % der Antworten bei 200 Verbindungen | 18,5 ms | 66,9 ms |
 
 **128 MB, 1 Prozessor, Einstellungen wie unten**
 
 | | SJRWS | Jersey |
 |---|---:|---:|
-| Speicher nach dem Start | 68 MB | 91 MB |
-| Requests je Sekunde, 32 Verbindungen | 20.200 | 4.700 |
-| Requests je Sekunde, 200 Verbindungen | 19.600 | bricht ab, Speicher voll |
+| Speicher nach dem Start | 72 MB | 91 MB |
+| Requests je Sekunde, 32 Verbindungen | 22.200 | 4.500 |
+| Requests je Sekunde, 200 Verbindungen | 20.400 | bricht ab, Server beendet sich |
 
-SJRWS läuft mit diesen Einstellungen auch noch mit 96 MB und einem halben Prozessor durch, die Spitze lag bei 79 MB.
+SJRWS läuft mit diesen Einstellungen auch noch mit einer Grenze von 96 MB und einem halben Prozessor fehlerfrei durch, mit rund 6.000 Requests je Sekunde. Viel Reserve bleibt dann nicht: Der Container zählte in der Spitze 95 MB (die Grenze entspricht 101 MB), einschließlich zwischengespeicherter Dateien.
 
-Die Zahlen gelten für kleine Antworten und nur zum Vergleich untereinander. Wiederholungen weichen um etwa 15 % voneinander ab, auf einem Raspberry Pi wurde noch nicht gemessen. Der Vergleich lässt sich mit `performance/run.sh 128m 1` wiederholen.
+Die Zahlen gelten für kleine Antworten und nur zum Vergleich untereinander. Bei SJRWS wichen die drei Läufe um höchstens 15 % voneinander ab. Jersey schwankte mit 512 MB stärker: 5.300 bis 7.700 Requests je Sekunde bei 32 Verbindungen, 12.900 bis 22.200 bei 200. Ein früherer Lauf kam auf 9.900 und 24.600. Auf einem Raspberry Pi wurde noch nicht gemessen. Der Vergleich lässt sich mit `performance/run.sh 128m 1` wiederholen.
 
 ## Einstellungen für kleine Geräte
 
