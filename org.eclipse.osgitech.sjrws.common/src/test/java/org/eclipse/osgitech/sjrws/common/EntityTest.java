@@ -12,6 +12,8 @@ package org.eclipse.osgitech.sjrws.common;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -51,6 +53,7 @@ import jakarta.ws.rs.core.GenericType;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
+import jakarta.ws.rs.ext.MessageBodyReader;
 
 class EntityTest {
 
@@ -220,5 +223,29 @@ class EntityTest {
 					ResponseImpl.NO_ANNOTATIONS, text, new Headers<>(), new ByteArrayInputStream(invalid.getBytes(StandardCharsets.UTF_8)),
 					new HashMap<>()));
 		}
+	}
+
+	@Test
+	void orderOfTheProvidersIsRememberedWithALimit() {
+		ProviderRegistry providers = new ProviderRegistry(new Config(RuntimeType.SERVER), new Injector(type -> null));
+		MessageBodyReader<String> text = providers.getMessageBodyReader(String.class, String.class, ResponseImpl.NO_ANNOTATIONS,
+				MediaType.TEXT_PLAIN_TYPE);
+		assertNotNull(text);
+		assertEquals(1, providers.orders());
+		// neither parameters nor upper case make another order
+		assertSame(text, providers.getMessageBodyReader(String.class, String.class, ResponseImpl.NO_ANNOTATIONS,
+				MediaType.valueOf("TEXT/Plain; charset=utf-8")));
+		assertEquals(1, providers.orders());
+		assertNotNull(providers.getMessageBodyWriter(String.class, String.class, ResponseImpl.NO_ANNOTATIONS, MediaType.TEXT_PLAIN_TYPE));
+		assertNotNull(providers.getMessageBodyReader(byte[].class, byte[].class, ResponseImpl.NO_ANNOTATIONS, MediaType.TEXT_PLAIN_TYPE));
+		assertEquals(3, providers.orders());
+		// the media type is chosen by the sender
+		for (int i = 0; i < 3 * ProviderRegistry.MAX_ORDERS; i++) {
+			assertSame(text, providers.getMessageBodyReader(String.class, String.class, ResponseImpl.NO_ANNOTATIONS,
+					new MediaType("text", "x" + i)));
+			assertTrue(providers.orders() <= ProviderRegistry.MAX_ORDERS);
+		}
+		assertSame(text, providers.getMessageBodyReader(String.class, String.class, ResponseImpl.NO_ANNOTATIONS, MediaType.TEXT_PLAIN_TYPE));
+		assertNull(providers.getMessageBodyReader(Thread.class, Thread.class, ResponseImpl.NO_ANNOTATIONS, MediaType.TEXT_PLAIN_TYPE));
 	}
 }
