@@ -358,6 +358,38 @@ public class HostileServerTest {
 		assertTrue(e.getMessage().contains("sjrws.client.total.timeout"), e.getMessage());
 	}
 
+	@Test
+	void drippingBodyIsEndedByTheDataRate() {
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n");
+			for (;;) {
+				// never reaches the read timeout, and never ends
+				send(socket, "a");
+				Thread.sleep(50);
+			}
+		};
+		// the rate is judged after as much waiting as the read timeout
+		Invocation.Builder request = request(builder().readTimeout(500, TimeUnit.MILLISECONDS));
+		long start = System.nanoTime();
+		ProcessingException e = assertThrows(ProcessingException.class, () -> request.get(String.class));
+		assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(5));
+		assertTrue(e.getMessage().contains("sjrws.client.min.data.rate"), e.getMessage());
+	}
+
+	@Test
+	void slowBodyIsReadWithoutADataRate() {
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 20\r\nConnection: close\r\n\r\n");
+			for (int i = 0; i < 20; i++) {
+				send(socket, "a");
+				Thread.sleep(50);
+			}
+		};
+		Invocation.Builder request = request(
+				builder().readTimeout(500, TimeUnit.MILLISECONDS).property("sjrws.client.min.data.rate", 0));
+		assertEquals("a".repeat(20), request.get(String.class));
+	}
+
 	private static final class Seen {
 
 		final List<Throwable> errors = new CopyOnWriteArrayList<>();

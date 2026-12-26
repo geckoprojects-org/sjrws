@@ -48,6 +48,7 @@ Dieselben Namen stehen in der Konfiguration mit der PID `org.eclipse.osgitech.sj
 |---|---|---|
 | `sjrws.client.connect.timeout` | `10000` | Millisekunden |
 | `sjrws.client.read.timeout` | `30000` | Millisekunden bis zu den Headern der Antwort, danach für jedes einzelne Warten auf Daten des Bodys. `0` für kein Limit |
+| `sjrws.client.min.data.rate` | `256` | Bytes je Sekunde, die der Body einer Antwort mindestens liefern muss, `0` für kein Limit. Gilt nicht für Event-Streams |
 | `sjrws.client.total.timeout` | `0` | Millisekunden vom Senden bis zum vollständig gelesenen Body, `0` für kein Limit. Gilt nicht für Event-Streams |
 | `sjrws.client.max.entity.size` | `8388608` | größter Body einer Antwort in Bytes, den der Client im Speicher sammelt |
 | `sjrws.client.proxy` | keiner | `host:port` |
@@ -70,7 +71,8 @@ Ein Server kann mehr schicken, als in den Speicher passt, oder nie fertig werden
 
 - `sjrws.client.max.entity.size` begrenzt alles, was der Client selbst sammelt: `readEntity(String.class)`, `byte[]`, JSON und jeden anderen Typ, außerdem `bufferEntity()`. Ist der Body größer, gibt es eine `ProcessingException`, und die Verbindung wird geschlossen. Was die Anwendung selbst als `InputStream` oder `Reader` liest, hat keine Grenze.
 - Wirft ein Aufruf wie `get(String.class)` wegen des Status eine `WebApplicationException`, enthält deren Response höchstens die ersten 64 KiB des Bodys, und nur das, was innerhalb des Read-Timeouts ankommt. Der Rest wird verworfen.
-- Der Read-Timeout begrenzt nur jedes einzelne Warten. Ein Server, der alle paar Sekunden ein Byte schickt, hält einen Aufruf also beliebig lange auf. Dagegen hilft `sjrws.client.total.timeout`. Es ist nicht voreingestellt, weil es auch große Downloads beenden würde.
+- Der Read-Timeout begrenzt nur jedes einzelne Warten. Gegen einen Server, der alle paar Sekunden ein Byte schickt und den Aufruf so offen hält, gibt es `sjrws.client.min.data.rate`: Liefert der Body weniger als so viele Bytes je Sekunde, wird der Aufruf mit einer `ProcessingException` beendet. Gezählt wird nur die Zeit, in der der Client auf den Server wartet, und erst, wenn diese Wartezeit den Read-Timeout überschreitet (ohne Read-Timeout 30 Sekunden). Ein großer Download, der vorankommt, läuft also beliebig lange, und eine Anwendung, die selbst langsam liest, wird nicht beendet. Wer einen Stream liest, der absichtlich nur selten wenige Bytes liefert, setzt den Wert auf `0` oder nutzt Server-Sent Events.
+- `sjrws.client.total.timeout` begrenzt zusätzlich die gesamte Dauer. Es ist nicht voreingestellt, weil es auch große Downloads beenden würde.
 - Eine Antwort mit mehreren verschiedenen `Content-Length` wird abgelehnt.
 - Methode und Header-Namen eines Requests müssen Token nach RFC 9110 sein, Header-Werte dürfen keine Steuerzeichen und keine Zeichen jenseits von ISO-8859-1 enthalten. Sonst wird der Request nicht gesendet.
 

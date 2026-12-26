@@ -36,19 +36,27 @@ final class Timeouts {
 		private final long readTimeout;
 		private final long deadline;
 		private final boolean limited;
+		/** Bytes per second, zero for no limit. */
+		private final long minRate;
+		/** Waiting time in nanoseconds which is not judged by the rate, so short entities and pauses are fine. */
+		private final long grace;
+		/** Written by the reader only: bytes so far, and nanoseconds it waited for them in completed reads. */
+		private volatile long received;
+		private volatile long waited;
 		private final AtomicBoolean ended = new AtomicBoolean();
 		/** Start of the read which is in progress, or zero. */
 		private volatile long waitingSince;
-		/** 0 for none, 1 for the read timeout, 2 for the total timeout. */
+		/** 0 for none, 1 for the read timeout, 2 for the total timeout, 3 for the data rate. */
 		private volatile int expired;
 
 		/**
 		 * @param readTimeout  how long one read may wait, zero for no limit
 		 * @param totalTimeout how long the whole response may take from now on, zero for no limit
+		 * @param minRate      bytes per second to receive at least while waiting, zero for no limit
 		 * @param end          runs once when the response is complete, closed or given up
 		 */
-		Watch(Timeouts owner, ResponseStream stream, InputStream in, Duration readTimeout, Duration totalTimeout, long start,
-				Runnable end) {
+		Watch(Timeouts owner, ResponseStream stream, InputStream in, Duration readTimeout, Duration totalTimeout, long minRate,
+				long start, Runnable end) {
 			super(stream);
 			this.owner = owner;
 			this.in = in;
@@ -56,17 +64,41 @@ final class Timeouts {
 			this.readTimeout = readTimeout.toNanos();
 			this.limited = !totalTimeout.isZero();
 			this.deadline = start + totalTimeout.toNanos();
+			this.minRate = minRate;
+			this.grace = readTimeout.isZero() ? DEFAULT_GRACE : readTimeout.toNanos();
 		}
 
 		InputStream in() {
 			return in;
 		}
 
+		@SuppressWarnings("NonAtomicOperationOnVolatileField") // only the reader writes
 		void reading(boolean now) {
-			if (readTimeout != 0) {
-				long time = now ? System.nanoTime() : 0;
-				waitingSince = now && time == 0 ? 1 : time;
+			if (readTimeout != 0 || minRate != 0) {
+				long time = System.nanoTime();
+				long since = waitingSince;
+				if (!now && since != 0) {
+					waited += time - since;
+				}
+				waitingSince = !now ? 0 : time == 0 ? 1 : time;
 			}
+		}
+
+		/** @param count what a read returned */
+		@SuppressWarnings("NonAtomicOperationOnVolatileField") // only the reader writes
+		void received(int count) {
+			if (count > 0 && minRate != 0) {
+				received += count;
+			}
+		}
+
+		/** Whether the server delivered too little in the time the client waited for it. */
+		private boolean trickles(long now, long since) {
+			if (minRate == 0) {
+				return false;
+			}
+			long time = waited + (since == 0 ? 0 : now - since);
+			return time > grace && received * 1e9 / time < minRate;
 		}
 
 		/** @return 0 if no time has run out */
@@ -90,8 +122,11 @@ final class Timeouts {
 			} else if (limited && now - deadline > 0) {
 				expired = 2;
 				abort();
-			} else if (since != 0 && now - since > readTimeout) {
+			} else if (readTimeout != 0 && since != 0 && now - since > readTimeout) {
 				expired = 1;
+				abort();
+			} else if (trickles(now, since)) {
+				expired = 3;
 				abort();
 			}
 		}
@@ -108,6 +143,8 @@ final class Timeouts {
 
 	/** Milliseconds. */
 	private static final long MAX_PERIOD = 5_000;
+	/** Nanoseconds, used without a read timeout. */
+	private static final long DEFAULT_GRACE = 30_000_000_000L;
 
 	private final Set<Watch> watched = ConcurrentHashMap.newKeySet();
 	private final long period;

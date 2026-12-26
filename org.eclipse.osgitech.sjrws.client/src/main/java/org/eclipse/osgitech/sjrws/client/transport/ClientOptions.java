@@ -47,6 +47,12 @@ public record ClientOptions(Duration connectTimeout, Duration readTimeout, InetS
 	 */
 	public static final String TOTAL_TIMEOUT = "sjrws.client.total.timeout";
 	/**
+	 * Bytes per second which the entity of a response has to deliver at least, zero for no limit. Only the time
+	 * the client waits for the server counts, and only after as much of it as the read timeout. Not for event
+	 * streams. So a response which still makes progress goes on, and one which only trickles is ended.
+	 */
+	public static final String MIN_DATA_RATE = "sjrws.client.min.data.rate";
+	/**
 	 * Bytes, the largest entity of a response which the client collects in memory. Entities which the
 	 * application reads as a stream have no limit.
 	 */

@@ -27,15 +27,19 @@ final class ResponseStream extends InputStream {
 	private final Timeouts.Watch watch;
 	private final Duration readTimeout;
 	private final Duration totalTimeout;
+	private final long minRate;
 
 	/**
+	 * @param minRate bytes per second the server has to deliver while the client waits, zero for no limit
 	 * @param start {@link System#nanoTime()} when the request began, the total timeout counts from there
 	 * @param end   runs once: at the end of the entity, when it fails, is closed or is dropped by the application
 	 */
-	ResponseStream(InputStream in, Timeouts timeouts, Duration readTimeout, Duration totalTimeout, long start, Runnable end) {
+	ResponseStream(InputStream in, Timeouts timeouts, Duration readTimeout, Duration totalTimeout, long minRate, long start,
+			Runnable end) {
 		this.readTimeout = readTimeout;
 		this.totalTimeout = totalTimeout;
-		watch = new Timeouts.Watch(timeouts, this, in, readTimeout, totalTimeout, start, end);
+		this.minRate = minRate;
+		watch = new Timeouts.Watch(timeouts, this, in, readTimeout, totalTimeout, minRate, start, end);
 		timeouts.add(watch);
 	}
 
@@ -46,6 +50,9 @@ final class ResponseStream extends InputStream {
 				+ "the response is incomplete. Check the server, or raise " + ClientOptions.READ_TIMEOUT, cause);
 		case 2 -> timeout("The response was not complete " + totalTimeout.toMillis() + " ms after the request was sent, the "
 				+ "rest is not read. Check the server, or raise " + ClientOptions.TOTAL_TIMEOUT, cause);
+		case 3 -> timeout("The server delivered less than " + minRate + " bytes per second while the response was read, so "
+				+ "the response is incomplete. Check the server, or lower " + ClientOptions.MIN_DATA_RATE
+				+ " (0 for no limit) if it is slow on purpose", cause);
 		default -> cause;
 		};
 	}
@@ -83,6 +90,7 @@ final class ResponseStream extends InputStream {
 			// while this is read, it is not dropped
 			Reference.reachabilityFence(this);
 		}
+		watch.received(n < 0 ? 0 : 1);
 		return done(n);
 	}
 
@@ -101,6 +109,7 @@ final class ResponseStream extends InputStream {
 			watch.reading(false);
 			Reference.reachabilityFence(this);
 		}
+		watch.received(n);
 		return done(n);
 	}
 

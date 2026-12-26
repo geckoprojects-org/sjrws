@@ -284,7 +284,8 @@ final class InvocationImpl implements Invocation {
 			return in;
 		}
 		boolean held = !events && lease.retain();
-		return new ResponseStream(in, connections.timeouts(), read, total, start, () -> {
+		long rate = events ? 0 : connections.minDataRate();
+		return new ResponseStream(in, connections.timeouts(), read, total, rate, start, () -> {
 			close(sent);
 			if (held) {
 				lease.release();

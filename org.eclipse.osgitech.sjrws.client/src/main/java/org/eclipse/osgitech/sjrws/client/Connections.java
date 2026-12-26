@@ -29,10 +29,13 @@ public final class Connections implements AutoCloseable {
 
 	/** Enough for usual documents, and little enough for many responses at a time on a small device. */
 	private static final long DEFAULT_MAX_ENTITY_SIZE = 8 * 1024 * 1024;
+	/** Bytes per second: far below every real connection, far above a server which only keeps the call open. */
+	private static final long DEFAULT_MIN_DATA_RATE = 256;
 
 	private final ExecutorService executor;
 	private final ClientOptions options;
 	private final Duration totalTimeout;
+	private final long minDataRate;
 	private final int maxEntitySize;
 	private final Timeouts timeouts;
 	private final Usage usage = new Usage();
@@ -57,6 +60,7 @@ public final class Connections implements AutoCloseable {
 		this.options = ClientOptions.of(properties, connectTimeout, readTimeout, tls, task -> internal().execute(task));
 		Settings settings = new Settings(properties, "sjrws.client.");
 		this.totalTimeout = Duration.ofMillis(settings.number("total.timeout", 0, 0, Integer.MAX_VALUE));
+		this.minDataRate = settings.number("min.data.rate", DEFAULT_MIN_DATA_RATE, 0, Integer.MAX_VALUE);
 		this.maxEntitySize = (int) settings.number("max.entity.size", DEFAULT_MAX_ENTITY_SIZE, 0, Integer.MAX_VALUE);
 		Duration read = options.readTimeout();
 		this.timeouts = new Timeouts(read.isZero() || !totalTimeout.isZero() && totalTimeout.compareTo(read) < 0 ? totalTimeout : read);
@@ -72,6 +76,11 @@ public final class Connections implements AutoCloseable {
 
 	Duration totalTimeout() {
 		return totalTimeout;
+	}
+
+	/** Bytes per second, zero for no limit. */
+	long minDataRate() {
+		return minDataRate;
 	}
 
 	int maxEntitySize() {
