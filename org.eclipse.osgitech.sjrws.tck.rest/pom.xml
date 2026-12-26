@@ -38,6 +38,13 @@
 					<version>5.0.0</version>
 					<scope>test</scope>
 				</dependency>
+				<!-- the signature test reads the JAR of exactly this version from the local repository -->
+				<dependency>
+					<groupId>jakarta.inject</groupId>
+					<artifactId>jakarta.inject-api</artifactId>
+					<version>2.0.1</version>
+					<scope>test</scope>
+				</dependency>
 			</dependencies>
 		</profile>
 	</profiles>
