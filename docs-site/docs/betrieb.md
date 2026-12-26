@@ -150,6 +150,20 @@ Client client = ClientBuilder.newBuilder()
 
 Mehr dazu unter [Clients und Client-Bindung](./osgi-client).
 
+## Features {#features}
+
+Für jede Variante gibt es eine Feature-Datei nach der OSGi-Spezifikation „Feature Service“, wie sie der [OSGi Feature Launcher](https://github.com/eclipse-osgi-technology/feature-launcher) installiert. Der Build veröffentlicht sie als Artefakte des Moduls `org.eclipse.osgitech.sjrws.features` mit dem Typ `json`:
+
+| Classifier | Inhalt | Braucht außerdem |
+|---|---|---|
+| `servlet-whiteboard` | Whiteboard auf einem vorhandenen Servlet Whiteboard | Declarative Services, ein Servlet Whiteboard mit Servlet-API 6 |
+| `server-jdk` | Whiteboard mit eigenem Server auf dem JDK | Declarative Services |
+| `client` | nur der Client mit dem HTTP-Client des JDK | Declarative Services |
+| `json-nano` | kleines JSON für Server und Client, als Zusatz | eines der anderen Features |
+| `inject` | OSGi-Services mit `@Inject`, als Zusatz | ein Feature mit Whiteboard |
+
+Die Koordinaten sind `org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.features:json:<Classifier>:<Version>`. Jede Datei nennt die Bundles von SJRWS in der Version des Builds und die Bibliotheken, die nur SJRWS braucht (`jakarta.ws.rs-api`, `org.osgi.util.promise`, `org.osgi.util.function`). Declarative Services, Configuration Admin und der HTTP-Dienst gehören zur Umgebung und sind nicht enthalten, die Features sind deshalb als nicht vollständig markiert (`"complete": false`). Die Konfiguration kommt wie in den Beispielen oben dazu.
+
 ## Läuft es?
 
 SJRWS schreibt über `System.Logger`. Ohne weitere Einrichtung landet das in `java.util.logging`, dort heißt `ERROR` `SEVERE` und `DEBUG` `FINE`. Die Namen der Logger sind die Klassennamen und beginnen mit `org.eclipse.osgitech.sjrws`.
