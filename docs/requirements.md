@@ -107,6 +107,7 @@ Unsichere Einstellungen sind möglich, müssen aber immer bewusst gesetzt werden
 | T-4 | Zusätzlich gibt es Unit-Tests ohne OSGi, insbesondere für die Sicherheitsvorgaben. |
 | T-5 | Speicher, Threads, Startzeit, Durchsatz und Latenz werden unter hoher Last und mit knappen Ressourcen (Container) gemessen und mit der Jersey-Variante verglichen, siehe `performance/`. |
 | T-6 | Eigene JUnit-Tests neben den TCKs, ohne OSGi und mit osgi-test. |
+| T-7 | Vor dem ersten Release gibt es ein vollständiges Review nach [review.md](review.md): Codequalität, Ressourcen, Nebenläufigkeit, OWASP und Lasttests im Vergleich zu Jersey. |
 
 ### Build und Veröffentlichung
 
