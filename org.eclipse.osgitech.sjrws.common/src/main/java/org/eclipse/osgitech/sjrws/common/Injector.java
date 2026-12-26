@@ -446,7 +446,11 @@ public final class Injector {
 				return value;
 			}
 			if (value == null) {
-				throw new IllegalStateException("There is no " + type.getName() + " outside of a request");
+				throw new IllegalStateException(ContextLookup.CURRENT.isBound()
+						? "This request has no " + type.getName() + ". Whether there is one depends on the server and on the "
+								+ "connection, an SSLSession for example only exists with TLS. Check that before it is used, "
+								+ "for TLS with SecurityContext.isSecure()"
+						: "There is no " + type.getName() + " outside of a request");
 			}
 			return method.invoke(value, parameters);
 		});

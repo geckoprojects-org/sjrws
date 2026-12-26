@@ -14,9 +14,12 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.security.Principal;
+import java.security.cert.X509Certificate;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import javax.net.ssl.SSLSession;
 
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
@@ -116,6 +119,19 @@ final class ServletExchange implements Exchange {
 		public String getAuthenticationScheme() {
 			return request.getAuthType();
 		}
+	}
+
+	/** The servlet API has no name for the session. Some containers offer it with this one, others like Jetty do not. */
+	@Override
+	public SSLSession sslSession() {
+		return request.getAttribute("jakarta.servlet.request.ssl_session") instanceof SSLSession session ? session : null;
+	}
+
+	/** The container has verified them. */
+	@Override
+	public X509Certificate[] clientCertificates() {
+		return request.getAttribute("jakarta.servlet.request.X509Certificate") instanceof X509Certificate[] chain
+				&& chain.length > 0 ? chain : null;
 	}
 
 	@Override

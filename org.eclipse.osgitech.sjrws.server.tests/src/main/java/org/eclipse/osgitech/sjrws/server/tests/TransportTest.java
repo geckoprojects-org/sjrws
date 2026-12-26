@@ -32,6 +32,8 @@ import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.security.Principal;
+import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -46,6 +48,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import javax.net.ssl.SSLPeerUnverifiedException;
+import javax.net.ssl.SSLSession;
 
 import org.eclipse.osgitech.sjrws.server.ApplicationHandler;
 import org.eclipse.osgitech.sjrws.server.Router;
@@ -72,11 +77,15 @@ import jakarta.ws.rs.client.WebTarget;
 import jakarta.ws.rs.container.AsyncResponse;
 import jakarta.ws.rs.container.CompletionCallback;
 import jakarta.ws.rs.container.ConnectionCallback;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerResponseContext;
+import jakarta.ws.rs.container.ContainerResponseFilter;
 import jakarta.ws.rs.container.Suspended;
 import jakarta.ws.rs.core.Application;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.SecurityContext;
 import jakarta.ws.rs.core.StreamingOutput;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.sse.Sse;
@@ -176,6 +185,23 @@ public class TransportTest {
 			sink.complete(events);
 		}
 
+		/** What the application learns about the client. */
+		@GET
+		@Path("who")
+		public String who(@Context SecurityContext security, @Context ContainerRequestContext request,
+				@Context SSLSession session) {
+			Principal user = security.getUserPrincipal();
+			X509Certificate[] chain = (X509Certificate[]) request.getProperty("jakarta.servlet.request.X509Certificate");
+			String protocol;
+			try {
+				protocol = session.getProtocol();
+			} catch (IllegalStateException e) {
+				protocol = "no session";
+			}
+			return (user == null ? null : user.getName()) + "|" + security.getAuthenticationScheme() + "|" + security.isSecure()
+					+ "|" + (chain == null ? null : chain[0].getSubjectX500Principal().getName()) + "|" + protocol;
+		}
+
 		/** Does not read its entity. */
 		@POST
 		@Path("ignored")
@@ -209,6 +235,33 @@ public class TransportTest {
 			entered.countDown();
 			release.await(20, TimeUnit.SECONDS);
 			return "done";
+		}
+	}
+
+	/** Shared by all requests, so its fields are proxies. */
+	public static class Peer implements ContainerResponseFilter {
+
+		@Context
+		SSLSession session;
+
+		@Context
+		SecurityContext security;
+
+		@Override
+		public void filter(ContainerRequestContext request, ContainerResponseContext response) {
+			if (security.isSecure()) {
+				response.getHeaders().putSingle("X-Peer", peer(session));
+			}
+		}
+	}
+
+	private static String peer(SSLSession session) {
+		try {
+			return session.getPeerPrincipal().getName();
+		} catch (SSLPeerUnverifiedException e) {
+			return "nobody";
+		} catch (IllegalStateException e) {
+			return "no session";
 		}
 	}
 
@@ -246,7 +299,7 @@ public class TransportTest {
 
 			@Override
 			public Set<Object> getSingletons() {
-				return Set.of(service);
+				return Set.of(service, new Peer());
 			}
 		}, "")));
 		secure = router.options().tls() != null;
@@ -460,6 +513,39 @@ public class TransportTest {
 			assertThrows(ProcessingException.class, () -> target(anonymous).request().get());
 			assertEquals(200, target(known).request().get().getStatus());
 		}
+	}
+
+	/** A server which verifies the certificate of a client has to tell the application who it is. */
+	@Test
+	void clientCertificateIsKnownToTheApplication() throws Exception {
+		File server = keyStore("server");
+		File user = keyStore("user");
+		File trusted = new File(folder, "trust.p12");
+		try (OutputStream out = new FileOutputStream(trusted)) {
+			trust(user).store(out, PASSWORD.toCharArray());
+		}
+		start("sjrws.tls.keystore", server.toString(), "sjrws.tls.keystore.password", PASSWORD, "sjrws.tls.truststore",
+				trusted.toString(), "sjrws.tls.truststore.password", PASSWORD, "sjrws.tls.client.auth", "optional");
+		try (Client anonymous = ClientBuilder.newBuilder().trustStore(trust(server)).build();
+				Client known = ClientBuilder.newBuilder().trustStore(trust(server)).keyStore(load(user), PASSWORD.toCharArray())
+						.build()) {
+			// the servlet API knows the certificates, but not the session
+			boolean session = !isServletContainer();
+			Response named = target(known).path("who").request().get();
+			assertEquals("CN=user|CLIENT_CERT|true|CN=user|" + (session ? "TLSv1.3" : "no session"), named.readEntity(String.class));
+			assertEquals(session ? "CN=user" : "no session", named.getHeaderString("X-Peer"));
+			Response unnamed = target(anonymous).path("who").request().get();
+			assertEquals("null|null|true|null|" + (session ? "TLSv1.3" : "no session"), unnamed.readEntity(String.class));
+			assertEquals(session ? "nobody" : "no session", unnamed.getHeaderString("X-Peer"));
+		}
+	}
+
+	@Test
+	void noClientCertificateWithoutTls() throws Exception {
+		start();
+		Response response = target(client).path("who").request().get();
+		assertEquals("null|null|false|null|no session", response.readEntity(String.class));
+		assertNull(response.getHeaderString("X-Peer"));
 	}
 
 	// what a client can do with a socket

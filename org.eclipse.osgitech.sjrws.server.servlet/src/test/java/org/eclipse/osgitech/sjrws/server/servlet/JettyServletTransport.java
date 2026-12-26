@@ -11,13 +11,18 @@ package org.eclipse.osgitech.sjrws.server.servlet;
 
 import java.io.IOException;
 
+import javax.net.ssl.SSLEngine;
+
 import org.eclipse.jetty.ee11.servlet.ServletContextHandler;
 import org.eclipse.jetty.ee11.servlet.ServletHolder;
 import org.eclipse.jetty.http.UriCompliance;
 import org.eclipse.jetty.server.HttpConfiguration;
 import org.eclipse.jetty.server.HttpConnectionFactory;
+import org.eclipse.jetty.server.SecureRequestCustomizer;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
+import org.eclipse.jetty.server.SslConnectionFactory;
+import org.eclipse.jetty.util.ssl.SslContextFactory;
 import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 
@@ -33,7 +38,23 @@ public class JettyServletTransport extends ServletTransport {
 		configuration.setUriCompliance(UriCompliance.UNSAFE);
 		// limits and timeouts are a matter of the container, the tests expect those of the options
 		configuration.setRequestHeaderSize(options.maxHeaderSize());
-		ServerConnector connector = new ServerConnector(server, new HttpConnectionFactory(configuration));
+		ServerConnector connector;
+		if (options.tls() == null) {
+			connector = new ServerConnector(server, new HttpConnectionFactory(configuration));
+		} else {
+			// what an administrator of the container would configure
+			configuration.addCustomizer(new SecureRequestCustomizer(false));
+			SslContextFactory.Server tls = new SslContextFactory.Server() {
+
+				@Override
+				public void customize(SSLEngine engine) {
+					engine.setSSLParameters(options.tls().serverParameters());
+				}
+			};
+			tls.setSslContext(options.tls().context());
+			HttpConnectionFactory http = new HttpConnectionFactory(configuration);
+			connector = new ServerConnector(server, new SslConnectionFactory(tls, http.getProtocol()), http);
+		}
 		connector.setHost(options.host());
 		connector.setPort(options.port());
 		connector.setIdleTimeout(options.idleTimeout() * 1000L);

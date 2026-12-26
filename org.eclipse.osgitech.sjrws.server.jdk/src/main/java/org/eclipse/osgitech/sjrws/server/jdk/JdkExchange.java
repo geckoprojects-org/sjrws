@@ -18,6 +18,8 @@ import java.security.Principal;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import javax.net.ssl.SSLSession;
+
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
 import org.eclipse.osgitech.sjrws.server.transport.Watchdog;
@@ -181,6 +183,11 @@ final class JdkExchange implements Exchange, Watchdog.Watched {
 		int scope = host.indexOf('%');
 		host = scope < 0 ? host : host.substring(0, scope);
 		return (host.indexOf(':') < 0 ? host : '[' + host + ']') + ':' + address.getPort();
+	}
+
+	@Override
+	public SSLSession sslSession() {
+		return exchange instanceof HttpsExchange https ? https.getSSLSession() : null;
 	}
 
 	@Override

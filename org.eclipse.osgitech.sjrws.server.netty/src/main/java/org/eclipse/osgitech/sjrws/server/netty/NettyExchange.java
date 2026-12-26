@@ -14,6 +14,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 
+import javax.net.ssl.SSLSession;
+
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
@@ -31,6 +33,7 @@ import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpUtil;
 import io.netty.handler.codec.http.HttpVersion;
 import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.handler.ssl.SslHandler;
 
 import jakarta.ws.rs.core.MultivaluedMap;
 
@@ -108,6 +111,12 @@ final class NettyExchange implements Exchange {
 		InetSocketAddress address = (InetSocketAddress) context.channel().localAddress();
 		String host = address.getAddress().getHostAddress().replaceFirst("%.*", "");
 		return (host.indexOf(':') < 0 ? host : '[' + host + ']') + ':' + address.getPort();
+	}
+
+	@Override
+	public SSLSession sslSession() {
+		SslHandler tls = context.pipeline().get(SslHandler.class);
+		return tls == null ? null : tls.engine().getSession();
 	}
 
 	@Override

@@ -12,6 +12,12 @@ package org.eclipse.osgitech.sjrws.server.transport;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.security.cert.Certificate;
+import java.security.cert.X509Certificate;
+import java.util.Arrays;
+
+import javax.net.ssl.SSLPeerUnverifiedException;
+import javax.net.ssl.SSLSession;
 
 import org.osgi.annotation.versioning.ConsumerType;
 
@@ -53,9 +59,40 @@ public interface Exchange {
 	/** Host and port of the local socket, used if the request has no Host header. */
 	String localAuthority();
 
-	/** The user as authenticated by the transport or {@code null}. */
+	/**
+	 * The user as authenticated by the transport or {@code null}. Without a user the handler takes the
+	 * one of {@link #clientCertificates()}.
+	 */
 	default SecurityContext securityContext() {
 		return null;
+	}
+
+	/**
+	 * The TLS session of the connection, {@code null} without TLS or if the transport cannot tell. The
+	 * application gets it with {@code @Context}.
+	 */
+	default SSLSession sslSession() {
+		return null;
+	}
+
+	/**
+	 * The certificates with which the client has proven its identity in the TLS handshake, its own
+	 * first. {@code null} if it has none. Only what the server itself has verified, never the content of
+	 * a header, which every client can send.
+	 */
+	default X509Certificate[] clientCertificates() {
+		SSLSession session = sslSession();
+		if (session == null) {
+			return null;
+		}
+		try {
+			Certificate[] chain = session.getPeerCertificates();
+			return chain.length > 0 && chain[0] instanceof X509Certificate ? Arrays.copyOf(chain, chain.length, X509Certificate[].class)
+					: null;
+		} catch (SSLPeerUnverifiedException | ArrayStoreException e) {
+			// the usual case: the client was not asked for a certificate or has none
+			return null;
+		}
 	}
 
 	/** Gives access to objects of the transport for {@code @Context} injection. */

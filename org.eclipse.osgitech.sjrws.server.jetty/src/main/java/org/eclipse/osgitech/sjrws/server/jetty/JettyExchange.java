@@ -15,9 +15,12 @@ import java.io.OutputStream;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import javax.net.ssl.SSLSession;
+
 import org.eclipse.jetty.http.HttpField;
 import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.io.Content;
+import org.eclipse.jetty.io.EndPoint;
 import org.eclipse.jetty.io.EofException;
 import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.Response;
@@ -132,6 +135,12 @@ final class JettyExchange implements Exchange {
 	public String localAuthority() {
 		String host = Request.getLocalAddr(request);
 		return (host.indexOf(':') < 0 || host.startsWith("[") ? host : '[' + host + ']') + ':' + Request.getLocalPort(request);
+	}
+
+	@Override
+	public SSLSession sslSession() {
+		EndPoint.SslSessionData data = request.getConnectionMetaData().getConnection().getEndPoint().getSslSessionData();
+		return data == null ? null : data.sslSession();
 	}
 
 	@Override

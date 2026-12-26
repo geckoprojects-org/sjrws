@@ -9,6 +9,8 @@
  */
 package org.eclipse.osgitech.sjrws.server;
 
+import javax.net.ssl.SSLSession;
+
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 import java.io.ByteArrayInputStream;
@@ -21,6 +23,7 @@ import java.lang.reflect.Method;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
+import java.security.cert.X509Certificate;
 import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Collections;
@@ -75,6 +78,9 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 	enum Phase {
 		PRE_MATCHING, MATCHING, MATCHED, RESPONSE
 	}
+
+	/** Request property with the verified certificates of the client, under the name which servlets use. */
+	static final String CLIENT_CERTIFICATES = "jakarta.servlet.request.X509Certificate";
 
 	/** More alternatives are never needed, and comparing them with the methods costs time (CWE-407). */
 	static final int MAX_ACCEPT = 32;
@@ -141,7 +147,7 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 		this.method = exchange.method();
 		this.body = new LimitedInputStream(exchange.body(), options.maxEntitySize());
 		this.entity = body;
-		this.securityContext = exchange.securityContext() == null ? new Anonymous(exchange.secure()) : exchange.securityContext();
+		this.securityContext = securityContext(exchange, properties);
 		String host = headers.getFirst(HttpHeaders.HOST);
 		String origin = (exchange.secure() ? "https://" : "http://") + (host == null ? exchange.localAuthority() : host);
 		String relative = path.substring(application.basePath().length());
@@ -173,6 +179,36 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 			}
 		}
 		return sb == null ? text : sb.toString();
+	}
+
+	/** The user of the transport, otherwise the one of the client certificate, which is also offered as a property. */
+	private static SecurityContext securityContext(Exchange exchange, Map<String, Object> properties) {
+		SecurityContext given = exchange.securityContext();
+		X509Certificate[] chain = exchange.clientCertificates();
+		if (chain == null) {
+			return given == null ? new Anonymous(exchange.secure()) : given;
+		}
+		properties.put(CLIENT_CERTIFICATES, chain);
+		return given != null && given.getUserPrincipal() != null ? given : new Certified(chain[0].getSubjectX500Principal());
+	}
+
+	/** A client which has proven its identity with a certificate in the TLS handshake. */
+	private record Certified(Principal getUserPrincipal) implements SecurityContext {
+
+		@Override
+		public boolean isUserInRole(String role) {
+			return false;
+		}
+
+		@Override
+		public boolean isSecure() {
+			return true;
+		}
+
+		@Override
+		public String getAuthenticationScheme() {
+			return CLIENT_CERT_AUTH;
+		}
 	}
 
 	private record Anonymous(boolean isSecure) implements SecurityContext {
@@ -359,6 +395,8 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 				currentSecurity = new CurrentSecurity();
 			}
 			return currentSecurity;
+		} else if (type == SSLSession.class) {
+			return exchange.sslSession();
 		}
 		return application.lookup(type);
 	}
@@ -376,6 +414,8 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 			return eventSink;
 		} else if (type == AsyncResponse.class) {
 			return asyncResponse;
+		} else if (type == SSLSession.class) {
+			return exchange.sslSession();
 		}
 		Object value = application.lookup(type);
 		if (value == null) {
