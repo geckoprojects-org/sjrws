@@ -337,7 +337,8 @@ final class Selection {
 				continue;
 			}
 			if (candidate.failed()) {
-				if (candidate.failure.isBroken() && candidate.isFilter()) {
+				// whatever the reason is, also a name which another service took
+				if (candidate.isFilter()) {
 					lock(candidate);
 				}
 				continue;
@@ -356,7 +357,7 @@ final class Selection {
 		}
 	}
 
-	/** Without the filter, the application could be reachable without a login, for example. */
+	/** Without the filter, the application could be reachable without a login, for example. Security wins over availability. */
 	private void lock(Candidate filter) {
 		if (filter.applicationSelect == null) {
 			// nobody knows for which application it was meant, this is reported for the filter
