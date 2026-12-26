@@ -37,6 +37,7 @@ import org.eclipse.jetty.client.WWWAuthenticationProtocolHandler;
 import org.eclipse.jetty.client.transport.HttpClientTransportOverHTTP;
 import org.eclipse.jetty.http.HttpCookieStore;
 import org.eclipse.jetty.http.HttpField;
+import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.io.ClientConnector;
 import org.eclipse.jetty.util.ssl.SslContextFactory;
 import org.eclipse.jetty.util.thread.VirtualThreadPool;
@@ -53,6 +54,8 @@ public final class JettyClientTransport implements ClientTransport {
 
 	/** Milliseconds, how long an unused connection stays open. */
 	private static final int KEEP_ALIVE = 30_000;
+	/** Milliseconds, how long closing a completely read body waits for the end of the request. */
+	private static final int FINISH = 500;
 	private static final int MAX_HEADER_SIZE = 64 * 1024;
 
 	private static final class Tls extends SslContextFactory.Client {
@@ -96,21 +99,57 @@ public final class JettyClientTransport implements ClientTransport {
 		}
 	}
 
-	/** Terminates the request if the body is closed before its end. */
+	/**
+	 * Terminates the request if the body is closed before its end. After the end it waits until Jetty has finished the
+	 * request, which happens in another thread. Terminating it before that would close a connection that can be used
+	 * again.
+	 */
 	private static final class Body extends FilterInputStream {
 
 		private final Request request;
+		private final InputStreamResponseListener listener;
+		private boolean ended;
 
-		Body(InputStream in, Request request) {
-			super(in);
+		Body(InputStreamResponseListener listener, Request request, boolean empty) {
+			super(listener.getInputStream());
+			this.listener = listener;
 			this.request = request;
+			this.ended = empty;
+		}
+
+		@Override
+		public int read() throws IOException {
+			int result = super.read();
+			ended |= result < 0;
+			return result;
+		}
+
+		@Override
+		public int read(byte[] bytes, int offset, int length) throws IOException {
+			int result = super.read(bytes, offset, length);
+			ended |= result < 0;
+			return result;
 		}
 
 		@Override
 		public void close() throws IOException {
-			// has no effect if everything is received
-			request.abort(new AsynchronousCloseException());
+			if (!ended || !finished()) {
+				request.abort(new AsynchronousCloseException());
+			}
 			super.close();
+		}
+
+		/** The time only runs out if the server has answered without reading the whole request. */
+		private boolean finished() {
+			try {
+				listener.await(FINISH, TimeUnit.MILLISECONDS);
+				return true;
+			} catch (TimeoutException e) {
+				return false;
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return false;
+			}
 		}
 	}
 
@@ -128,7 +167,7 @@ public final class JettyClientTransport implements ClientTransport {
 			long timeout = options.readTimeout().isZero() ? Long.MAX_VALUE : options.readTimeout().toMillis();
 			try {
 				Response response = listener.get(timeout, TimeUnit.MILLISECONDS);
-				return new TransportResponse(response.getStatus(), headers(response), new Body(listener.getInputStream(), request));
+				return new TransportResponse(response.getStatus(), headers(response), new Body(listener, request, isEmpty(given, response)));
 			} catch (ExecutionException e) {
 				close(given);
 				throw e.getCause() instanceof SocketTimeoutException ? timeout(e.getCause()) : new IOException(e.getCause());
@@ -141,6 +180,11 @@ public final class JettyClientTransport implements ClientTransport {
 				close(given);
 				throw e;
 			}
+		}
+
+		private static boolean isEmpty(TransportRequest given, Response response) {
+			return "HEAD".equals(given.method()) || response.getStatus() == 204 || response.getStatus() == 304
+					|| response.getHeaders().getLongField(HttpHeader.CONTENT_LENGTH) == 0;
 		}
 
 		private static void close(TransportRequest given) throws IOException {
