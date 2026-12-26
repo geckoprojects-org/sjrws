@@ -66,8 +66,9 @@ public class Codec implements MessageBodyReader<Model> { … }
 
 - Kommt oder geht eine Extension, bekommen auch bereits gebaute Clients den neuen Satz, und zwar auf einmal.
 - Fehlt eine verlangte Extension, werfen bereits gebaute Clients eine `IllegalStateException`. Sie arbeiten nie ohne sie weiter.
-- Laufende Aufrufe werden mit den Extensions beendet, mit denen sie begonnen haben.
+- Laufende Aufrufe werden mit den Extensions beendet, mit denen sie begonnen haben. Ein Aufruf läuft, bis der Body der Antwort gelesen oder die `Response` geschlossen ist. Auch `readEntity` nach `get()` benutzt also noch den Reader, den es beim Senden gab. Ausgenommen sind Event-Streams und Antworten, die mit `bufferEntity()` gepuffert wurden: Sie werden mit den Extensions gelesen, die es beim Lesen gibt.
 - Das Abmelden einer Extension wartet auf laufende Aufrufe, je Client höchstens `sjrws.client.shutdown.timeout` Sekunden.
+- Ändert sich die Konfiguration eines Clients oder wird er entfernt, werden laufende Aufrufe noch beendet. Seine Verbindungen werden danach geschlossen, spätestens nach `sjrws.client.shutdown.timeout` Sekunden. Neue Aufrufe über den alten Service werfen eine `IllegalStateException`.
 
 ## Fehler finden
 

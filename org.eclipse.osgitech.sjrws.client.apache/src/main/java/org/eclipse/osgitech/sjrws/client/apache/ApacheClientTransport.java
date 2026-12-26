@@ -67,6 +67,7 @@ public final class ApacheClientTransport implements ClientTransport {
 		Timeout connectTimeout = Timeout.ofMilliseconds(options.connectTimeout().toMillis());
 		PoolingHttpClientConnectionManager connections = PoolingHttpClientConnectionManagerBuilder.create()
 				.setTlsSocketStrategy(tls(options.tls()))
+				.setConnectionFactory(CheckedConnection::create)
 				.setPoolConcurrencyPolicy(PoolConcurrencyPolicy.LAX)
 				// the others have no limit either, and event streams occupy connections for a long time
 				.setMaxConnPerRoute(Integer.MAX_VALUE).setMaxConnTotal(Integer.MAX_VALUE)

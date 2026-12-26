@@ -47,10 +47,12 @@ Dieselben Namen stehen in der Konfiguration mit der PID `org.eclipse.osgitech.sj
 | Eigenschaft | Standard | Bedeutung |
 |---|---|---|
 | `sjrws.client.connect.timeout` | `10000` | Millisekunden |
-| `sjrws.client.read.timeout` | `30000` | Millisekunden bis zu den Headern der Antwort |
+| `sjrws.client.read.timeout` | `30000` | Millisekunden bis zu den Headern der Antwort, danach für jedes einzelne Warten auf Daten des Bodys. `0` für kein Limit |
+| `sjrws.client.total.timeout` | `0` | Millisekunden vom Senden bis zum vollständig gelesenen Body, `0` für kein Limit. Gilt nicht für Event-Streams |
+| `sjrws.client.max.entity.size` | `8388608` | größter Body einer Antwort in Bytes, den der Client im Speicher sammelt |
 | `sjrws.client.proxy` | keiner | `host:port` |
 | `sjrws.client.transport` | siehe unten | `jdk`, `apache`, `jetty` oder `netty` |
-| `sjrws.client.shutdown.timeout` | `5` | Sekunden, nur in OSGi: so lange wartet das Abmelden einer Extension auf laufende Aufrufe |
+| `sjrws.client.shutdown.timeout` | `5` | Sekunden, nur in OSGi: so lange warten das Abmelden einer Extension und das Ersetzen eines Clients auf laufende Aufrufe |
 | `sjrws.client.tls.*` | JDK | siehe [TLS](./tls) |
 
 ```java
@@ -61,6 +63,24 @@ Client client = ClientBuilder.newBuilder()
 ```
 
 Werte aus den Methoden des Builders haben Vorrang. Der Client folgt keinen Redirects und speichert keine Cookies.
+
+### Grenzen für Antworten
+
+Ein Server kann mehr schicken, als in den Speicher passt, oder nie fertig werden. Deshalb gilt:
+
+- `sjrws.client.max.entity.size` begrenzt alles, was der Client selbst sammelt: `readEntity(String.class)`, `byte[]`, JSON und jeden anderen Typ, außerdem `bufferEntity()`. Ist der Body größer, gibt es eine `ProcessingException`, und die Verbindung wird geschlossen. Was die Anwendung selbst als `InputStream` oder `Reader` liest, hat keine Grenze.
+- Wirft ein Aufruf wie `get(String.class)` wegen des Status eine `WebApplicationException`, enthält deren Response höchstens die ersten 64 KiB des Bodys, und nur das, was innerhalb des Read-Timeouts ankommt. Der Rest wird verworfen.
+- Der Read-Timeout begrenzt nur jedes einzelne Warten. Ein Server, der alle paar Sekunden ein Byte schickt, hält einen Aufruf also beliebig lange auf. Dagegen hilft `sjrws.client.total.timeout`. Es ist nicht voreingestellt, weil es auch große Downloads beenden würde.
+- Eine Antwort mit mehreren verschiedenen `Content-Length` wird abgelehnt.
+- Methode und Header-Namen eines Requests müssen Token nach RFC 9110 sein, Header-Werte dürfen keine Steuerzeichen und keine Zeichen jenseits von ISO-8859-1 enthalten. Sonst wird der Request nicht gesendet.
+
+Eine Response hält ihre Verbindung, bis ihr Body gelesen oder sie geschlossen ist. Deshalb gehört jede Response in ein `try`-with-resources. Vergisst die Anwendung das, räumt der Client die Verbindung auf, sobald der Garbage Collector die Response verworfen hat, spätestens bei `Client.close()`.
+
+Für Entities, die als Stream gesendet werden (`InputStream`, `StreamingOutput`, `File`), benutzt der Client eigene virtuelle Threads. Ein mit `executorService(...)` übergebener Executor wird nur für die asynchronen Aufrufe der Anwendung benutzt, er darf also beliebig klein sein.
+
+Schlägt ein Request fehl, sagt die Meldung der `ProcessingException` bei jedem Transport dasselbe: was passiert ist, ob der Request den Server erreicht haben kann und was zu prüfen ist. Die Exception des HTTP-Clients ist die Ursache (`getCause()`).
+
+Ein `SseEventSource` meldet Fehler über `onError`. Bei `503` mit `Retry-After` wartet er so lange wie verlangt, höchstens eine Stunde, und danach wieder mit dem eingestellten Abstand.
 
 ### Transporte
 
@@ -74,6 +94,8 @@ Der Client braucht genau wie der Server einen Transport. Jeder ist ein eigenes B
 | `client.netty` | `netty` | Netty ist schon vorhanden | Netty |
 
 Alle außer `jdk` sprechen nur HTTP/1.1.
+
+Schickt ein Server nach seiner Antwort weitere Daten, schließen alle Transporte die Verbindung, statt die Daten für die nächste Antwort zu halten. `apache` bemerkt das bei TLS nur, wenn die Daten zusammen mit der Antwort angekommen sind.
 
 - Ist nur ein Transport da, wird er benutzt. Bei mehreren gilt `jdk`, wenn nichts anderes eingestellt ist.
 - Fehlt der eingestellte Transport, funktioniert der Client nicht, und die Meldung nennt die vorhandenen. Er weicht nicht stillschweigend auf einen anderen aus.
