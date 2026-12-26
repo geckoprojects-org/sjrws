@@ -143,7 +143,12 @@ public final class Router implements RequestHandler {
 		if (status == 405) {
 			headers.putSingle(HttpHeaders.ALLOW, "GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS");
 		}
-		UnreadBody.discard(exchange, options, headers);
+		if (status == 400) {
+			// where such a request ends is not known, and what follows must not be taken for the next one (CWE-444)
+			headers.putSingle("Connection", "close");
+		} else {
+			UnreadBody.discard(exchange, options, headers);
+		}
 		exchange.commit(status, headers, 0).close();
 		exchange.close();
 	}

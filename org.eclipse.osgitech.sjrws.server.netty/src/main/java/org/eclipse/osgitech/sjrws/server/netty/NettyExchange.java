@@ -42,7 +42,9 @@ final class NettyExchange implements Exchange {
 	private final RequestBody body;
 	private final ServerOptions options;
 	private final Headers<String> headers = new Headers<>();
-	private final boolean keepAlive;
+	/** HTTP/1.0 has no chunks. */
+	private final boolean chunks;
+	private boolean keepAlive;
 	private ResponseBody responseBody;
 	private OutputStream out;
 
@@ -53,7 +55,9 @@ final class NettyExchange implements Exchange {
 		this.request = request;
 		this.body = body;
 		this.options = options;
-		this.keepAlive = HttpUtil.isKeepAlive(request);
+		this.chunks = request.protocolVersion().isKeepAliveDefault();
+		// an old client only gets what it surely understands, also if it asks for more
+		this.keepAlive = chunks && HttpUtil.isKeepAlive(request);
 		request.headers().forEach(h -> headers.add(h.getKey(), h.getValue()));
 		if (HttpUtil.is100ContinueExpected(request)) {
 			body.expectContinue();
@@ -118,12 +122,25 @@ final class NettyExchange implements Exchange {
 		if (length > 0) {
 			response.headers().set(HttpHeaderNames.CONTENT_LENGTH, length);
 		} else if (length < 0) {
-			response.headers().set(HttpHeaderNames.TRANSFER_ENCODING, HttpHeaderValues.CHUNKED);
+			if (chunks) {
+				response.headers().set(HttpHeaderNames.TRANSFER_ENCODING, HttpHeaderValues.CHUNKED);
+			} else {
+				// the end of the connection is the end of the body
+				keepAlive = false;
+			}
 		} else if (status >= 200 && status != 204 && status != 304 && !responseHeaders.containsKey("Content-Length")) {
 			response.headers().set(HttpHeaderNames.CONTENT_LENGTH, 0);
 		}
+		// the handler asks for the end of the connection, or the client may or may not send the body it announced
+		if (response.headers().containsValue(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE, true)
+				|| body.isContinueExpected()) {
+			keepAlive = false;
+		}
 		if (!keepAlive) {
 			response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE);
+		}
+		if (!response.headers().contains(HttpHeaderNames.DATE)) {
+			response.headers().set(HttpHeaderNames.DATE, HttpDate.now());
 		}
 		context.write(response);
 		if (length == 0) {
@@ -150,7 +167,7 @@ final class NettyExchange implements Exchange {
 			connection.completed(context);
 		} else {
 			// after everything which was written before
-			context.writeAndFlush(Unpooled.EMPTY_BUFFER).addListener(ChannelFutureListener.CLOSE);
+			connection.closeAfter(context, context.writeAndFlush(Unpooled.EMPTY_BUFFER));
 		}
 	}
 
