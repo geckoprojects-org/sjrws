@@ -69,11 +69,16 @@ final class WhiteboardTransport extends ServletTransport {
 		Filter target = target(all.get(TARGET));
 		Supplier<List<URI>> current = () -> samePath(runtimes.endpoints(target), false);
 		List<URI> endpoints = samePath(runtimes.endpoints(target), true);
-		if (endpoints.isEmpty()) {
+		if (runtimes.selects(target) && endpoints.isEmpty()) {
+			// a computer or container without a network: the container listens, but has no address to publish
+			LOG.log(Level.INFO, "The HTTP runtime publishes no address in osgi.http.endpoint, which is usual without a network "
+					+ "interface besides loopback. The applications are served by it, but osgi.jakartars.endpoint is empty "
+					+ "until it publishes an address");
+		} else if (endpoints.isEmpty()) {
 			throw new UnavailableException(target == null
-					? "No HTTP runtime has published an address in osgi.http.endpoint yet. So no application can be reached "
-							+ "and there is no JakartarsServiceRuntime, until one does. Check that the servlet container is started"
-					: "No HTTP runtime with an address in osgi.http.endpoint matches the filter in " + TARGET
+					? "There is no HttpServiceRuntime service yet. So no application can be reached "
+							+ "and there is no JakartarsServiceRuntime, until there is one. Check that the servlet container is started"
+					: "No HttpServiceRuntime service matches the filter in " + TARGET
 							+ " of the configuration. So no application can be reached and there is no JakartarsServiceRuntime, "
 							+ "until such a runtime appears. Compare the filter with the service properties of the "
 							+ "HttpServiceRuntime services, or remove it to use every HTTP runtime");

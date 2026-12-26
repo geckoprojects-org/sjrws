@@ -330,7 +330,7 @@ Was SJRWS an Services liest:
 | `osgi.jakartars.client.select` | Extensions | Filter für die Clients, an die die Extension gebunden wird, siehe [Clients](./osgi-client) |
 | `service.ranking` | alle | entscheidet bei gleichem Namen, bei mehreren `ServerTransport` und bei der Reihenfolge |
 | `service.scope` | Resources und Extensions | `prototype`: eine Instanz je Request |
-| `osgi.http.endpoint` | `HttpServiceRuntime` | Adressen des Servlet-Containers. Daraus entsteht `osgi.jakartars.endpoint`. Hat kein ausgewählter `HttpServiceRuntime` eine Adresse mit `://`, gibt es keinen `JakartarsServiceRuntime` |
+| `osgi.http.endpoint` | `HttpServiceRuntime` | Adressen des Servlet-Containers. Daraus entsteht `osgi.jakartars.endpoint`. Hat kein ausgewählter `HttpServiceRuntime` eine Adresse mit `://`, ist `osgi.jakartars.endpoint` leer, die Anwendungen werden trotzdem bedient |
 | alle Eigenschaften | `HttpServiceRuntime` | der Filter in `osgi.http.whiteboard.target` der Konfiguration wird mit ihnen verglichen, zum Beispiel `(id=demowb)` |
 
 Was SJRWS veröffentlicht:

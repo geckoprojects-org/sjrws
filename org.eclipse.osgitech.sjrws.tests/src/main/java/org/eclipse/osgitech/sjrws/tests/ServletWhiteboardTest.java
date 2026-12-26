@@ -364,6 +364,24 @@ class ServletWhiteboardTest {
 		}
 	}
 
+	/**
+	 * Without a network interface besides loopback the container publishes no address, but it listens:
+	 * the applications must be served, and the address is added when there is one.
+	 */
+	@Test
+	void runtimeWithoutAnAddressIsUsed() throws Exception {
+		try (Log log = new Log()) {
+			ServiceRegistration<?> silent = runtime("silent");
+			configure(TARGET, "(id=silent)");
+			assertEquals(List.of(), endpoints());
+			silent.setProperties(new Hashtable<>(runtimeProperties("silent", "http://127.0.0.1:10/")));
+			await(() -> endpoints().equals(List.of("http://127.0.0.1:10/")));
+			assertEquals(List.of(), log.warnings, log.warnings::toString);
+			silent.unregister();
+			await(() -> whiteboard.runtime() == null);
+		}
+	}
+
 	/** Nobody may believe that these settings protect anything: here only the container can do that. */
 	@Test
 	void tlsSettingsAreRejectedWithAMessage() throws Exception {

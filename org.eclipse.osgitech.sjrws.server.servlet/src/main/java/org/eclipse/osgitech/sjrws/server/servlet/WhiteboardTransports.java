@@ -184,6 +184,15 @@ public final class WhiteboardTransports {
 	 *
 	 * @param target {@code null} for all runtimes
 	 */
+	/** Whether there is an HTTP runtime for the servlets, with or without an address. */
+	boolean selects(Filter target) {
+		List<ServiceReference<?>> all;
+		synchronized (this) {
+			all = new ArrayList<>(runtimes.keySet());
+		}
+		return all.stream().anyMatch(r -> target == null || target.match(r));
+	}
+
 	List<URI> endpoints(Filter target) {
 		List<ServiceReference<?>> selected = new ArrayList<>();
 		synchronized (this) {
