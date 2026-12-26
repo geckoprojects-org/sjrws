@@ -56,4 +56,15 @@ Eine Resource mit `ServiceScope.PROTOTYPE` lebt genau einen Request lang und dar
 
 Mit `org.eclipse.osgitech.sjrws.server.servlet` läuft das REST Whiteboard im vorhandenen Servlet Whiteboard, zum Beispiel Apache Felix HTTP. Eigenschaften, die mit `osgi.http.whiteboard.` beginnen, werden an das Servlet weitergereicht. Damit lässt sich zum Beispiel ein Servlet-Kontext auswählen.
 
-Jede Anwendung sieht nur ihre eigenen Session-Attribute. `invalidate()` beendet die Session für alle.
+### Sessions
+
+Jede Anwendung bekommt ein eigenes Servlet und einen eigenen Servlet-Kontext unter ihrem Pfad. Damit hat sie auch eigene Sessions: `invalidate()` beendet nur die Session dieser Anwendung. Die Anwendung an der Wurzel `/` liegt im Standardkontext des Containers.
+
+Mit `sjrws.session.shared=true` teilen sich alle Anwendungen des Whiteboards einen Kontext und die Sessions. Das gilt auch, wenn die Konfiguration mit `osgi.http.whiteboard.context.select` einen Kontext vorgibt. Beides steht beim Start im Log. Eine Schwachstelle in einer Anwendung betrifft dann auch die Sessions der anderen.
+
+- Für eine gemeinsame Anmeldung ist OpenID Connect der bessere Weg als gemeinsame Sessions.
+- Nach der Anmeldung sollte die Anwendung `HttpServletRequest.changeSessionId()` aufrufen. Sonst könnte jemand eine vorher bekannte Session-ID weiterverwenden (Session Fixation).
+
+::: warning Servlet-Filter gelten nur in ihrem Kontext
+Ein Servlet-Filter, etwa für die Anmeldung, wirkt ohne weitere Angabe nur im Standardkontext und damit **nicht** für Anwendungen mit eigenem Kontext. Er muss diese auswählen, zum Beispiel mit `osgi.http.whiteboard.context.select=(osgi.http.whiteboard.context.name=*)` für alle Kontexte. Sicherer ist ein `ContainerRequestFilter` zusammen mit `osgi.jakartars.extension.select`: Fehlt er, ist die Anwendung nicht erreichbar.
+:::

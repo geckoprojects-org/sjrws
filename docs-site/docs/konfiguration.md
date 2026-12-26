@@ -17,6 +17,7 @@ Alles hat einen Standardwert. Ist eine Zahl ungültig oder außerhalb ihres Bere
 | `sjrws.idle.timeout` | `30` | Sekunden, die eine unbenutzte Verbindung offen bleibt |
 | `sjrws.shutdown.timeout` | `5` | Sekunden, die laufende Requests beim Stoppen noch bekommen |
 | `sjrws.security.headers` | `true` | setzt die Header aus [Sicherheit](./sicherheit) |
+| `sjrws.session.shared` | `false` | nur im Servlet Whiteboard: alle Anwendungen teilen sich die [Sessions](./osgi#sessions) |
 | `sjrws.tls.*` | aus | siehe [TLS](./tls) |
 
 ::: warning Nur vom selben Rechner erreichbar

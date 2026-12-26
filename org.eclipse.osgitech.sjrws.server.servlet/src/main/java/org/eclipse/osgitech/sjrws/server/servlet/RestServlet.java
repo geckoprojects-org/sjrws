@@ -18,7 +18,6 @@ import java.util.Map;
 import org.eclipse.osgitech.sjrws.common.Injector;
 import org.eclipse.osgitech.sjrws.server.ApplicationHandler;
 import org.eclipse.osgitech.sjrws.server.Router;
-import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
 import org.eclipse.osgitech.sjrws.server.transport.RequestLimiter;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 
@@ -45,22 +44,19 @@ public class RestServlet extends HttpServlet {
 
 	private transient Application application;
 	private transient RequestLimiter requests;
-	private final boolean separateSessions;
 
 	/** The application is an init parameter. */
 	public RestServlet() {
-		this(null);
+		this((Application) null);
 	}
 
 	public RestServlet(Application application) {
 		this.application = application;
-		this.separateSessions = false;
 	}
 
-	/** @param separateSessions whether the handler serves several applications */
-	RestServlet(RequestHandler requests, ServerOptions options, boolean separateSessions) {
-		this.separateSessions = separateSessions;
-		this.requests = new RequestLimiter(requests, options);
+	/** Several servlets can serve different paths with the same limits. */
+	RestServlet(RequestLimiter requests) {
+		this.requests = requests;
 	}
 
 	@Override
@@ -111,7 +107,7 @@ public class RestServlet extends HttpServlet {
 		if (request.getAttribute(ABORT) != null) {
 			throw new IOException("The response is not complete");
 		}
-		ServletExchange exchange = new ServletExchange(request, response, separateSessions);
+		ServletExchange exchange = new ServletExchange(request, response);
 		requests.handle(exchange);
 		exchange.returned();
 	}

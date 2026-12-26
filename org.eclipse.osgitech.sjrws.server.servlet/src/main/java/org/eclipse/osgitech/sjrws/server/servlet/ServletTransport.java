@@ -12,6 +12,7 @@ package org.eclipse.osgitech.sjrws.server.servlet;
 import java.io.IOException;
 
 import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
+import org.eclipse.osgitech.sjrws.server.transport.RequestLimiter;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 import org.eclipse.osgitech.sjrws.server.transport.ServerTransport;
 
@@ -33,7 +34,7 @@ public class ServletTransport implements ServerTransport {
 	@Override
 	public <T> T createEndpoint(RequestHandler handler, ServerOptions options, Class<T> type) {
 		return type.isAssignableFrom(RestServlet.class) && Servlet.class.isAssignableFrom(type)
-				? type.cast(new RestServlet(handler, options, false))
+				? type.cast(new RestServlet(new RequestLimiter(handler, options)))
 				: null;
 	}
 }

@@ -2,4 +2,7 @@
 Test-Cases: ${classes;HIERARCHY_INDIRECTLY_ANNOTATED;org.junit.platform.commons.annotation.Testable;CONCRETE}
 Import-Package: \
 	jakarta.ws.rs*;${ws.rs.range},\
+	jakarta.servlet*;resolution:=optional,\
 	*
+# the servlet API is optional, without a container the tests which need it are skipped
+-contract: !JakartaServlet

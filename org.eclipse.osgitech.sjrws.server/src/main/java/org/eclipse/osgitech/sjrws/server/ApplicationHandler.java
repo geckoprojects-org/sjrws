@@ -629,7 +629,6 @@ public final class ApplicationHandler {
 			leave();
 			throw e;
 		}
-		exchange.selected(basePath());
 		active.add(request);
 		try {
 			ScopedValue.where(ContextLookup.CURRENT, request).run(() -> process(request));

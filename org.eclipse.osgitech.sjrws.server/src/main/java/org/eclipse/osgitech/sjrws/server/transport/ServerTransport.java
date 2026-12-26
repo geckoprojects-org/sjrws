@@ -11,6 +11,7 @@ package org.eclipse.osgitech.sjrws.server.transport;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.Collection;
 import java.util.List;
 
 import org.osgi.annotation.versioning.ConsumerType;
@@ -35,6 +36,16 @@ public interface ServerTransport {
 		 */
 		default List<URI> endpoints() {
 			return List.of();
+		}
+
+		/**
+		 * Tells which applications exist, each time they change. Only of interest if the transport has to
+		 * announce them elsewhere, the handler already knows them.
+		 *
+		 * @param basePaths of all applications, without a slash at the end. Empty for the root
+		 */
+		default void setApplications(Collection<String> basePaths) {
+			// a server of its own forwards all requests
 		}
 
 		/**

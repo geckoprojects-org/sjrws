@@ -106,6 +106,7 @@ final class Server {
 
 	void setApplications(Collection<ApplicationHandler> applications) {
 		router.setApplications(applications);
+		connector.setApplications(applications.stream().map(ApplicationHandler::basePath).toList());
 	}
 
 	void stop() {

@@ -9,40 +9,23 @@
  */
 package org.eclipse.osgitech.sjrws.server.servlet;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.net.URI;
 import java.util.Hashtable;
 import java.util.List;
 
 import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
+import org.eclipse.osgitech.sjrws.spi.Settings;
 import org.osgi.framework.BundleContext;
-import org.osgi.framework.ServiceRegistration;
 
-import jakarta.servlet.Servlet;
-
-/** Adds a servlet to the Servlet Whiteboard, chapter 140. Host, port and TLS are those of its server. */
+/** Adds servlets to the Servlet Whiteboard, chapter 140. Host, port and TLS are those of its server. */
 final class WhiteboardTransport extends ServletTransport {
 
-	private static final String PREFIX = "osgi.http.whiteboard.";
+	private static final Logger LOG = System.getLogger(WhiteboardTransport.class.getName());
 
-	private record WhiteboardConnector(ServiceRegistration<Servlet> registration, RestServlet servlet, List<URI> endpoints)
-			implements Connector {
-
-		@Override
-		public int port() {
-			return endpoints.isEmpty() ? -1 : endpoints.get(0).getPort();
-		}
-
-		@Override
-		public void stop(int graceSeconds) {
-			try {
-				registration.unregister();
-			} catch (IllegalStateException e) {
-				// already done by the framework
-			}
-			servlet.awaitIdle(graceSeconds);
-		}
-	}
+	static final String PREFIX = "osgi.http.whiteboard.";
 
 	private final BundleContext context;
 	private final List<URI> endpoints;
@@ -54,17 +37,22 @@ final class WhiteboardTransport extends ServletTransport {
 
 	@Override
 	public Connector start(RequestHandler handler, ServerOptions options) {
+		// the target or the context can be selected in the configuration of the REST whiteboard
 		Hashtable<String, Object> properties = new Hashtable<>();
-		properties.put(PREFIX + "servlet.pattern", "/*");
-		properties.put(PREFIX + "servlet.name", "sjrws");
-		properties.put(PREFIX + "servlet.asyncSupported", true);
-		// the context or the server can be selected in the configuration of the REST whiteboard
 		options.properties().forEach((name, value) -> {
 			if (name.startsWith(PREFIX)) {
 				properties.put(name, value);
 			}
 		});
-		RestServlet servlet = new RestServlet(handler, options, true);
-		return new WhiteboardConnector(context.registerService(Servlet.class, servlet, properties), servlet, endpoints);
+		boolean shared = new Settings(options.properties(), "sjrws.").flag("session.shared", false);
+		boolean given = properties.containsKey(PREFIX + "context.select");
+		if (shared) {
+			LOG.log(Level.INFO, "All applications share their sessions, because sjrws.session.shared is set");
+		} else if (given) {
+			LOG.log(Level.INFO, "All applications share the sessions of the context which is selected by {0}context.select", PREFIX);
+		}
+		ServletConnector result = new ServletConnector(context, handler, options, endpoints, properties, shared || given);
+		result.setApplications(List.of(""));
+		return result;
 	}
 }

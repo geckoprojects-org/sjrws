@@ -58,14 +58,6 @@ public interface Exchange {
 	}
 
 	/**
-	 * Called when the application is known, before {@link #unwrap}. Transports with sessions keep
-	 * those of different applications apart.
-	 */
-	default void selected(String applicationPath) {
-		// most transports have no sessions
-	}
-
-	/**
 	 * Called if the response can be completed after {@link RequestHandler#handle} returns or by another
 	 * thread, always before anything of it is sent. Without this call the exchange is closed when the
 	 * method returns.
