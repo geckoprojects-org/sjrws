@@ -63,7 +63,13 @@ final class Resources {
 
 		@GET
 		public String get() throws InterruptedException {
-			entered.countDown();
+			synchronized (this) {
+				if (entered.getCount() == 0) {
+					// only the first request is slow, one that asks whether the resource still exists must not wait
+					return "again";
+				}
+				entered.countDown();
+			}
 			release.await(15, TimeUnit.SECONDS);
 			return "done";
 		}

@@ -48,6 +48,10 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	private boolean uploading;
 	/** Whether something could not be sent. The connection stays open for the response, but is not used again. */
 	private boolean broken;
+	/** Whether the connection is free again as soon as nothing else has arrived together with the response. */
+	private boolean releasing;
+	/** Whether something of the current request was handed to the connection; a response cannot be older. */
+	private volatile boolean asked;
 
 	Connection(NettyConnector connector, Address address) {
 		this.connector = connector;
@@ -67,6 +71,7 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	}
 
 	synchronized void start(Exchange next) {
+		asked = false;
 		exchange = next;
 	}
 
@@ -75,6 +80,7 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	}
 
 	ChannelFuture write(Object message) {
+		asked = true;
 		return context.writeAndFlush(message).addListener(sent -> broken |= !sent.isSuccess());
 	}
 
@@ -107,7 +113,12 @@ final class Connection extends ChannelInboundHandlerAdapter {
 			Exchange current = exchange();
 			if (current == null) {
 				// nobody asked for this
+				releasing = false;
 				ctx.close();
+			} else if (!asked) {
+				// it was on its way before the request, so it is not its response (CWE-444)
+				ctx.close();
+				current.fail(new IOException("The server sent a response nobody asked for, the connection is not used"));
 			} else if (message instanceof HttpObject object) {
 				receive(ctx, current, object);
 			}
@@ -137,7 +148,11 @@ final class Connection extends ChannelInboundHandlerAdapter {
 		}
 		if (object instanceof LastHttpContent) {
 			if (keepAlive && !uploading && !broken) {
-				release(ctx);
+				// what arrived together with the response is only known when this read is complete
+				synchronized (this) {
+					exchange = null;
+				}
+				releasing = true;
 			} else {
 				synchronized (this) {
 					exchange = null;
@@ -176,6 +191,10 @@ final class Connection extends ChannelInboundHandlerAdapter {
 
 	@Override
 	public void channelReadComplete(ChannelHandlerContext ctx) {
+		if (releasing) {
+			releasing = false;
+			release(ctx);
+		}
 		Exchange current = exchange();
 		// without a pending read, nobody would notice that the server closes an unused connection
 		if (current == null || current.arrived()) {

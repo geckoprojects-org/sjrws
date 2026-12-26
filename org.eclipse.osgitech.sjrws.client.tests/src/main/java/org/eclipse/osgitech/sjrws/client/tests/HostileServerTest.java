@@ -632,14 +632,18 @@ public class HostileServerTest {
 		String one = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 1\r\n\r\n";
 		handler = (socket, head) -> send(socket, known.add(socket) ? one + "A" + one + "B" : one + "C");
 		client = builder().build();
-		assertEquals("A", client.target(base()).path("one").request().get(String.class));
-		String second;
-		try {
-			second = client.target(base()).path("two").request().get(String.class);
-		} catch (ProcessingException e) {
-			second = "failed";
+		// the surplus response and the next request race, so once is not enough
+		for (int round = 0; round < 100; round++) {
+			known.clear();
+			assertEquals("A", client.target(base()).path("one").request().get(String.class));
+			String second;
+			try {
+				second = client.target(base()).path("two").request().get(String.class);
+			} catch (ProcessingException e) {
+				second = "failed";
+			}
+			assertNotEquals("B", second, "round " + round);
 		}
-		assertNotEquals("B", second);
 	}
 
 	@Test
