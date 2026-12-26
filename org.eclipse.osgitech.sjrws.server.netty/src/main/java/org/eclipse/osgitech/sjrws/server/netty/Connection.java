@@ -249,15 +249,16 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	 * @param deadline until when the client has to send the request, a value of {@link System#nanoTime()}
 	 */
 	void linger(ChannelHandlerContext context, ChannelFuture sent, long deadline) {
-		long nanos = Math.max(0, deadline - System.nanoTime());
-		// also ends a client which does not read the response
-		Future<?> late = context.executor().schedule(() -> context.close(), nanos, TimeUnit.NANOSECONDS);
-		context.channel().closeFuture().addListener(done -> late.cancel(false));
+		// a client which does not read the response must not keep the connection for ever
+		Future<?> unread = context.executor().schedule(() -> context.close(), options.requestTimeout(), TimeUnit.SECONDS);
 		sent.addListener(done -> {
-			if (!done.isSuccess() || bodyComplete || !context.channel().isActive()) {
+			unread.cancel(false);
+			long nanos = deadline - System.nanoTime();
+			if (!done.isSuccess() || bodyComplete || nanos <= 0 || !context.channel().isActive()) {
 				context.close();
 				return;
 			}
+			timeout = context.executor().schedule(() -> context.close(), nanos, TimeUnit.NANOSECONDS);
 			lingering = true;
 			lingerBytes = Lingering.MAX_BYTES;
 			early = null;

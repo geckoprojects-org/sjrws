@@ -19,6 +19,7 @@ Für jeden Request erzeugt der Transport ein `Exchange` und ruft `handler.handle
 | höchstens `maxRequests` gleichzeitig | `RequestLimiter` übernimmt das und die Antwort 503. Beim Stoppen lehnt er neue Requests ab. Gezählt wird, solange `handle` läuft. `maxSuspended` und `suspendTimeout` wendet der Kern an |
 | `requestTimeout` für Header, Body und für Clients, die die Antwort nicht abnehmen | `Watchdog` beendet mit einem virtuellen Thread je Server, was zu lange dauert, falls der Webserver dafür kein Zeitlimit hat |
 | setzt die Antwort `Connection: close`, die Verbindung danach schließen | der Kern verlangt das bei jedem 400, weil das Ende eines solchen Requests nicht feststeht |
+| nach einer Antwort mit `Connection: close` weiterlesen, was der Client noch sendet, und es verwerfen (`lingers()` liefert `true`) | `Lingering`. Wer mit ungelesenen Bytes schließt, setzt die Verbindung zurück, und der Client verliert die Antwort. Kann der Webserver das nicht, bleibt es bei `false`: der Kern verwirft den Rest dann vor der Antwort |
 | `rawPath()` unverändert liefern | der Kern prüft und normalisiert |
 | `flush()` sendet bis zum Client | wichtig für Event-Streams |
 | `abort()` beendet die Verbindung, auch während ein anderer Thread schreibt | der Client muss eine unvollständige Antwort erkennen |
@@ -73,6 +74,8 @@ Meldet ein `Content-Length` einen zu großen Body, kommt 413 auf allen Transport
 
 Liest die Anwendung den Body eines Requests nicht, überspringt ihn der Kern bis zum Doppelten von `sjrws.max.entity.size`, höchstens 4 MiB. Ist er größer, trägt die Antwort `Connection: close`, damit der Client die Verbindung nicht für den nächsten Request nimmt. Das gilt für jeden Status. Beginnt die Antwort, bevor sie vollständig ist (mehr als 8 KiB oder ein `StreamingOutput`), und hat die Anwendung bis dahin nichts vom Body gelesen, kommt `Connection: close` ohne Überspringen, denn sie könnte ihn noch lesen.
 
+Nach einer Antwort mit `Connection: close` lesen Netty, Jetty und Servlet weiter, was der Client noch sendet, und verwerfen es: bis der Request vollständig ist, der Client schließt, die Zeit für den Request abläuft oder 64 MiB gelesen sind. Der Client bekommt die Antwort also sofort und kann zu Ende senden. Jetty und Servlet beenden eine Antwort ohne Länge vorher und lesen danach nur, solange der Client ohne Pause sendet. Der Webserver des JDK schließt die Verbindung mit der Antwort, deshalb verwirft der Kern dort den Rest vor der Antwort: sie kommt erst, wenn der Client fertig ist. Sendet der Client mehr oder länger, wird die Verbindung zurückgesetzt, und er sieht die Antwort nur, wenn er sie trotz des gescheiterten Sendens liest.
+
 In einem Servlet-Container gilt, was der Container tut.
 
 Die virtuellen Threads für Requests brauchen keine eigenen Plattform-Threads. Diese hier startet der jeweilige Webserver, und `stop()` beendet sie:
@@ -100,5 +103,7 @@ public final class MyClientTransport implements ClientTransport {
 ```
 
 `Connector.send` überträgt einen Request, wartet auf die Header und liefert den Body als Stream. Er darf keinen Redirects folgen, keine Cookies speichern und muss Zertifikat und Hostnamen prüfen. Ausgewählt wird der Transport mit `sjrws.client.transport`. Verschwindet er in OSGi, schließt der Client alle seine Verbindungen, bevor der Service zurückgegeben wird. Der Transport muss sie nicht selbst verwalten.
+
+Antwortet ein Server, ohne den Body zu lesen, und setzt die Verbindung zurück, scheitert das Senden. Die Transporte Apache und Netty lesen danach die Antwort und liefern sie. Die HTTP-Clients des JDK und von Jetty verwerfen eine Antwort, die sie beim Scheitern noch nicht gelesen haben: dort bleibt es bei der `ProcessingException`.
 
 Das Modul `client.tests` enthält die Tests, die jeder Client-Transport bestehen muss.
