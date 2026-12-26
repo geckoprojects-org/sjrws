@@ -5,7 +5,8 @@ Das Whiteboard setzt Kapitel 151 des OSGi Compendium um. SJRWS besteht in OSGi a
 ## Bundles
 
 - `org.eclipse.osgitech.sjrws.common`, `.client`, `.server`, `.whiteboard`
-- ein Transport, zum Beispiel `org.eclipse.osgitech.sjrws.server.jdk`
+- ein Transport für den Server, zum Beispiel `org.eclipse.osgitech.sjrws.server.jdk`
+- ein Transport für den Client, zum Beispiel `org.eclipse.osgitech.sjrws.client.jdk`
 - `jakarta.ws.rs-api` 4.0 (5.0 braucht zusätzlich die CDI-API als Bundle, aber keinen Container)
 - `org.osgi.util.promise` und `org.osgi.util.function`, die OSGi-API verlangt sie
 - Declarative Services 1.5, zum Beispiel `org.apache.felix.scr` 2.2 zusammen mit `org.osgi.service.component` 1.5

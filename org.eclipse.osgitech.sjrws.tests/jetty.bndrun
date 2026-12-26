@@ -6,7 +6,7 @@
 	bnd.identity;id='org.eclipse.osgitech.sjrws.tests',\
 	bnd.identity;id='org.eclipse.osgitech.sjrws.whiteboard',\
 	bnd.identity;id='org.eclipse.osgitech.sjrws.client',\
-	bnd.identity;id='org.eclipse.osgitech.sjrws.client.jdk',\
+	bnd.identity;id='org.eclipse.osgitech.sjrws.client.jetty',\
 	bnd.identity;id='org.eclipse.osgitech.sjrws.server.jetty',\
 	bnd.identity;id='org.apache.aries.spifly.dynamic.bundle',\
 	bnd.identity;id='org.apache.felix.configadmin',\

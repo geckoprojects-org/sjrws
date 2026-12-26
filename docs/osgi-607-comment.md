@@ -1,6 +1,6 @@
-<!-- Draft of a comment for osgi/osgi#607. Not posted yet. Post it when the prototype is adapted, or remove the note about its state. -->
+<!-- Draft of a comment for osgi/osgi#607. Not posted yet. The branch with the adapted prototype has to be pushed before. -->
 
-This is still valid. I have a prototype of configurable clients in [SJRWS](https://github.com/geckoprojects-org/sjrws), a small Jakarta REST implementation. It is being adapted to the design discussed here. Based on that experience, I would like to propose one addition and answer the open questions.
+This is still valid. I have a prototype of configurable clients in [SJRWS](https://github.com/geckoprojects-org/sjrws), a small Jakarta REST implementation. It follows the design discussed here, including `JakartarsClientRuntime`. Based on that experience, I would like to propose one addition and answer the open questions.
 
 ### Addition: an extension can select clients
 

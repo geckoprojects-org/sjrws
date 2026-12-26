@@ -14,48 +14,62 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.osgitech.sjrws.client.propertytypes.ClientWhiteboardConstants;
+import org.eclipse.osgitech.sjrws.client.transport.ClientOptions;
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService;
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService.Properties;
+import org.eclipse.osgitech.sjrws.spi.Settings;
 import org.osgi.framework.Filter;
 import org.osgi.framework.FrameworkUtil;
 import org.osgi.framework.InvalidSyntaxException;
-import org.osgi.service.jakartars.whiteboard.JakartarsWhiteboardConstants;
 
 /**
  * The configuration of a client.
  *
+ * @param pid               {@code null} for the default client
  * @param settings          for the connections, can contain passwords
  * @param serviceProperties of the services of the client, contain the name
  * @param required          extensions which the client asks for. It is only available if there is one for each filter
+ * @param graceSeconds      how long the removal of an extension waits for the requests which use it
  */
-record ClientDefinition(Map<String, Object> settings, Map<String, Object> serviceProperties, List<Filter> required) {
+record ClientDefinition(String pid, String name, Map<String, Object> settings, Map<String, Object> serviceProperties,
+		List<Filter> required, int graceSeconds) {
 
-	/** @throws IllegalArgumentException if a filter is not valid */
-	static ClientDefinition of(String name, Map<String, Object> configuration) {
+	static final int DEFAULT_GRACE_SECONDS = 5;
+
+	/** @throws IllegalArgumentException if a value is not valid, the message is meant for the user */
+	static ClientDefinition of(String pid, Map<String, Object> configuration) {
 		Map<String, Object> settings = new HashMap<>(configuration);
 		settings.keySet().removeIf(n -> !n.startsWith("sjrws."));
-		Map<String, Object> properties = WhiteboardService.publicProperties(configuration);
-		properties.put(JakartarsWhiteboardConstants.JAKARTA_RS_NAME, name);
 		List<Filter> required = new ArrayList<>();
-		for (String filter : new Properties(properties, 0, 0).texts(JakartarsWhiteboardConstants.JAKARTA_RS_EXTENSION_SELECT)) {
+		for (String filter : new Properties(configuration, 0, 0).texts(ClientWhiteboardConstants.EXTENSION_FILTERS)) {
 			try {
 				required.add(FrameworkUtil.createFilter(filter));
 			} catch (InvalidSyntaxException e) {
-				throw new IllegalArgumentException("Client " + name + ": the filter " + filter + " is not valid", e);
+				throw new IllegalArgumentException("the filter " + filter + " in " + ClientWhiteboardConstants.EXTENSION_FILTERS
+						+ " is not valid: " + e.getMessage(), e);
 			}
 		}
-		return new ClientDefinition(Map.copyOf(settings), Map.copyOf(properties), required);
+		// the connections are created later, but a wrong value has to be reported now
+		ClientOptions.of(settings, null, null, null, Runnable::run);
+		long grace = new Settings(settings, "sjrws.client.").number("shutdown.timeout", DEFAULT_GRACE_SECONDS, 0, 3600);
+		String name = name(pid, configuration);
+		Map<String, Object> properties = WhiteboardService.publicProperties(configuration);
+		properties.remove(ClientWhiteboardConstants.NAME);
+		properties.put(ClientWhiteboardConstants.CLIENT_NAME, name);
+		return new ClientDefinition(pid, name, Map.copyOf(settings), Map.copyOf(properties), required, (int) grace);
 	}
 
 	/** The name which is configured, or the part of the PID which distinguishes the configurations of a factory. */
 	static String name(String pid, Map<String, Object> configuration) {
-		Object name = configuration.get(JakartarsWhiteboardConstants.JAKARTA_RS_NAME);
-		return name == null ? pid.substring(pid.lastIndexOf('~') + 1) : name.toString();
+		Object name = configuration.get(ClientWhiteboardConstants.NAME);
+		return name != null ? name.toString()
+				: pid == null ? ClientWhiteboardConstants.DEFAULT_CLIENT : pid.substring(pid.lastIndexOf('~') + 1);
 	}
 
 	/** Without the settings, they can contain passwords. */
 	@Override
 	public String toString() {
-		return "ClientDefinition" + serviceProperties;
+		return "client \"" + name + '"' + (pid == null ? "" : " (" + pid + ')');
 	}
 }

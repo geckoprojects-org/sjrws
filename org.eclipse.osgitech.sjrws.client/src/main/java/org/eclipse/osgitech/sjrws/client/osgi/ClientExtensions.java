@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.osgitech.sjrws.client.propertytypes.ClientWhiteboardConstants;
+import org.eclipse.osgitech.sjrws.client.runtime.ClientFailure;
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService;
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService.Properties;
 import org.osgi.framework.Filter;
@@ -45,6 +46,15 @@ final class ClientExtensions {
 	record Candidate(WhiteboardService service, Properties properties) {
 	}
 
+	/**
+	 * The extensions of a client.
+	 *
+	 * @param selected best one first
+	 * @param missing  requirements of the client without an extension
+	 */
+	record Selection(List<Candidate> selected, List<Filter> missing) {
+	}
+
 	private ClientExtensions() {
 	}
 
@@ -53,11 +63,8 @@ final class ClientExtensions {
 		return CONTRACTS.stream().filter(c -> service.implementsType(c.getName())).toList();
 	}
 
-	/**
-	 * @param failed snapshots of services which turned out not to work
-	 * @return best one first, or {@code null} if the client requires an extension which is missing
-	 */
-	static List<Candidate> select(ClientDefinition definition, Collection<WhiteboardService> services, Set<Properties> failed) {
+	/** @param failed snapshots of services which turned out not to work */
+	static Selection select(ClientDefinition definition, Collection<WhiteboardService> services, Set<Properties> failed) {
 		List<Candidate> result = new ArrayList<>();
 		for (WhiteboardService service : services) {
 			Properties properties = service.properties();
@@ -73,9 +80,9 @@ final class ClientExtensions {
 		while (result.removeIf(c -> !isSatisfied(c, definition.serviceProperties(), result))) {
 			// the removed ones may have been required by others
 		}
-		boolean complete = definition.required().stream()
-				.allMatch(f -> result.stream().anyMatch(c -> f.matches(c.properties().values())));
-		return complete ? result : null;
+		List<Filter> missing = definition.required().stream()
+				.filter(f -> result.stream().noneMatch(c -> f.matches(c.properties().values()))).toList();
+		return new Selection(result, missing);
 	}
 
 	private static boolean isSelected(ClientDefinition definition, Properties properties) {
@@ -90,6 +97,32 @@ final class ClientExtensions {
 		} catch (InvalidSyntaxException e) {
 			return false;
 		}
+	}
+
+	/**
+	 * Explains why a service which selects clients is not used.
+	 *
+	 * @return {@code null} if a client can use it
+	 */
+	static Failure problem(WhiteboardService service, Collection<ClientDefinition> clients) {
+		Properties properties = service.properties();
+		if (!properties.values().containsKey(ClientWhiteboardConstants.CLIENT_SELECT)) {
+			return null;
+		}
+		try {
+			Filter filter = properties.anyFilter(ClientWhiteboardConstants.CLIENT_SELECT);
+			if (filter == null) {
+				return new Failure(ClientFailure.VALIDATION_FAILED, ClientWhiteboardConstants.CLIENT_SELECT + " contains no filter");
+			} else if (contracts(service).isEmpty()) {
+				return new Failure(ClientFailure.NOT_AN_EXTENSION_TYPE,
+						"it is not registered under a type which can extend a client, for example ClientRequestFilter");
+			} else if (clients.stream().noneMatch(c -> isSelected(c, properties))) {
+				return new Failure(ClientFailure.REQUIRED_CLIENT_UNAVAILABLE, "there is no client for " + filter);
+			}
+		} catch (InvalidSyntaxException e) {
+			return new Failure(ClientFailure.VALIDATION_FAILED, "the filter " + e.getFilter() + " is not valid: " + e.getMessage());
+		}
+		return null;
 	}
 
 	private static boolean isSatisfied(Candidate candidate, Map<String, Object> client, List<Candidate> all) {

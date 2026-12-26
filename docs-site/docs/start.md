@@ -6,9 +6,9 @@ SJRWS braucht Java 25. Die groupId ist `org.geckoprojects.sjrws`, alle artifactI
 
 | Aufgabe | Module |
 |---|---|
-| Nur Client | `client` |
+| Nur Client | `client.jdk` oder ein anderer [Client-Transport](./konfiguration#transporte) |
 | Nur Server | `server` und ein Transport |
-| OSGi Whiteboard | `whiteboard` und ein Transport, der Client ist dabei |
+| OSGi Whiteboard | `whiteboard` und ein Transport, der Client mit `client.jdk` ist dabei |
 | JSON | zusätzlich `json.nano` oder `json.b` |
 
 | Transport | Wann |

@@ -54,4 +54,6 @@ public final class MyClientTransport implements ClientTransport {
 }
 ```
 
-`Connector.send` überträgt einen Request, wartet auf die Header und liefert den Body als Stream. Er darf keinen Redirects folgen, keine Cookies speichern und muss Zertifikat und Hostnamen prüfen. Ausgewählt wird der Transport mit `sjrws.client.transport`.
+`Connector.send` überträgt einen Request, wartet auf die Header und liefert den Body als Stream. Er darf keinen Redirects folgen, keine Cookies speichern und muss Zertifikat und Hostnamen prüfen. Ausgewählt wird der Transport mit `sjrws.client.transport`. Verschwindet er in OSGi, schließt der Client alle seine Verbindungen, bevor der Service zurückgegeben wird. Der Transport muss sie nicht selbst verwalten.
+
+Das Modul `client.tests` enthält die Tests, die jeder Client-Transport bestehen muss.

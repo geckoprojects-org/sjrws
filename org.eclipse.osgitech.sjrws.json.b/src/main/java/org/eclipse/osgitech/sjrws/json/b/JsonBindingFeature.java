@@ -22,7 +22,7 @@ import org.osgi.service.component.annotations.Component;
  */
 // extensions of the application have precedence
 @Component(property = { "osgi.jakartars.extension:Boolean=true", "osgi.jakartars.name=sjrws.json.b",
-		"osgi.jakartars.application.select=(osgi.jakartars.name=*)", "osgi.jakartars.client.select=(osgi.jakartars.name=*)",
+		"osgi.jakartars.application.select=(osgi.jakartars.name=*)", "osgi.jakartars.client.select=(osgi.jakartars.client.name=*)",
 		Constants.SERVICE_RANKING + ":Integer=-1000" })
 public final class JsonBindingFeature implements Feature {
 

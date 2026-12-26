@@ -9,30 +9,36 @@
  */
 package org.eclipse.osgitech.sjrws.client.osgi;
 
-import java.lang.System.Logger;
-import java.lang.System.Logger.Level;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Hashtable;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 import org.eclipse.osgitech.sjrws.client.ClientBuilderImpl;
 import org.eclipse.osgitech.sjrws.client.ClientImpl;
 import org.eclipse.osgitech.sjrws.client.Connections;
 import org.eclipse.osgitech.sjrws.client.ExtensionSet;
+import org.eclipse.osgitech.sjrws.client.Transports;
 import org.eclipse.osgitech.sjrws.client.osgi.ClientExtensions.Candidate;
+import org.eclipse.osgitech.sjrws.client.osgi.ClientExtensions.Selection;
+import org.eclipse.osgitech.sjrws.client.propertytypes.ClientWhiteboardConstants;
+import org.eclipse.osgitech.sjrws.client.runtime.ClientDTO;
+import org.eclipse.osgitech.sjrws.client.runtime.ClientExtensionDTO;
+import org.eclipse.osgitech.sjrws.client.runtime.ClientFailure;
 import org.eclipse.osgitech.sjrws.common.Config;
 import org.eclipse.osgitech.sjrws.common.InvalidComponentException;
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService;
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService.Properties;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
+import org.osgi.framework.Constants;
+import org.osgi.framework.Filter;
 import org.osgi.framework.PrototypeServiceFactory;
 import org.osgi.framework.ServiceFactory;
 import org.osgi.framework.ServiceRegistration;
+import org.osgi.service.jakartars.whiteboard.JakartarsWhiteboardConstants;
 
 import jakarta.ws.rs.RuntimeType;
 import jakarta.ws.rs.client.Client;
@@ -45,8 +51,6 @@ import jakarta.ws.rs.core.Feature;
  * constructor are called by one thread.
  */
 final class NamedClient {
-
-	private static final Logger LOG = System.getLogger(NamedClient.class.getName());
 
 	private final class Builders implements PrototypeServiceFactory<ClientBuilder> {
 
@@ -85,11 +89,13 @@ final class NamedClient {
 	}
 
 	private final BundleContext context;
-	private ClientDefinition definition;
+	private volatile ClientDefinition definition;
 	private Connections connections;
 	private final List<ServiceRegistration<?>> registrations = new ArrayList<>(2);
-	private final Set<Properties> failed = Collections.newSetFromMap(new IdentityHashMap<>());
-	private List<Candidate> current;
+	/** Services which cannot be used, by a snapshot of their properties. */
+	private final Map<Properties, Failure> failed = new IdentityHashMap<>();
+	private volatile List<Candidate> current = List.of();
+	private Failure failure;
 	private volatile ExtensionSet extensions;
 
 	NamedClient(BundleContext context) {
@@ -106,8 +112,12 @@ final class NamedClient {
 			unregister();
 			definition = wanted;
 		}
-		updateExtensions(services);
-		if (extensions == null) {
+		failure = updateExtensions(services);
+		String transport = failure == null ? Transports.problem(definition.settings()) : null;
+		if (transport != null) {
+			failure = new Failure(ClientFailure.TRANSPORT_UNAVAILABLE, transport);
+		}
+		if (failure != null) {
 			unregister();
 		} else if (registrations.isEmpty()) {
 			register();
@@ -117,45 +127,94 @@ final class NamedClient {
 	void remove() {
 		unregister();
 		replace(null);
-		current = null;
+		current = List.of();
 	}
 
-	private void updateExtensions(Collection<WhiteboardService> services) {
+	ClientDefinition definition() {
+		return definition;
+	}
+
+	/** Why the client is not available, {@code null} if it is. */
+	Failure failure() {
+		return failure;
+	}
+
+	/** The services which were selected, but cannot be used. */
+	Map<Properties, Failure> failed() {
+		return failed;
+	}
+
+	/** How long to wait for the requests of this client if a service goes away, can be called by any thread. */
+	int graceSeconds(WhiteboardService service) {
+		ClientDefinition active = definition;
+		return active != null && current.stream().anyMatch(c -> c.service() == service) ? active.graceSeconds() : 0;
+	}
+
+	ClientDTO toDTO() {
+		ClientDTO result = new ClientDTO();
+		result.name = definition.name();
+		result.serviceId = (Long) registrations.get(0).getReference().getProperty(Constants.SERVICE_ID);
+		result.extensionDTOs = current.stream().map(c -> describe(new ClientExtensionDTO(), c.service(), c.properties()))
+				.toArray(ClientExtensionDTO[]::new);
+		return result;
+	}
+
+	static <T extends ClientExtensionDTO> T describe(T dto, WhiteboardService service, Properties properties) {
+		dto.name = properties.text(JakartarsWhiteboardConstants.JAKARTA_RS_NAME);
+		dto.serviceId = properties.id();
+		dto.extensionTypes = ClientExtensions.contracts(service).stream().map(Class::getName).toArray(String[]::new);
+		return dto;
+	}
+
+	private Failure updateExtensions(Collection<WhiteboardService> services) {
 		// a service which could not be used gets another chance when something changes
 		failed.clear();
 		for (;;) {
-			List<Candidate> selected = ClientExtensions.select(definition, services, failed);
-			if (extensions != null && selected != null && selected.equals(current)) {
-				return;
-			}
-			if (selected == null) {
-				if (extensions != null || current == null) {
-					LOG.log(Level.INFO, "{0} waits for the extensions it requires", definition);
-				}
+			Selection selection = ClientExtensions.select(definition, services, failed.keySet());
+			if (!selection.missing().isEmpty()) {
 				current = List.of();
 				replace(null);
-				return;
+				return missing(selection.missing());
 			}
-			Properties problem = create(selected);
-			if (problem == null) {
-				current = selected;
-				return;
+			if (extensions != null && selection.selected().equals(current) || create(selection.selected())) {
+				return null;
 			}
-			failed.add(problem);
 		}
 	}
 
-	/** @return the service which prevents the creation, {@code null} if it was successful */
-	private Properties create(List<Candidate> selected) {
+	private Failure missing(List<Filter> filters) {
+		List<String> texts = filters.stream().map(Filter::toString).toList();
+		StringBuilder message = new StringBuilder("there is no extension for ").append(String.join(", ", texts));
+		failed.forEach((properties, reason) -> {
+			if (filters.stream().anyMatch(f -> f.matches(properties.values()))) {
+				message.append(". Service ").append(properties.id()).append(" cannot be used: ").append(reason.message());
+			}
+		});
+		return new Failure(ClientFailure.REQUIRED_EXTENSIONS_UNAVAILABLE, message.toString(), texts, null);
+	}
+
+	/** @return {@code false} if one of the services cannot be used, it is part of {@link #failed} then */
+	private boolean create(List<Candidate> selected) {
 		List<Use> uses = new ArrayList<>();
+		boolean success = false;
+		try {
+			success = create(selected, uses);
+			return success;
+		} finally {
+			if (!success) {
+				uses.forEach(u -> u.service().giveBack(u.instance()));
+			}
+		}
+	}
+
+	private boolean create(List<Candidate> selected, List<Use> uses) {
 		List<ExtensionSet.Extension> instances = new ArrayList<>();
-		Properties problem = null;
 		boolean validate = false;
 		for (Candidate candidate : selected) {
 			Object instance = candidate.service().acquire();
 			if (instance == null) {
-				problem = candidate.properties();
-				break;
+				failed.put(candidate.properties(), new Failure(ClientFailure.SERVICE_NOT_GETTABLE, "the service cannot be obtained"));
+				return false;
 			}
 			uses.add(new Use(candidate.service(), instance));
 			List<Class<?>> contracts = ClientExtensions.contracts(candidate.service());
@@ -163,30 +222,25 @@ final class NamedClient {
 			instances.add(new ExtensionSet.Extension(instance, contracts));
 		}
 		ExtensionSet set = new ExtensionSet(instances);
-		if (problem == null && validate) {
+		if (validate) {
 			try {
 				set.validate(new Config(RuntimeType.CLIENT));
 			} catch (InvalidComponentException e) {
 				for (int i = 0; i < instances.size(); i++) {
 					if (instances.get(i).instance() == e.component()) {
-						problem = selected.get(i).properties();
-						LOG.log(Level.WARNING, "The extension " + problem.id() + " cannot be used by " + definition, e.getCause());
+						failed.put(selected.get(i).properties(), new Failure(ClientFailure.VALIDATION_FAILED,
+								"it cannot be set up: " + e.getCause(), List.of(), e.getCause()));
+						return false;
 					}
 				}
-				if (problem == null) {
-					// a feature which was registered by another one
-					uses.forEach(u -> u.service().giveBack(u.instance()));
-					throw e;
-				}
+				// a feature which was registered by another one
+				throw e;
 			}
 		}
-		if (problem != null) {
-			uses.forEach(u -> u.service().giveBack(u.instance()));
-			return problem;
-		}
+		current = selected;
 		replace(set);
 		release = () -> uses.forEach(u -> u.service().giveBack(u.instance()));
-		return null;
+		return true;
 	}
 
 	/** Returns the services of {@link #extensions}. */
@@ -201,14 +255,13 @@ final class NamedClient {
 	}
 
 	private void register() {
-		try {
-			connections = new Connections(definition.settings());
-		} catch (IllegalArgumentException e) {
-			LOG.log(Level.ERROR, definition + " has invalid settings and is not available", e);
-			return;
-		}
+		connections = new Connections(definition.settings());
 		Hashtable<String, Object> properties = new Hashtable<>(definition.serviceProperties());
-		registrations.add(context.registerService(ClientBuilder.class, new Builders(), properties));
+		Hashtable<String, Object> builder = new Hashtable<>(properties);
+		if (definition.pid() == null) {
+			builder.put(ClientWhiteboardConstants.CLIENT_FACTORY_PID, ClientWhiteboardConstants.PID);
+		}
+		registrations.add(context.registerService(ClientBuilder.class, new Builders(), builder));
 		registrations.add(context.registerService(Client.class, new Clients(), properties));
 	}
 

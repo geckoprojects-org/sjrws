@@ -40,6 +40,11 @@ public record ClientOptions(Duration connectTimeout, Duration readTimeout, InetS
 	public static final String CONNECT_TIMEOUT = "sjrws.client.connect.timeout";
 	/** Milliseconds, a value set with a method of the builder has precedence. */
 	public static final String READ_TIMEOUT = "sjrws.client.read.timeout";
+	/**
+	 * Seconds, how long the removal of an extension waits for the requests which use it. Only for clients
+	 * which are created by a configuration in OSGi.
+	 */
+	public static final String SHUTDOWN_TIMEOUT = "sjrws.client.shutdown.timeout";
 	/** Host and port of an HTTP proxy, separated by a colon. */
 	public static final String PROXY = "sjrws.client.proxy";
 

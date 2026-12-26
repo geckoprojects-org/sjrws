@@ -1,3 +1,5 @@
 Import-Package: \
 	jakarta.ws.rs*;${ws.rs.range},\
+	org.eclipse.jetty.compression;version="[12.1,13)",\
 	*
+# jetty-client declares this package as optional, but does not start without it

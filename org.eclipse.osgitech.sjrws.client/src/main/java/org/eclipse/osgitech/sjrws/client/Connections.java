@@ -62,7 +62,13 @@ public final class Connections implements AutoCloseable {
 		}
 		if (connector == null) {
 			transport = Transports.use(options.properties(), this);
-			connector = transport.connect(options);
+			try {
+				connector = transport.connect(options);
+			} catch (LinkageError e) {
+				Transports.release(this);
+				throw new IllegalStateException(
+						"The client transport \"" + transport.name() + "\" cannot be started, a library is missing: " + e, e);
+			}
 		}
 		return connector;
 	}

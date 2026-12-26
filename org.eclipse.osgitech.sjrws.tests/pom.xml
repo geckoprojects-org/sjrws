@@ -43,6 +43,21 @@
 		</dependency>
 		<dependency>
 			<groupId>org.geckoprojects.sjrws</groupId>
+			<artifactId>org.eclipse.osgitech.sjrws.client.apache</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.geckoprojects.sjrws</groupId>
+			<artifactId>org.eclipse.osgitech.sjrws.client.jetty</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.geckoprojects.sjrws</groupId>
+			<artifactId>org.eclipse.osgitech.sjrws.client.netty</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.geckoprojects.sjrws</groupId>
 			<artifactId>org.eclipse.osgitech.sjrws.server</artifactId>
 			<version>${project.version}</version>
 		</dependency>

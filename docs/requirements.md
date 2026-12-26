@@ -29,7 +29,7 @@ Leitkriterium bei jeder Abwägung ist der **Ressourcenverbrauch**: Speicher, Sta
 | A-4 | Die Server-Variante für OSGi (Whiteboard) bringt den Client mit. |
 | A-5 | Der HTTP-Server ist austauschbar. Der Server-Kern kennt nur eine Transport-Schnittstelle. |
 | A-6 | Es gibt vier Transport-Module, siehe unten. |
-| A-7 | Der Client nutzt vorerst nur den `HttpClient` des JDK. |
+| A-7 | Client-Transporte sind eigene Bundles: JDK (Voreinstellung), Apache HttpClient, Jetty, Netty. |
 | A-8 | Server- und Client-Transporte haben eine gemeinsame, dokumentierte API, sodass weitere Adapter (Netty, Apache HttpClient) von außen möglich sind. Das gilt auch für die Konfiguration einschließlich TLS. |
 | A-9 | Die SOLID-Prinzipien werden eingehalten. |
 | A-10 | Konfiguration ist für Endanwender einfach: ein Satz Eigenschaften mit sinnvollen Standardwerten, gleich mit und ohne OSGi. |

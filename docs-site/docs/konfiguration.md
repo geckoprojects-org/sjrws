@@ -48,7 +48,8 @@ Dieselben Namen stehen in der Konfiguration mit der PID `org.eclipse.osgitech.sj
 | `sjrws.client.connect.timeout` | `10000` | Millisekunden |
 | `sjrws.client.read.timeout` | `30000` | Millisekunden bis zu den Headern der Antwort |
 | `sjrws.client.proxy` | keiner | `host:port` |
-| `sjrws.client.transport` | der beste | Name des Transports, zum Beispiel `jdk` |
+| `sjrws.client.transport` | siehe unten | `jdk`, `apache`, `jetty` oder `netty` |
+| `sjrws.client.shutdown.timeout` | `5` | Sekunden, nur in OSGi: so lange wartet das Abmelden einer Extension auf laufende Aufrufe |
 | `sjrws.client.tls.*` | JDK | siehe [TLS](./tls) |
 
 ```java
@@ -59,6 +60,22 @@ Client client = ClientBuilder.newBuilder()
 ```
 
 Werte aus den Methoden des Builders haben Vorrang. Der Client folgt keinen Redirects und speichert keine Cookies.
+
+### Transporte
+
+Der Client braucht genau wie der Server einen Transport. Jeder ist ein eigenes Bundle:
+
+| Modul | Name | Wann | Weitere Bibliotheken |
+|---|---|---|---|
+| `client.jdk` | `jdk` | der Normalfall, auch HTTP/2 | keine |
+| `client.apache` | `apache` | braucht keinen eigenen I/O-Thread | Apache HttpClient 5 (in OSGi enthalten) und SLF4J |
+| `client.jetty` | `jetty` | Jetty ist schon vorhanden | Jetty Client |
+| `client.netty` | `netty` | Netty ist schon vorhanden | Netty |
+
+Alle außer `jdk` sprechen nur HTTP/1.1.
+
+- Ist nur ein Transport da, wird er benutzt. Bei mehreren gilt `jdk`, wenn nichts anderes eingestellt ist.
+- Fehlt der eingestellte Transport, funktioniert der Client nicht, und die Meldung nennt die vorhandenen. Er weicht nicht stillschweigend auf einen anderen aus.
 
 ## Einstellungen des JDK-Servers
 

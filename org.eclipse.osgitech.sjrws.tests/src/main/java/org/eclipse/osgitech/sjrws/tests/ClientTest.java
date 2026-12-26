@@ -32,7 +32,12 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
+import org.eclipse.osgitech.sjrws.client.runtime.ClientFailure;
+import org.eclipse.osgitech.sjrws.client.runtime.ClientRuntimeDTO;
+import org.eclipse.osgitech.sjrws.client.runtime.FailedClientDTO;
+import org.eclipse.osgitech.sjrws.client.runtime.JakartarsClientRuntime;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +62,7 @@ import jakarta.ws.rs.client.ClientRequestContext;
 import jakarta.ws.rs.client.ClientRequestFilter;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.client.WebTarget;
+import jakarta.ws.rs.core.Feature;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
@@ -153,7 +159,7 @@ class ClientTest {
 
 	private <T> ServiceReference<T> references(Class<T> type, String name) {
 		try {
-			Collection<ServiceReference<T>> found = context.getServiceReferences(type, "(osgi.jakartars.name=" + name + ")");
+			Collection<ServiceReference<T>> found = context.getServiceReferences(type, "(osgi.jakartars.client.name=" + name + ")");
 			return found.isEmpty() ? null : found.iterator().next();
 		} catch (InvalidSyntaxException e) {
 			throw new AssertionError(e);
@@ -189,7 +195,7 @@ class ClientTest {
 		Client x = service(Client.class, "x");
 		Client y = service(Client.class, "y");
 		whiteboard.register(ClientRequestFilter.class, new Abort("filtered"),
-				Map.of(CLIENT_SELECT, new String[] { "(osgi.jakartars.name=other)", "(osgi.jakartars.name=x)" }));
+				Map.of(CLIENT_SELECT, new String[] { "(osgi.jakartars.client.name=other)", "(osgi.jakartars.client.name=x)" }));
 		WebTarget target = x.target("http://localhost:1/");
 		await(() -> {
 			try {
@@ -208,7 +214,7 @@ class ClientTest {
 		whiteboard.add(Mirror.class, new Mirror(), RESOURCE);
 		ServiceRegistration<?> codec = context.registerService(
 				new String[] { MessageBodyReader.class.getName(), MessageBodyWriter.class.getName() }, new PointCodec(),
-				new Hashtable<>(with(EXTENSION, CLIENT_SELECT, "(osgi.jakartars.name=x)")));
+				new Hashtable<>(with(EXTENSION, CLIENT_SELECT, "(osgi.jakartars.client.name=x)")));
 		try {
 			WebTarget target = client.target(whiteboard.endpoint()).path("mirror");
 			await(() -> {
@@ -229,7 +235,7 @@ class ClientTest {
 	/** The extension does not know anything about clients, like the existing ones for EMF. */
 	@Test
 	void clientAsksForExtensions() throws Exception {
-		configure("x", "osgi.jakartars.extension.select", "(osgi.jakartars.name=codec)");
+		configure("x", "extension.filters", "(osgi.jakartars.name=codec)");
 		Thread.sleep(200);
 		assertNull(references(Client.class, "x"), "must wait for the extension");
 		ServiceRegistration<ClientRequestFilter> extension = whiteboard.register(ClientRequestFilter.class, new Abort("1"),
@@ -264,7 +270,7 @@ class ClientTest {
 				Thread.currentThread().interrupt();
 			}
 			c.abortWith(Response.ok("done").build());
-		}, with(Map.of(), CLIENT_SELECT, "(osgi.jakartars.name=x)", "osgi.jakartars.name", "waiting"));
+		}, with(Map.of(), CLIENT_SELECT, "(osgi.jakartars.client.name=x)", "osgi.jakartars.name", "waiting"));
 		await(() -> filter.getReference().getUsingBundles() != null);
 		CompletableFuture<String> response = CompletableFuture.supplyAsync(() -> call(client.target("http://localhost:1/")));
 		entered.await();
@@ -295,5 +301,73 @@ class ClientTest {
 		shared.close();
 		assertThrows(IllegalStateException.class, () -> shared.target("http://localhost:1/"));
 		assertNotNull(service(ClientBuilder.class, "x").build().target("http://localhost:1/"));
+	}
+
+	private ClientRuntimeDTO state() {
+		return context.getService(context.getServiceReference(JakartarsClientRuntime.class)).getRuntimeDTO();
+	}
+
+	private FailedClientDTO failed(String name) {
+		return Stream.of(state().failedClientDTOs).filter(c -> c.name.equals(name)).findFirst().orElse(null);
+	}
+
+	@Test
+	void factoryPidIsAnnounced() {
+		service(ClientBuilder.class, ".default");
+		assertEquals(PID, references(ClientBuilder.class, ".default").getProperty("osgi.jakartars.client.factorypid"));
+	}
+
+	@Test
+	void nameCanBeConfigured() throws Exception {
+		configure("x", "name", "broker");
+		assertNotNull(service(Client.class, "broker"));
+		assertEquals("broker", Stream.of(state().clientDTOs).map(c -> c.name).filter("broker"::equals).findFirst().orElse(null));
+		configure("y", "name", "broker");
+		await(() -> failed("broker") != null);
+		assertEquals(ClientFailure.DUPLICATE_NAME, failed("broker").failureReason);
+		assertEquals(PID + "~y", failed("broker").pid);
+	}
+
+	@Test
+	void missingExtensionsAreReported() throws Exception {
+		configure("x", "extension.filters", new String[] { "(osgi.jakartars.name=a)", "(osgi.jakartars.name=b)" });
+		whiteboard.register(ClientRequestFilter.class, new Abort("1"), with(EXTENSION, "osgi.jakartars.name", "a"));
+		await(() -> failed("x") != null && failed("x").unsatisfiedFilters.length == 1);
+		assertEquals("(osgi.jakartars.name=b)", failed("x").unsatisfiedFilters[0]);
+		assertTrue(failed("x").message.contains("(osgi.jakartars.name=b)"), failed("x").message);
+		ServiceRegistration<Feature> broken = whiteboard.register(Feature.class, f -> {
+			throw new IllegalStateException("on purpose");
+		}, with(EXTENSION, "osgi.jakartars.name", "b"));
+		await(() -> failed("x").message.contains("on purpose"));
+		broken.unregister();
+		whiteboard.register(ClientRequestFilter.class, new Abort("2"), with(EXTENSION, "osgi.jakartars.name", "b"));
+		assertNotNull(service(Client.class, "x"));
+		assertNull(failed("x"));
+	}
+
+	@Test
+	void missingTransportIsReported() throws Exception {
+		configure("x", "sjrws.client.transport", "other");
+		await(() -> failed("x") != null);
+		assertEquals(ClientFailure.TRANSPORT_UNAVAILABLE, failed("x").failureReason);
+		assertTrue(failed("x").message.contains("\"other\"") && failed("x").message.contains("Available: "), failed("x").message);
+		assertNull(references(Client.class, "x"));
+	}
+
+	@Test
+	void invalidSettingsAreReported() throws Exception {
+		configure("x", "extension.filters", "(broken");
+		configure("y", "sjrws.client.read.timeout", "soon");
+		await(() -> failed("x") != null && failed("y") != null);
+		assertTrue(failed("x").message.contains("(broken"), failed("x").message);
+		assertTrue(failed("y").message.contains("read.timeout"), failed("y").message);
+	}
+
+	@Test
+	void unusedExtensionsAreReported() {
+		whiteboard.register(ClientRequestFilter.class, new Abort("1"), Map.of(CLIENT_SELECT, "(osgi.jakartars.client.name=nobody)"));
+		await(() -> state().failedExtensionDTOs.length == 1);
+		assertEquals(ClientFailure.REQUIRED_CLIENT_UNAVAILABLE, state().failedExtensionDTOs[0].failureReason);
+		assertTrue(state().failedExtensionDTOs[0].message.contains("nobody"));
 	}
 }

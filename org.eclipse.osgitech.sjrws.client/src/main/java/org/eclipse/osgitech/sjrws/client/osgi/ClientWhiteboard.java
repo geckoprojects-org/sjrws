@@ -11,20 +11,28 @@ package org.eclipse.osgitech.sjrws.client.osgi;
 
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.eclipse.osgitech.sjrws.client.Transports;
 import org.eclipse.osgitech.sjrws.client.propertytypes.ClientWhiteboardConstants;
+import org.eclipse.osgitech.sjrws.client.runtime.ClientFailure;
+import org.eclipse.osgitech.sjrws.client.runtime.FailedClientDTO;
+import org.eclipse.osgitech.sjrws.client.runtime.FailedClientExtensionDTO;
+import org.eclipse.osgitech.sjrws.client.runtime.JakartarsClientRuntime;
 import org.eclipse.osgitech.sjrws.client.transport.ClientTransport;
 import org.eclipse.osgitech.sjrws.osgi.UpdateWorker;
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService;
 import org.osgi.annotation.bundle.Capability;
+import org.osgi.annotation.bundle.Requirement;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceReference;
 import org.osgi.service.component.AnyService;
@@ -50,6 +58,8 @@ import jakarta.ws.rs.ext.RuntimeDelegate;
 @Capability(namespace = "osgi.service", attribute = "objectClass:List<String>=\"jakarta.ws.rs.client.ClientBuilder\"", uses = {
 		ClientBuilder.class, SseEventSourceFactory.class })
 @Capability(namespace = "osgi.service", attribute = "objectClass:List<String>=\"jakarta.ws.rs.client.Client\"", uses = Client.class)
+@Capability(namespace = "osgi.service", attribute = "objectClass:List<String>=\"org.eclipse.osgitech.sjrws.client.runtime.JakartarsClientRuntime\"", uses = JakartarsClientRuntime.class)
+@Requirement(namespace = "osgi.service", filter = "(objectClass=org.eclipse.osgitech.sjrws.client.transport.ClientTransport)", effective = "active")
 public final class ClientWhiteboard {
 
 	private static final Logger LOG = System.getLogger(ClientWhiteboard.class.getName());
@@ -58,10 +68,10 @@ public final class ClientWhiteboard {
 			+ JakartarsWhiteboardConstants.JAKARTA_RS_EXTENSION + "=true))";
 
 	/** Cannot be configured, so it is there from the start and never replaced. */
-	private static final ClientDefinition DEFAULT = ClientDefinition.of(ClientWhiteboardConstants.DEFAULT_CLIENT, Map.of());
+	private static final ClientDefinition DEFAULT = ClientDefinition.of(null, Map.of());
 
-	/** How long a service event waits for requests which use the service. */
-	private static final int GRACE_SECONDS = 5;
+	/** How long an event waits until the clients are updated. */
+	private static final int UPDATE_SECONDS = 5;
 
 	private final BundleContext context;
 	private final UpdateWorker worker = new UpdateWorker("sjrws-client-whiteboard", this::update);
@@ -72,8 +82,14 @@ public final class ClientWhiteboard {
 	private volatile boolean started;
 	private volatile boolean closing;
 
-	/** Only used by the worker. */
-	private final Map<String, NamedClient> clients = new HashMap<>();
+	/** Only changed by the worker. */
+	private final Map<String, NamedClient> clients = new ConcurrentHashMap<>();
+
+	/** Only used by the worker, by the PID. */
+	private final Map<String, FailedClientDTO> invalid = new TreeMap<>();
+	/** The failures which are in the log. Only used by the worker. */
+	private Map<String, Failure> reported = Map.of();
+	private ClientRuntime runtime;
 
 	/** @param delegate not used here, but the API needs it */
 	@Activate
@@ -87,13 +103,13 @@ public final class ClientWhiteboard {
 	void start() {
 		started = true;
 		// the default client is available as soon as the component is active
-		worker.await(worker.schedule(), GRACE_SECONDS);
+		worker.await(worker.schedule(), UPDATE_SECONDS);
 	}
 
 	@Deactivate
 	void stop() {
 		closing = true;
-		worker.await(worker.schedule(), GRACE_SECONDS);
+		worker.await(worker.schedule(), UPDATE_SECONDS);
 		Transports.set(null);
 	}
 
@@ -115,12 +131,14 @@ public final class ClientWhiteboard {
 	synchronized void bindTransport(ServiceReference<ClientTransport> reference, ClientTransport transport) {
 		transports.put(reference, transport);
 		publishTransports();
+		schedule();
 	}
 
 	synchronized void unbindTransport(ServiceReference<ClientTransport> reference) {
 		transports.remove(reference);
 		if (!closing) {
 			publishTransports();
+			schedule();
 		}
 	}
 
@@ -147,13 +165,19 @@ public final class ClientWhiteboard {
 	void unbindService(ServiceReference<Object> reference) {
 		WhiteboardService service = services.remove(reference);
 		if (service != null) {
+			int grace = clients.values().stream().mapToInt(c -> c.graceSeconds(service)).max().orElse(0);
 			service.setGone();
-			worker.await(CompletableFuture.allOf(schedule(), service.unused()), GRACE_SECONDS);
+			worker.await(schedule(), UPDATE_SECONDS);
+			if (grace > 0) {
+				worker.await(service.unused(), grace);
+			}
 		}
 	}
 
 	private void update() {
-		Map<String, ClientDefinition> wanted = closing ? Map.of() : definitions();
+		Map<String, Failure> failures = new TreeMap<>();
+		invalid.clear();
+		Map<String, ClientDefinition> wanted = closing ? Map.of() : definitions(failures);
 		clients.entrySet().removeIf(e -> {
 			boolean remove = !wanted.containsKey(e.getKey());
 			if (remove) {
@@ -161,27 +185,94 @@ public final class ClientWhiteboard {
 			}
 			return remove;
 		});
-		wanted.forEach((name, definition) -> {
-			try {
-				clients.computeIfAbsent(name, n -> new NamedClient(context)).update(definition, services.values());
-			} catch (RuntimeException e) {
-				LOG.log(Level.ERROR, "The client " + name + " could not be updated", e);
+		wanted.forEach((name, definition) -> clients.computeIfAbsent(name, n -> new NamedClient(context)).update(definition,
+				services.values()));
+		if (closing) {
+			if (runtime != null) {
+				runtime.close();
 			}
-		});
+			return;
+		}
+		List<FailedClientDTO> failedClients = new ArrayList<>(invalid.values());
+		for (NamedClient client : clients.values()) {
+			if (client.failure() != null) {
+				ClientDefinition definition = client.definition();
+				failures.put(definition.toString(), client.failure());
+				failedClients.add(failed(definition.name(), definition.pid(), client.failure()));
+			}
+		}
+		List<FailedClientExtensionDTO> failedExtensions = failedExtensions(wanted.values(), failures);
+		report(failures);
+		if (runtime == null) {
+			runtime = new ClientRuntime(context);
+		}
+		runtime.publish(clients.values().stream().filter(c -> c.failure() == null).map(NamedClient::toDTO).toList(), failedClients,
+				failedExtensions);
 	}
 
-	private Map<String, ClientDefinition> definitions() {
+	private List<FailedClientExtensionDTO> failedExtensions(Collection<ClientDefinition> definitions, Map<String, Failure> failures) {
+		List<FailedClientExtensionDTO> result = new ArrayList<>();
+		for (WhiteboardService service : services.values()) {
+			Failure failure = service.gone() ? null : ClientExtensions.problem(service, definitions);
+			if (failure == null) {
+				failure = clients.values().stream().map(c -> c.failed().get(service.properties())).filter(Objects::nonNull)
+						.findFirst().orElse(null);
+			}
+			if (failure != null) {
+				failures.put("extension (" + service + ')', failure);
+				FailedClientExtensionDTO dto = NamedClient.describe(new FailedClientExtensionDTO(), service, service.properties());
+				dto.failureReason = failure.reason();
+				dto.message = failure.message();
+				result.add(dto);
+			}
+		}
+		return result;
+	}
+
+	private static FailedClientDTO failed(String name, String pid, Failure failure) {
+		FailedClientDTO result = new FailedClientDTO();
+		result.name = name;
+		result.pid = pid;
+		result.failureReason = failure.reason();
+		result.message = failure.message();
+		result.unsatisfiedFilters = failure.filters().toArray(String[]::new);
+		return result;
+	}
+
+	/** Logs what does not work since the last update, and what works again. */
+	private void report(Map<String, Failure> failures) {
+		failures.forEach((subject, failure) -> {
+			if (!failure.isSame(reported.get(subject))) {
+				LOG.log(failure.isTemporary() ? Level.INFO : Level.WARNING,
+						"The " + subject + " is not available: " + failure.message(), failure.cause());
+			}
+		});
+		for (String subject : reported.keySet()) {
+			if (!failures.containsKey(subject)) {
+				LOG.log(Level.INFO, "The problem with the {0} is solved", subject);
+			}
+		}
+		reported = failures;
+	}
+
+	private Map<String, ClientDefinition> definitions(Map<String, Failure> failures) {
 		Map<String, ClientDefinition> result = new HashMap<>();
 		result.put(ClientWhiteboardConstants.DEFAULT_CLIENT, DEFAULT);
 		// sorted, so that it does not depend on chance which one gets a name
 		new TreeMap<>(configurations).forEach((pid, configuration) -> {
 			String name = ClientDefinition.name(pid, configuration);
+			Failure failure = null;
 			try {
-				if (result.putIfAbsent(name, ClientDefinition.of(name, configuration)) != null) {
-					LOG.log(Level.ERROR, "The name {0} is already used by another client, {1} is ignored", name, pid);
+				ClientDefinition other = result.putIfAbsent(name, ClientDefinition.of(pid, configuration));
+				if (other != null) {
+					failure = new Failure(ClientFailure.DUPLICATE_NAME, "its name is already used by the " + other);
 				}
 			} catch (IllegalArgumentException e) {
-				LOG.log(Level.ERROR, "The configuration " + pid + " is not valid", e);
+				failure = new Failure(ClientFailure.VALIDATION_FAILED, e.getMessage(), List.of(), e.getCause());
+			}
+			if (failure != null) {
+				failures.put("client \"" + name + "\" (" + pid + ')', failure);
+				invalid.put(pid, failed(name, pid, failure));
 			}
 		});
 		return result;
