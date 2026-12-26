@@ -125,7 +125,8 @@ final class Deployment {
 			}
 		}
 		try {
-			handler = new ApplicationHandler(context + target.base, application, config, resources, List.of(new PromiseAdapter()));
+			handler = new ApplicationHandler(context + target.base, target.base, application, config, resources,
+					List.of(new PromiseAdapter()));
 		} catch (InvalidComponentException e) {
 			throw invalid(owner(e.component()), e.getCause());
 		} catch (RuntimeException | LinkageError e) {
