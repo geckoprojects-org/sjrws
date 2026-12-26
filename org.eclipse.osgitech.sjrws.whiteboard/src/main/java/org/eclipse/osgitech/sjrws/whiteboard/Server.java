@@ -89,8 +89,19 @@ final class Server {
 		}
 	}
 
-	boolean isCurrent(ServerTransport wantedTransport, Settings wantedSettings) {
-		return uses(wantedTransport) && settings.equals(wantedSettings);
+	/** Whether it can go on with other settings, see {@link #with}. */
+	boolean canUse(ServerTransport wantedTransport, Settings wantedSettings) {
+		return uses(wantedTransport) && settings.sameServer(wantedSettings);
+	}
+
+	boolean hasRuntimeProperties(Settings wantedSettings) {
+		return settings.sameRuntimeProperties(wantedSettings);
+	}
+
+	/** The same server with other properties for the runtime service. No connection is touched. */
+	Server with(Settings other) {
+		return new Server(transport, new Settings(other.runtimeProperties(), settings.options(), settings.context()), router,
+				connector);
 	}
 
 	boolean uses(ServerTransport other) {

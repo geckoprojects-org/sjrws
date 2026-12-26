@@ -175,9 +175,26 @@ final class Selection {
 		/** The base path of an application including its {@code @ApplicationPath}, only called if the service can be used. */
 		String base(Candidate application);
 
-		/** A failure which was found by an earlier attempt to use the service, {@code null} if there is none. */
+		/**
+		 * A failure which was found by an earlier attempt to use the service, {@code null} if there is none.
+		 * Also called for the implicit default application.
+		 */
 		Failure failure(Candidate candidate);
 	}
+
+	/** For the time in which there is no server. */
+	private static final Inspector NOTHING = new Inspector() {
+
+		@Override
+		public String base(Candidate application) {
+			return "";
+		}
+
+		@Override
+		public Failure failure(Candidate candidate) {
+			return null;
+		}
+	};
 
 	final List<Candidate> candidates = new ArrayList<>();
 	final List<Target> targets = new ArrayList<>();
@@ -232,6 +249,11 @@ final class Selection {
 			}
 		}
 		return true;
+	}
+
+	/** Without any service. */
+	static Selection empty() {
+		return new Selection(List.of(), Map.of(), NOTHING);
 	}
 
 	/** The filter can be wrong, then the service is reported as a failure. */
@@ -313,10 +335,13 @@ final class Selection {
 					JakartarsWhiteboardConstants.JAKARTA_RS_DEFAULT_APPLICATION);
 			implicitDefault = new Candidate(null, new Properties(properties, -1, Integer.MIN_VALUE), Role.APPLICATION);
 			Candidate other = bases.get("");
-			if (other == null) {
-				targets.add(new Target(implicitDefault, ""));
-			} else {
+			if (other != null) {
 				implicitDefault.failure = shadowed("", other);
+			} else {
+				implicitDefault.failure = inspector.failure(implicitDefault);
+				if (!implicitDefault.failed()) {
+					targets.add(new Target(implicitDefault, ""));
+				}
 			}
 		}
 	}

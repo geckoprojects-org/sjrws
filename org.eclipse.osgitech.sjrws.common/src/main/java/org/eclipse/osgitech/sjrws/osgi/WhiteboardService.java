@@ -87,8 +87,8 @@ public final class WhiteboardService {
 	private volatile Properties properties;
 	private volatile boolean gone;
 
-	/** Only used by the worker. */
-	private Class<?> type;
+	/** Never changes once it is known. */
+	private volatile Class<?> type;
 
 	/** Everything below is guarded by this. */
 	private int uses;
@@ -249,28 +249,30 @@ public final class WhiteboardService {
 	}
 
 	/**
-	 * The class of the service. Only called by the worker, and only the first call needs an instance.
+	 * The class of the service. Only the first call needs an instance, because getting it each time
+	 * would activate a component again and again which nobody uses.
 	 *
 	 * @return {@code null} if the service is not available
 	 */
 	public Class<?> type() {
-		if (!retain()) {
-			return null;
+		Class<?> known = type;
+		if (known != null) {
+			return known;
 		}
-		if (type == null) {
-			if (perRequest) {
-				Object service = acquire();
-				if (service != null) {
-					type = service.getClass();
-					giveBack(service);
-				}
-			} else {
-				synchronized (this) {
-					type = shared.getClass();
-				}
+		if (perRequest) {
+			Object service = acquire();
+			if (service != null) {
+				known = service.getClass();
+				giveBack(service);
+			}
+		} else if (retain()) {
+			synchronized (this) {
+				// it can be unregistered since then
+				known = shared == null ? null : shared.getClass();
 			}
 		}
-		return type;
+		type = known;
+		return known;
 	}
 
 	/** The opposite of {@link #retain()}: the instance is returned as soon as no request uses it. */
