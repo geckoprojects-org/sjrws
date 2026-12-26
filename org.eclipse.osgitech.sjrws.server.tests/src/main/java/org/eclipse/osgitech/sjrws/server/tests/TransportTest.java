@@ -43,6 +43,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.eclipse.osgitech.sjrws.server.ApplicationHandler;
 import org.eclipse.osgitech.sjrws.server.Router;
@@ -89,6 +90,7 @@ public class TransportTest {
 
 		final CountDownLatch entered = new CountDownLatch(1);
 		final CountDownLatch release = new CountDownLatch(1);
+		final AtomicInteger streamed = new AtomicInteger();
 
 		@GET
 		public String get(@QueryParam("n") int n, @Context UriInfo uri) {
@@ -139,11 +141,18 @@ public class TransportTest {
 		@Path("stream")
 		public StreamingOutput stream(@QueryParam("n") int n) {
 			return out -> {
+				streamed.incrementAndGet();
 				byte[] bytes = new byte[1024];
 				for (int i = 0; i < n; i += bytes.length) {
 					out.write(bytes);
 				}
 			};
+		}
+
+		@GET
+		@Path("unchanged")
+		public Response unchanged() {
+			return Response.notModified().build();
 		}
 
 		@GET
@@ -456,6 +465,11 @@ public class TransportTest {
 
 	/** @return the next response, {@code null} if the server closed the connection instead */
 	private static Reply reply(Socket socket) throws IOException {
+		return reply(socket, false);
+	}
+
+	/** @param head whether it is the response to a HEAD request, which has no body whatever its headers say */
+	private static Reply reply(Socket socket, boolean head) throws IOException {
 		InputStream in = socket.getInputStream();
 		String status;
 		try {
@@ -473,7 +487,10 @@ public class TransportTest {
 			headers.put(line.substring(0, colon).toLowerCase(Locale.ROOT), line.substring(colon + 1).strip());
 		}
 		byte[] body;
-		if (headers.containsKey("content-length")) {
+		int code = Integer.parseInt(status.substring(9, 12));
+		if (head || code == 204 || code == 304) {
+			body = new byte[0];
+		} else if (headers.containsKey("content-length")) {
 			body = in.readNBytes(Integer.parseInt(headers.get("content-length")));
 		} else if (headers.containsKey("transfer-encoding")) {
 			ByteArrayOutputStream chunks = new ByteArrayOutputStream();
@@ -486,7 +503,7 @@ public class TransportTest {
 		} else {
 			body = in.readAllBytes();
 		}
-		return new Reply(Integer.parseInt(status.substring(9, 12)), headers, body);
+		return new Reply(code, headers, body);
 	}
 
 	/** @return the status of a simple request on a connection of its own, -1 if there is no answer */
@@ -546,6 +563,34 @@ public class TransportTest {
 				assertNull(reply.headers().get("transfer-encoding"));
 				assertEquals(100_352, reply.body().length);
 			}
+		}
+	}
+
+	/**
+	 * The answer to HEAD has the headers of the answer to GET, but no body. A length which is not known
+	 * must not be announced as 0, and the next response has to start where the client expects it.
+	 */
+	@Test
+	void headHasNoBodyAndNoWrongLength() throws Exception {
+		start();
+		try (Socket socket = connect()) {
+			send(socket, "HEAD /?n=1 HTTP/1.1\r\n" + HOST + "\r\n");
+			Reply known = reply(socket, true);
+			assertEquals(200, known.status());
+			assertEquals("5", known.headers().get("content-length"));
+			send(socket, "HEAD /stream?n=100000 HTTP/1.1\r\n" + HOST + "\r\n");
+			Reply unknown = reply(socket, true);
+			assertEquals(200, unknown.status());
+			assertNull(unknown.headers().get("content-length"), "the length is not known");
+			assertEquals(0, service.streamed.get(), "the entity is not needed");
+			send(socket, "GET /unchanged HTTP/1.1\r\n" + HOST + "\r\n");
+			Reply unchanged = reply(socket);
+			assertEquals(304, unchanged.status());
+			assertNull(unchanged.headers().get("content-length"), "it would be the length of the entity which was not sent");
+			send(socket, "GET /?n=7 HTTP/1.1\r\n" + HOST + "\r\n");
+			Reply next = reply(socket);
+			assertEquals(200, next.status());
+			assertEquals("7http", new String(next.body(), StandardCharsets.ISO_8859_1));
 		}
 	}
 

@@ -27,6 +27,12 @@ import jakarta.ws.rs.core.SecurityContext;
 @ConsumerType
 public interface Exchange {
 
+	/**
+	 * Length for {@link #commit} of a response which has no body by definition: the answer to a HEAD
+	 * request and those with the status 1xx, 204 or 304. Its headers describe the body which is not sent.
+	 */
+	long NO_BODY = -2;
+
 	String method();
 
 	/** The path of the request target as it was received, not decoded. */
@@ -69,10 +75,14 @@ public interface Exchange {
 	/**
 	 * Sends status and headers, called at most once. Header names and values are already checked.
 	 *
-	 * @param headers must not be changed. Content-Length is only contained for the answer to a HEAD
-	 *                request, in all other cases the transport adds it
-	 * @param length  length of the body, 0 if there is none and -1 if it is not known
-	 * @return the body, {@code flush()} must send everything which was written so far to the client
+	 * @param headers must not be changed. Content-Length is only contained with {@link #NO_BODY}, if the
+	 *                length of the body which is not sent is known. In all other cases the transport adds it
+	 * @param length  length of the body: 0 if it is empty, which the transport announces with
+	 *                {@code Content-Length: 0}, and -1 if it is not known. With {@link #NO_BODY} the
+	 *                transport sends the headers as they are. It must neither add a Content-Length or
+	 *                Transfer-Encoding of its own nor send anything of a body
+	 * @return the body, {@code flush()} must send everything which was written so far to the client.
+	 *         What is written to the body of a response without one is dropped
 	 */
 	OutputStream commit(int status, MultivaluedMap<String, String> headers, long length) throws IOException;
 

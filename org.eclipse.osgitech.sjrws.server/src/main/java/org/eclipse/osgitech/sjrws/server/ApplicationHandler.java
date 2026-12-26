@@ -101,6 +101,10 @@ public final class ApplicationHandler {
 	private static final Type PARTS = new GenericType<List<EntityPart>>() {
 	}.getType();
 
+	/** Replaces the entity of the answer to a HEAD request. */
+	private static final StreamingOutput NOTHING = out -> {
+	};
+
 	/** Standard property which disables the search for features with the {@link ServiceLoader}. */
 	private static final String LOAD_SERVICES = "jakarta.ws.rs.loadServices";
 
@@ -958,6 +962,11 @@ public final class ApplicationHandler {
 		}
 		MediaType mediaType = response.getMediaType();
 		stream.streaming = entity instanceof StreamingOutput;
+		if (stream.head && stream.streaming) {
+			// nobody gets what it would write, and it can be endless. Interceptors still see the headers
+			stream.skipped = true;
+			entity = NOTHING;
+		}
 		OutputStream out = context.getEntityStream();
 		MessageBodies.write(providers, request.chain().writerInterceptors(), entity, entity.getClass(), response.getEntityType(),
 				response.getEntityAnnotations(), mediaType, response.getMetadata(), out, request.properties);

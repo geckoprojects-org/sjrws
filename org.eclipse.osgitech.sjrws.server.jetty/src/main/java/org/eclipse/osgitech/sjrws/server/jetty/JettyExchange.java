@@ -20,6 +20,8 @@ import org.eclipse.jetty.io.Content;
 import org.eclipse.jetty.io.EofException;
 import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.Response;
+import org.eclipse.jetty.util.Blocker;
+import org.eclipse.jetty.util.BufferUtil;
 import org.eclipse.jetty.util.Callback;
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
@@ -143,7 +145,14 @@ final class JettyExchange implements Exchange {
 		if (length > 0) {
 			response.getHeaders().put(HttpHeader.CONTENT_LENGTH, length);
 		}
-		out = length == 0 ? OutputStream.nullOutputStream() : Response.asBufferedOutputStream(request, response);
+		if (length == NO_BODY) {
+			// Jetty would announce the length 0 for a response which is complete before its headers are sent
+			try (Blocker.Callback sent = Blocker.callback()) {
+				response.write(false, BufferUtil.EMPTY_BUFFER, sent);
+				sent.block();
+			}
+		}
+		out = length == 0 || length == NO_BODY ? OutputStream.nullOutputStream() : Response.asBufferedOutputStream(request, response);
 		return out;
 	}
 

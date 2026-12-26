@@ -145,7 +145,11 @@ final class ServletExchange implements Exchange {
 		if (length > 0) {
 			response.setContentLengthLong(length);
 		}
-		return length == 0 ? OutputStream.nullOutputStream() : response.getOutputStream();
+		if (length == NO_BODY) {
+			// a container announces the length 0 for a response which is complete before its headers are sent
+			response.flushBuffer();
+		}
+		return length == 0 || length == NO_BODY ? OutputStream.nullOutputStream() : response.getOutputStream();
 	}
 
 	@Override

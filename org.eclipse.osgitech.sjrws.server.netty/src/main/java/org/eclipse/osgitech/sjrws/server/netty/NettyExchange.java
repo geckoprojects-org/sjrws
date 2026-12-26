@@ -121,14 +121,14 @@ final class NettyExchange implements Exchange {
 		responseHeaders.forEach((name, values) -> response.headers().add(name, values));
 		if (length > 0) {
 			response.headers().set(HttpHeaderNames.CONTENT_LENGTH, length);
-		} else if (length < 0) {
+		} else if (length == -1) {
 			if (chunks) {
 				response.headers().set(HttpHeaderNames.TRANSFER_ENCODING, HttpHeaderValues.CHUNKED);
 			} else {
 				// the end of the connection is the end of the body
 				keepAlive = false;
 			}
-		} else if (status >= 200 && status != 204 && status != 304 && !responseHeaders.containsKey("Content-Length")) {
+		} else if (length == 0) {
 			response.headers().set(HttpHeaderNames.CONTENT_LENGTH, 0);
 		}
 		// the handler asks for the end of the connection, or the client may or may not send the body it announced
@@ -143,7 +143,7 @@ final class NettyExchange implements Exchange {
 			response.headers().set(HttpHeaderNames.DATE, HttpDate.now());
 		}
 		context.write(response);
-		if (length == 0) {
+		if (length == 0 || length == NO_BODY) {
 			out = OutputStream.nullOutputStream();
 		} else {
 			responseBody = new ResponseBody(context, options.requestTimeout());
