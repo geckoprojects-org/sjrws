@@ -87,6 +87,9 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 	final ApplicationHandler application;
 	final Exchange exchange;
 	final ServerOptions options;
+
+	/** The server which received the request. */
+	Router server;
 	final AtomicBoolean responded = new AtomicBoolean();
 	/** Registered by any thread while another one completes the request. */
 	final List<CompletionCallback> completionCallbacks = new CopyOnWriteArrayList<>();

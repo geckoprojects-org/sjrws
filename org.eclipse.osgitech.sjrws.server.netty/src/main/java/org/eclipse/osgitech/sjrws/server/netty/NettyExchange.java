@@ -116,6 +116,12 @@ final class NettyExchange implements Exchange {
 	}
 
 	@Override
+	public boolean onDisconnect(Runnable listener) {
+		connection.watch(context, body, listener);
+		return true;
+	}
+
+	@Override
 	public OutputStream commit(int status, MultivaluedMap<String, String> responseHeaders, long length) throws IOException {
 		HttpResponse response = new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(status));
 		responseHeaders.forEach((name, values) -> response.headers().add(name, values));

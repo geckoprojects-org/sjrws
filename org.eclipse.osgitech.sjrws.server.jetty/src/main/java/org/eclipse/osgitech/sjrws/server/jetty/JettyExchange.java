@@ -12,6 +12,7 @@ package org.eclipse.osgitech.sjrws.server.jetty;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.jetty.http.HttpField;
@@ -136,6 +137,21 @@ final class JettyExchange implements Exchange {
 	@Override
 	public <T> T unwrap(Class<T> type) {
 		return type.isInstance(request) ? type.cast(request) : type.isInstance(response) ? type.cast(response) : null;
+	}
+
+	/**
+	 * Jetty reports a stream which the client reset, as HTTP/2 allows. A connection with HTTP/1.1 is not
+	 * read while a request is processed, so its end is only noticed when something is written.
+	 */
+	@Override
+	public boolean onDisconnect(Runnable listener) {
+		request.addFailureListener(failure -> {
+			// a connection on which nothing happens is normal for a suspended request
+			if (!ended.get() && !(failure instanceof TimeoutException)) {
+				listener.run();
+			}
+		});
+		return false;
 	}
 
 	@Override

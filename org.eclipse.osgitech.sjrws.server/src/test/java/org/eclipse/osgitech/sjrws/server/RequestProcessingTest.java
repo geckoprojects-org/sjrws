@@ -22,6 +22,7 @@ import java.lang.annotation.Target;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -279,6 +280,13 @@ class RequestProcessingTest {
 		public void suspended(@Suspended AsyncResponse response) {
 			pending = response;
 		}
+
+		/** Never completed. */
+		@GET
+		@Path("stage")
+		public CompletionStage<String> stage() {
+			return new CompletableFuture<>();
+		}
 	}
 
 	/** Shared by all requests, so its field gets a proxy. */
@@ -446,7 +454,11 @@ class RequestProcessingTest {
 	}
 
 	private static Router router(ApplicationHandler handler) {
-		Router router = new Router(ServerOptions.of(java.util.Map.of()));
+		return router(handler, Map.of());
+	}
+
+	private static Router router(ApplicationHandler handler, Map<String, Object> options) {
+		Router router = new Router(ServerOptions.of(options));
 		router.setApplications(List.of(handler));
 		return router;
 	}
@@ -490,6 +502,88 @@ class RequestProcessingTest {
 		router.setApplications(List.of());
 		handler.retire(idle::countDown);
 		assertTrue(idle.await(10, TimeUnit.SECONDS), "the request is still counted as running");
+	}
+
+	private static void assertIdle(Router router, ApplicationHandler handler) throws InterruptedException {
+		CountDownLatch idle = new CountDownLatch(1);
+		router.setApplications(List.of());
+		handler.retire(idle::countDown);
+		assertTrue(idle.await(10, TimeUnit.SECONDS), "the request is still counted as running");
+	}
+
+	/** Nobody waits for the response, so the request must not keep anything until the application answers it. */
+	@Test
+	void clientWhichIsGoneEndsASuspendedRequest() throws InterruptedException {
+		ApplicationHandler handler = ApplicationHandler.of(application(Set.of(Async.class)), "");
+		Router router = router(handler);
+		CALLBACKS.set(0);
+		FakeExchange exchange = get(router, "/async/cb");
+		AsyncResponse response = pending;
+		assertTrue(response.isSuspended());
+		exchange.disconnect();
+		assertTrue(exchange.await().aborted, exchange.toString());
+		assertEquals(-1, exchange.status);
+		assertEquals(2, CALLBACKS.get(), "connection and completion callback");
+		assertFalse(response.isSuspended());
+		assertFalse(response.isCancelled());
+		assertFalse(response.resume("too late"));
+		assertIdle(router, handler);
+	}
+
+	@Test
+	void clientWhichIsGoneEndsAnEventStream() throws InterruptedException {
+		ApplicationHandler handler = ApplicationHandler.of(application(Set.of(Events.class)), "");
+		Router router = router(handler);
+		FakeExchange exchange = get(router, "/sse/open");
+		exchange.awaitFlush();
+		SseEventSink sink = lastSink;
+		assertFalse(sink.isClosed());
+		exchange.disconnect();
+		assertTrue(exchange.await().aborted, exchange.toString());
+		assertTrue(sink.isClosed());
+		assertIdle(router, handler);
+	}
+
+	@Test
+	void clientWhichIsGoneEndsAPendingResult() throws InterruptedException {
+		ApplicationHandler handler = ApplicationHandler.of(application(Set.of(Async.class)), "");
+		Router router = router(handler);
+		FakeExchange exchange = get(router, "/async/stage");
+		assertTrue(exchange.suspended);
+		exchange.disconnect();
+		assertTrue(exchange.await().aborted, exchange.toString());
+		assertIdle(router, handler);
+	}
+
+	/** An application which never answers must not keep requests for ever. */
+	@Test
+	void suspendedRequestWithoutTimeoutGetsTheOneOfTheServer() throws InterruptedException {
+		ApplicationHandler handler = ApplicationHandler.of(application(Set.of(Async.class)), "");
+		Router router = router(handler, Map.of(ServerOptions.SUSPEND_TIMEOUT, 1));
+		try (Log log = new Log()) {
+			FakeExchange suspended = get(router, "/async/wait");
+			FakeExchange stage = get(router, "/async/stage");
+			assertEquals(503, suspended.await().status);
+			assertEquals(503, stage.await().status);
+			assertTrue(suspended.closed && stage.closed);
+			assertTrue(log.has(Level.WARNING, "Resume every AsyncResponse"));
+			assertTrue(log.has(Level.WARNING, "Complete every result"));
+		}
+		assertIdle(router, handler);
+	}
+
+	/** The timeout of the application replaces the one of the server, also if it is none at all. */
+	@Test
+	void timeoutOfTheApplicationHasPrecedence() throws InterruptedException {
+		Router router = router(ApplicationHandler.of(application(Set.of(Async.class)), ""), Map.of(ServerOptions.SUSPEND_TIMEOUT, 1));
+		FakeExchange exchange = get(router, "/async/wait");
+		AsyncResponse response = pending;
+		assertTrue(response.setTimeout(0, TimeUnit.SECONDS));
+		FakeExchange other = get(router, "/async/wait");
+		assertEquals(503, other.await().status);
+		assertTrue(response.isSuspended(), "ended by a timeout which was replaced");
+		assertTrue(response.resume("late"));
+		assertEquals("late", exchange.await().text());
 	}
 
 	@Test
@@ -671,7 +765,7 @@ class RequestProcessingTest {
 	void leaseIsAcquiredWithoutLockAndReleaseAfterTheEndRunsAtOnce() {
 		ApplicationHandler handler = ApplicationHandler.of(application(Set.of(Open.class)), "");
 		ServerRequest request = new ServerRequest(handler, new FakeExchange("GET", "/open"), "/open",
-				ServerOptions.of(java.util.Map.of()));
+				ServerOptions.of(Map.of()));
 		AtomicBoolean locked = new AtomicBoolean();
 		AtomicInteger released = new AtomicInteger();
 		InjectionProvider.Injection injection = () -> {

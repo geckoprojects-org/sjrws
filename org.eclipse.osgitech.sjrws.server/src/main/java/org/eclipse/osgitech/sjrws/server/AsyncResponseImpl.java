@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.eclipse.osgitech.sjrws.common.ContextLookup;
 import org.eclipse.osgitech.sjrws.common.HeaderDelegates;
+import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 
 import jakarta.ws.rs.ServiceUnavailableException;
 import jakarta.ws.rs.container.AsyncResponse;
@@ -41,7 +42,7 @@ final class AsyncResponseImpl implements AsyncResponse {
 	private static final Logger LOG = System.getLogger(AsyncResponseImpl.class.getName());
 
 	private enum State {
-		SUSPENDED, RESUMED, CANCELLED
+		SUSPENDED, RESUMED, CANCELLED, DISCONNECTED
 	}
 
 	private final ServerRequest request;
@@ -54,8 +55,24 @@ final class AsyncResponseImpl implements AsyncResponse {
 	/** Counts the timeouts which were set, to ignore those which are no longer valid. */
 	private int timeoutGeneration;
 
-	AsyncResponseImpl(ServerRequest request) {
+	/** Seconds of the timeout of the server, 0 once the application has set its own. */
+	private int defaultTimeout;
+
+	/**
+	 * @param timeoutSeconds applies until the application sets a timeout, 0 for none. A request which is
+	 *                       never resumed would otherwise keep its connection and its memory for ever
+	 */
+	AsyncResponseImpl(ServerRequest request, int timeoutSeconds) {
 		this.request = request;
+		if (timeoutSeconds > 0) {
+			setTimeout(timeoutSeconds, TimeUnit.SECONDS);
+			defaultTimeout = timeoutSeconds;
+		}
+	}
+
+	/** The client closed the connection, so there is nobody to answer. */
+	void clientGone() {
+		change(State.DISCONNECTED);
 	}
 
 	private synchronized boolean change(State newState) {
@@ -141,6 +158,7 @@ final class AsyncResponseImpl implements AsyncResponse {
 			timeout.cancel(false);
 		}
 		int generation = ++timeoutGeneration;
+		defaultTimeout = 0;
 		// the scheduler of the common pool only starts the thread, so it is never blocked
 		timeout = time <= NO_TIMEOUT ? null
 				: ForkJoinPool.commonPool().schedule(() -> Thread.startVirtualThread(() -> timedOut(generation)), time, unit);
@@ -149,11 +167,13 @@ final class AsyncResponseImpl implements AsyncResponse {
 
 	private void timedOut(int generation) {
 		TimeoutHandler handler;
+		int byDefault;
 		synchronized (this) {
 			if (generation != timeoutGeneration || state != State.SUSPENDED) {
 				return;
 			}
 			handler = timeoutHandler;
+			byDefault = defaultTimeout;
 		}
 		if (handler != null) {
 			try {
@@ -165,9 +185,14 @@ final class AsyncResponseImpl implements AsyncResponse {
 			}
 		}
 		synchronized (this) {
-			if (generation != timeoutGeneration) {
+			if (generation != timeoutGeneration || state != State.SUSPENDED) {
 				return;
 			}
+		}
+		if (byDefault > 0 && handler == null) {
+			// before the response, whose client may act on it at once
+			LOG.log(Level.WARNING, ApplicationHandler.suspendedTooLong(request, byDefault) + " Resume every AsyncResponse, "
+					+ "give it a timeout with setTimeout, or change " + ServerOptions.SUSPEND_TIMEOUT);
 		}
 		resume(new ServiceUnavailableException());
 	}

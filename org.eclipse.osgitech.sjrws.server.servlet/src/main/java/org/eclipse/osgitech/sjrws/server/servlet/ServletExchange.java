@@ -22,6 +22,8 @@ import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
 
 import jakarta.servlet.AsyncContext;
+import jakarta.servlet.AsyncEvent;
+import jakarta.servlet.AsyncListener;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.ws.rs.core.HttpHeaders;
@@ -131,6 +133,36 @@ final class ServletExchange implements Exchange {
 		async = request.startAsync();
 		// timeouts are handled by the asynchronous response
 		async.setTimeout(0);
+	}
+
+	/** Whether and when a container reports a client which is gone is up to it, most do it only for a failed write. */
+	@Override
+	public boolean onDisconnect(Runnable listener) {
+		async.addListener(new AsyncListener() {
+
+			@Override
+			public void onError(AsyncEvent event) {
+				if (!ended.get()) {
+					listener.run();
+				}
+			}
+
+			@Override
+			public void onComplete(AsyncEvent event) {
+				// the normal end
+			}
+
+			@Override
+			public void onTimeout(AsyncEvent event) {
+				// there is none, see suspend()
+			}
+
+			@Override
+			public void onStartAsync(AsyncEvent event) {
+				// only this exchange starts it
+			}
+		});
+		return false;
 	}
 
 	@Override

@@ -30,6 +30,10 @@ import org.eclipse.osgitech.sjrws.spi.TlsOptions;
  * @param maxEntitySize   largest accepted request entity in bytes, applied by the {@link RequestHandler}
  * @param maxHeaderSize   largest accepted size of all request headers in bytes
  * @param maxRequests     number of requests which are processed at the same time, others wait up to a second and then get the status 503
+ * @param maxSuspended    number of requests which wait for their response without a thread, and of event
+ *                        streams. Further ones get the status 503. Applied by the {@link RequestHandler}
+ * @param suspendTimeout  seconds after which a suspended request without a timeout of its own gets the
+ *                        status 503, 0 for no limit. Applied by the {@link RequestHandler}
  * @param maxConnections  number of open connections
  * @param requestTimeout  seconds a client has to send a request
  * @param idleTimeout     seconds after which an unused connection is closed
@@ -40,8 +44,8 @@ import org.eclipse.osgitech.sjrws.spi.TlsOptions;
  * @param properties      all properties, for settings which only one transport has. Their names start
  *                        with {@code sjrws.} and the name of the transport
  */
-public record ServerOptions(String host, int port, long maxEntitySize, int maxHeaderSize, int maxRequests, int maxConnections,
-		int requestTimeout, int idleTimeout, int shutdownTimeout, Set<String> allowedHosts, boolean securityHeaders,
+public record ServerOptions(String host, int port, long maxEntitySize, int maxHeaderSize, int maxRequests, int maxSuspended,
+		int suspendTimeout, int maxConnections, int requestTimeout, int idleTimeout, int shutdownTimeout, Set<String> allowedHosts, boolean securityHeaders,
 		TlsOptions tls, Map<String, Object> properties) {
 
 	private static final String PREFIX = "sjrws.";
@@ -50,6 +54,8 @@ public record ServerOptions(String host, int port, long maxEntitySize, int maxHe
 	public static final String MAX_ENTITY_SIZE = "sjrws.max.entity.size";
 	public static final String MAX_HEADER_SIZE = "sjrws.max.header.size";
 	public static final String MAX_REQUESTS = "sjrws.max.requests";
+	public static final String MAX_SUSPENDED = "sjrws.max.suspended";
+	public static final String SUSPEND_TIMEOUT = "sjrws.suspend.timeout";
 	public static final String MAX_CONNECTIONS = "sjrws.max.connections";
 	public static final String REQUEST_TIMEOUT = "sjrws.request.timeout";
 	public static final String IDLE_TIMEOUT = "sjrws.idle.timeout";
@@ -85,6 +91,8 @@ public record ServerOptions(String host, int port, long maxEntitySize, int maxHe
 				settings.number(name(MAX_ENTITY_SIZE), 1024 * 1024, 0, Long.MAX_VALUE),
 				(int) settings.number(name(MAX_HEADER_SIZE), 32 * 1024, 1024, 1024 * 1024),
 				(int) settings.number(name(MAX_REQUESTS), 64, 1, Integer.MAX_VALUE),
+				(int) settings.number(name(MAX_SUSPENDED), 64, 0, Integer.MAX_VALUE),
+				(int) settings.number(name(SUSPEND_TIMEOUT), 60, 0, 86400),
 				(int) settings.number(name(MAX_CONNECTIONS), 256, 1, Integer.MAX_VALUE),
 				(int) settings.number(name(REQUEST_TIMEOUT), 30, 1, 86400),
 				(int) settings.number(name(IDLE_TIMEOUT), 30, 1, 86400),
@@ -136,7 +144,8 @@ public record ServerOptions(String host, int port, long maxEntitySize, int maxHe
 	 */
 	public ServerOptions withoutHostDefaults() {
 		return properties.containsKey(ALLOWED_HOSTS) ? this
-				: new ServerOptions(host, port, maxEntitySize, maxHeaderSize, maxRequests, maxConnections, requestTimeout,
+				: new ServerOptions(host, port, maxEntitySize, maxHeaderSize, maxRequests, maxSuspended, suspendTimeout,
+						maxConnections, requestTimeout,
 						idleTimeout, shutdownTimeout, Set.of(), securityHeaders, tls, properties);
 	}
 

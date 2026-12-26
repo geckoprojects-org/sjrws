@@ -42,6 +42,8 @@ class FakeExchange implements Exchange {
 
 	/** Lets the connection fail as if the client was gone. */
 	volatile boolean failWrites;
+	volatile boolean suspended;
+	private volatile Runnable onDisconnect;
 
 	FakeExchange(String method, String target) {
 		this.method = method;
@@ -89,6 +91,22 @@ class FakeExchange implements Exchange {
 	@Override
 	public String localAuthority() {
 		return "localhost:1";
+	}
+
+	@Override
+	public void suspend() {
+		suspended = true;
+	}
+
+	@Override
+	public boolean onDisconnect(Runnable listener) {
+		onDisconnect = listener;
+		return true;
+	}
+
+	/** The client closes the connection. */
+	void disconnect() {
+		onDisconnect.run();
 	}
 
 	@Override

@@ -92,7 +92,7 @@ public final class Bootstrap implements ServerProvider {
 		boolean https = "HTTPS".equalsIgnoreCase(configuration.protocol());
 		Map<String, Object> properties = new HashMap<>();
 		for (String name : List.of(ServerOptions.MAX_ENTITY_SIZE, ServerOptions.MAX_HEADER_SIZE, ServerOptions.MAX_REQUESTS,
-				ServerOptions.MAX_CONNECTIONS, ServerOptions.REQUEST_TIMEOUT, ServerOptions.IDLE_TIMEOUT,
+				ServerOptions.MAX_SUSPENDED, ServerOptions.SUSPEND_TIMEOUT, ServerOptions.MAX_CONNECTIONS, ServerOptions.REQUEST_TIMEOUT, ServerOptions.IDLE_TIMEOUT,
 				ServerOptions.ALLOWED_HOSTS, ServerOptions.SECURITY_HEADERS)) {
 			Object value = configuration.property(name);
 			if (value != null) {

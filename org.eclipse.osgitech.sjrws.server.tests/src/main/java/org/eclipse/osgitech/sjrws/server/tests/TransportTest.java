@@ -40,8 +40,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.Set;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -68,6 +70,8 @@ import jakarta.ws.rs.client.ClientBuilder;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.client.WebTarget;
 import jakarta.ws.rs.container.AsyncResponse;
+import jakarta.ws.rs.container.CompletionCallback;
+import jakarta.ws.rs.container.ConnectionCallback;
 import jakarta.ws.rs.container.Suspended;
 import jakarta.ws.rs.core.Application;
 import jakarta.ws.rs.core.Context;
@@ -91,6 +95,11 @@ public class TransportTest {
 		final CountDownLatch entered = new CountDownLatch(1);
 		final CountDownLatch release = new CountDownLatch(1);
 		final AtomicInteger streamed = new AtomicInteger();
+		final BlockingQueue<AsyncResponse> suspended = new LinkedBlockingQueue<>();
+		final CountDownLatch gone = new CountDownLatch(1);
+		final CountDownLatch completed = new CountDownLatch(1);
+		final CompletableFuture<SseEventSink> sink = new CompletableFuture<>();
+		volatile Sse sse;
 
 		@GET
 		public String get(@QueryParam("n") int n, @Context UriInfo uri) {
@@ -147,6 +156,24 @@ public class TransportTest {
 					out.write(bytes);
 				}
 			};
+		}
+
+		/** Answered by the test. */
+		@GET
+		@Path("later")
+		public void later(@Suspended AsyncResponse response) {
+			response.register((ConnectionCallback) r -> gone.countDown());
+			response.register((CompletionCallback) t -> completed.countDown());
+			suspended.add(response);
+		}
+
+		/** A stream without events, which the test has to close. */
+		@GET
+		@Path("silence")
+		@Produces(MediaType.SERVER_SENT_EVENTS)
+		public void silence(@Context SseEventSink events, @Context Sse sse) {
+			this.sse = sse;
+			sink.complete(events);
 		}
 
 		@GET
@@ -741,6 +768,150 @@ public class TransportTest {
 				socket.close();
 			}
 		}
+	}
+
+	/** Whether the server tells when a client closes a connection on which nothing is sent. */
+	private boolean noticesClosedConnections() {
+		return ServiceLoader.load(ServerTransport.class).iterator().next().getClass().getName().contains("Netty");
+	}
+
+	/** The place of a request is free a moment after its client has the response. */
+	private Response whenAccepted(String path) throws InterruptedException {
+		for (long begin = System.nanoTime();;) {
+			Response response = target(client).path(path).request().get();
+			if (response.getStatus() != 503) {
+				return response;
+			}
+			response.close();
+			assertTrue(System.nanoTime() - begin < PATIENCE_NANOS, "still rejected");
+			Thread.sleep(10);
+		}
+	}
+
+	/**
+	 * Clients which wait for a long time need no thread. So they must not keep others from being served,
+	 * but their number needs a limit as well.
+	 */
+	@Test
+	void suspendedRequestsHaveALimitOfTheirOwn() throws Exception {
+		start(ServerOptions.MAX_REQUESTS, 1, ServerOptions.MAX_SUSPENDED, 2);
+		List<CompletableFuture<String>> waiting = new ArrayList<>();
+		List<AsyncResponse> suspended = new ArrayList<>();
+		for (int i = 0; i < 2; i++) {
+			waiting.add(CompletableFuture.supplyAsync(() -> target(client).path("later").request().get(String.class)));
+			suspended.add(service.suspended.poll(10, TimeUnit.SECONDS));
+		}
+		assertFalse(suspended.contains(null), "not suspended");
+		assertEquals("1http", target(client).queryParam("n", 1).request().get(String.class));
+		Response rejected = target(client).path("later").request().get();
+		assertEquals(503, rejected.getStatus());
+		assertEquals("1", rejected.getHeaderString("Retry-After"));
+		assertEquals(503, target(client).path("silence").request().get().getStatus(), "an event stream counts as well");
+		assertTrue(service.suspended.isEmpty(), "a rejected request must not reach the application");
+		suspended.forEach(each -> each.resume("late"));
+		for (CompletableFuture<String> each : waiting) {
+			assertEquals("late", each.get(10, TimeUnit.SECONDS));
+		}
+		CompletableFuture<Response> again = CompletableFuture.supplyAsync(() -> {
+			try {
+				return whenAccepted("later");
+			} catch (InterruptedException e) {
+				throw new IllegalStateException(e);
+			}
+		});
+		service.suspended.poll(10, TimeUnit.SECONDS).resume("again");
+		assertEquals("again", again.get(10, TimeUnit.SECONDS).readEntity(String.class));
+	}
+
+	/** Nothing else would end them, and their clients have to learn that this server is gone. */
+	@Test
+	void stopEndsSuspendedRequestsAndStreams() throws Exception {
+		start();
+		CompletableFuture<Response> later = CompletableFuture.supplyAsync(() -> target(client).path("later").request().get());
+		AsyncResponse suspended = service.suspended.poll(10, TimeUnit.SECONDS);
+		CompletableFuture<String> events = CompletableFuture
+				.supplyAsync(() -> target(client).path("silence").request().get(String.class));
+		SseEventSink sink = service.sink.get(10, TimeUnit.SECONDS);
+		long begin = System.nanoTime();
+		connector.stop(10);
+		connector = null;
+		assertTrue(System.nanoTime() - begin < TimeUnit.SECONDS.toNanos(8), "waited for requests which nobody else ends");
+		assertEquals(503, later.get(10, TimeUnit.SECONDS).getStatus());
+		assertTrue(suspended.isCancelled());
+		assertEquals("", events.get(10, TimeUnit.SECONDS));
+		assertTrue(sink.isClosed());
+	}
+
+	/**
+	 * A client which is gone must not keep a request for ever which waits for an answer of the
+	 * application. A server which cannot notice it ends the request after a timeout.
+	 */
+	@Test
+	void clientWhichLeavesASuspendedRequest() throws Exception {
+		boolean noticed = noticesClosedConnections();
+		start(ServerOptions.SUSPEND_TIMEOUT, noticed ? 600 : 1);
+		AsyncResponse suspended;
+		try (Socket socket = connect()) {
+			send(socket, "GET /later HTTP/1.1\r\n" + HOST + "\r\n");
+			suspended = service.suspended.poll(10, TimeUnit.SECONDS);
+			assertTrue(suspended.isSuspended());
+		}
+		assertTrue(service.completed.await(15, TimeUnit.SECONDS), "the request is still suspended");
+		assertFalse(suspended.isSuspended());
+		if (noticed) {
+			assertEquals(0, service.gone.getCount(), "the application is not told");
+			assertFalse(suspended.resume("too late"));
+		}
+		assertEquals(200, probe());
+	}
+
+	/**
+	 * A stream without events is never written, so a client which is gone would never be noticed. A
+	 * server which cannot tell it is probed with comments.
+	 */
+	@Test
+	void clientWhichLeavesAnEventStream() throws Exception {
+		start(ServerOptions.IDLE_TIMEOUT, 1);
+		SseEventSink sink;
+		try (Socket socket = connect()) {
+			send(socket, "GET /silence HTTP/1.1\r\n" + HOST + "\r\n");
+			assertEquals("HTTP/1.1 200", line(socket.getInputStream()).substring(0, 12));
+			sink = service.sink.get(10, TimeUnit.SECONDS);
+			assertFalse(sink.isClosed());
+		}
+		for (long begin = System.nanoTime(); !sink.isClosed();) {
+			assertTrue(System.nanoTime() - begin < PATIENCE_NANOS, "the stream is still open");
+			Thread.sleep(20);
+		}
+	}
+
+	/** A server which reads ahead to notice the end of the connection must not lose or reorder what it finds. */
+	@Test
+	void nextRequestWaitsForASuspendedOne() throws Exception {
+		start();
+		try (Socket socket = connect()) {
+			send(socket, "GET /later HTTP/1.1\r\n" + HOST + "\r\nGET /?n=7 HTTP/1.1\r\n" + HOST + "\r\n");
+			AsyncResponse suspended = service.suspended.poll(10, TimeUnit.SECONDS);
+			assertTrue(suspended.resume("late"));
+			assertEquals("late", new String(reply(socket).body(), StandardCharsets.ISO_8859_1));
+			assertEquals("7http", new String(reply(socket).body(), StandardCharsets.ISO_8859_1));
+			send(socket, "GET /?n=8 HTTP/1.1\r\n" + HOST + "\r\n");
+			assertEquals("8http", new String(reply(socket).body(), StandardCharsets.ISO_8859_1));
+		}
+	}
+
+	/** Nothing is sent while a request is suspended, which is no reason to end it or its connection. */
+	@Test
+	void suspendedRequestOutlivesTheIdleTimeout() throws Exception {
+		start(ServerOptions.IDLE_TIMEOUT, 1);
+		CompletableFuture<String> response = CompletableFuture
+				.supplyAsync(() -> target(client).path("later").request().get(String.class));
+		AsyncResponse suspended = service.suspended.poll(10, TimeUnit.SECONDS);
+		// twice the timeout, there is no event to wait for
+		Thread.sleep(2000);
+		assertEquals(1, service.gone.getCount(), "the client is still there");
+		assertTrue(suspended.resume("late"));
+		assertEquals("late", response.get(10, TimeUnit.SECONDS));
 	}
 
 	/** Also for a server which cannot close its port before the requests are complete. */

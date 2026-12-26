@@ -21,6 +21,8 @@ import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -43,6 +45,9 @@ final class EventSink implements SseEventSink {
 	/** A client which is this far behind is disconnected instead of filling the memory. */
 	private static final int MAX_QUEUE = 1024;
 
+	/** A comment, which clients ignore. */
+	private static final OutboundSseEvent PROBE = new OutboundEvent.Builder().comment("").build();
+
 	private record Pending(OutboundSseEvent event, CompletableFuture<Object> done) {
 	}
 
@@ -52,6 +57,7 @@ final class EventSink implements SseEventSink {
 	private final AtomicBoolean closed = new AtomicBoolean();
 	private OutputStream out;
 	private boolean finished;
+	private volatile boolean gone;
 
 	EventSink(ServerRequest request) {
 		this.request = request;
@@ -118,11 +124,46 @@ final class EventSink implements SseEventSink {
 		});
 	}
 
+	/** The client closed the connection. The stream ends without anything being sent. Called by any thread. */
+	void disconnected() {
+		gone = true;
+		closed.set(true);
+		run(false);
+	}
+
+	/**
+	 * Writes a comment to a silent stream now and then. A transport which cannot tell that the client
+	 * is gone notices it this way, otherwise a stream without events would stay for ever.
+	 */
+	void probe(int seconds) {
+		// the scheduler of the common pool only starts the thread, so it is never blocked
+		ForkJoinPool.commonPool().schedule(() -> Thread.startVirtualThread(() -> {
+			if (closed.get()) {
+				return;
+			}
+			if (work.get() == 0) {
+				try {
+					send(PROBE, false);
+				} catch (IllegalStateException e) {
+					// closed just now
+					return;
+				}
+			}
+			probe(seconds);
+		}), seconds, TimeUnit.SECONDS);
+	}
+
 	private void write() {
 		Pending pending = null;
 		// only failures of the connection are normal, everything else is a defect which somebody has to see
 		boolean socket = false;
 		try {
+			if (gone) {
+				// no other response can be sent either
+				request.responded.set(true);
+				socket = true;
+				throw new IOException("The client closed the connection");
+			}
 			if (out == null) {
 				out = request.application.openEventStream(request);
 				socket = true;

@@ -73,6 +73,20 @@ public interface Exchange {
 	}
 
 	/**
+	 * Registers what has to happen if the client closes the connection before the response is complete.
+	 * Called at most once, after {@link #suspend()}. Without it a suspended request and an event stream
+	 * keep their memory and their connection until something is written for them.
+	 *
+	 * @param listener called at most once and by any thread, also an I/O thread: it does not block. The
+	 *                 transport must not keep it longer than the exchange
+	 * @return whether the transport notices a client which is gone. If not, the handler ends suspended
+	 *         requests only with their timeout and writes a comment to silent event streams now and then
+	 */
+	default boolean onDisconnect(Runnable listener) {
+		return false;
+	}
+
+	/**
 	 * Sends status and headers, called at most once. Header names and values are already checked.
 	 *
 	 * @param headers must not be changed. Content-Length is only contained with {@link #NO_BODY}, if the

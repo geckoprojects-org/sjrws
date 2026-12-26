@@ -19,6 +19,9 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.osgitech.sjrws.common.HeaderUtil;
 import org.eclipse.osgitech.sjrws.common.Headers;
@@ -37,10 +40,53 @@ public final class Router implements RequestHandler {
 	private static final Logger LOG = System.getLogger(Router.class.getName());
 
 	private final ServerOptions options;
+	/** One permit for each request which may wait without a thread and for each event stream. */
+	private final Semaphore suspendable;
+	private final AtomicBoolean limitReported = new AtomicBoolean();
 	private volatile List<ApplicationHandler> applications = List.of();
 
 	public Router(ServerOptions options) {
 		this.options = options;
+		this.suspendable = new Semaphore(options.maxSuspended());
+	}
+
+	/**
+	 * Counts a request which is going to wait without a thread, or an event stream. They do not count as
+	 * requests in process, so their number needs a limit of its own.
+	 *
+	 * @return false if there are too many, the request has to be rejected
+	 */
+	boolean suspend() {
+		if (suspendable.tryAcquire()) {
+			return true;
+		}
+		if (limitReported.compareAndSet(false, true)) {
+			LOG.log(Level.WARNING, "There are " + options.maxSuspended() + " suspended requests and event streams, which is the "
+					+ "limit " + ServerOptions.MAX_SUSPENDED + ". Further ones get the status 503 until one of them ends. "
+					+ "Raise the limit if the clients are wanted and the memory suffices. This is reported only once");
+		}
+		return false;
+	}
+
+	/** The request which was counted by {@link #suspend()} is complete. */
+	void resumed() {
+		suspendable.release();
+	}
+
+	@Override
+	public void endSuspended(long timeoutMillis) {
+		applications.forEach(ApplicationHandler::endSuspended);
+		if (timeoutMillis <= 0) {
+			return;
+		}
+		int all = options.maxSuspended();
+		try {
+			if (suspendable.tryAcquire(all, timeoutMillis, TimeUnit.MILLISECONDS)) {
+				suspendable.release(all);
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
 	}
 
 	public ServerOptions options() {
@@ -75,7 +121,7 @@ public final class Router implements RequestHandler {
 					reject(exchange, 404);
 					return;
 				}
-				result = application.handle(exchange, path, options);
+				result = application.handle(exchange, path, this);
 			} while (result == Result.RETIRED);
 			if (result == Result.INVALID) {
 				reject(exchange, 400);
