@@ -17,6 +17,16 @@ Die Voreinstellungen sind sicher, Unsicheres muss man bewusst einschalten. Grund
 
 Fehlerantworten enthalten keine Stacktraces, Klassennamen oder Meldungen von Exceptions.
 
+Dazu gehört im Einzelnen:
+
+- **Cookies.** Name, Wert und Attribute werden beim Schreiben geprüft und nicht in Anführungszeichen gesetzt, denn Browser beenden einen Wert am ersten Semikolon. Der Name muss ein Token sein. Der Wert darf nur sichtbare ASCII-Zeichen ohne Anführungszeichen, Komma, Semikolon und Backslash enthalten, `Path`, `Domain` und `Comment` kein Semikolon und keine Steuerzeichen. Alles andere endet mit einer `IllegalArgumentException`, der Server antwortet dann mit 500. Werte von außen deshalb vorher kodieren, zum Beispiel mit Base64 oder Prozent-Kodierung.
+- **Cookies lesen.** Im Header `Cookie` trennt nur das Semikolon, ein Komma gehört zum Wert. Bei `Set-Cookie` werden unbekannte oder ungültige Attribute ignoriert, `Expires` wird großzügig gelesen (RFC 6265). Ein fehlerhaftes Cookie oder ein fehlerhafter Link verdeckt die anderen nicht.
+- **Entity-Tags.** Gelesen werden nur `"…"` und `W/"…"`. Ein Wert mit Anführungszeichen oder Steuerzeichen lässt sich nicht schreiben.
+- **Gewichte.** `q` in `Accept`-Headern muss eine Zahl von 0 bis 1 sein, sonst ist die Antwort 400. Bei Sprachen entscheidet der längste passende Bereich: `en-gb;q=0, en` schließt britisches Englisch aus, und `en-US` wird nicht mit einer Variante `en` bedient.
+- **XML.** Eine DTD führt bei `DOMSource`, `SAXSource` und `StreamSource` zu 400. Ein `StreamSource` wird dafür vorab einmal geprüft, weil die Anwendung ihn mit einem eigenen Parser liest. Fehlerhaftes XML wird nicht auf `System.err` ausgegeben.
+- **Dateien.** Ein Parameter vom Typ `File` oder `Path` ist eine temporäre Datei, die nur der Benutzer des Prozesses lesen kann. Der Server löscht sie, sobald der Request abgeschlossen ist. Wer sie länger braucht, verschiebt sie vorher. Beim Client (`response.readEntity(File.class)`) und bei `EntityPart.getContent(File.class)` gehört die Datei der Anwendung, sie muss sie selbst löschen.
+- **Zeichensatz.** Kennt Java den Zeichensatz einer Antwort nicht, wird UTF-8 geschrieben und im `Content-Type` auch so genannt. Ein Entity vom Typ `boolean` muss `true` oder `false` sein.
+
 ## Was die Anwendung selbst tun muss
 
 - Benutzer anmelden und Rechte prüfen
