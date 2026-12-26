@@ -28,7 +28,7 @@ public class Launcher {
 	public static void main(String[] args) throws Exception {
 		Map<String, String> properties = new HashMap<>();
 		System.getProperties().forEach((name, value) -> properties.put(name.toString(), value.toString()));
-		properties.put("org.osgi.framework.storage", "/tmp/felix");
+		properties.put("org.osgi.framework.storage", System.getProperty("perf.storage", "/tmp/felix"));
 		properties.put("org.osgi.framework.storage.clean", "onFirstInit");
 		Framework framework = ServiceLoader.load(FrameworkFactory.class).iterator().next().newFramework(properties);
 		framework.init();
