@@ -1,0 +1,6 @@
+# The published API bundle only accepts jakarta.ws.rs 3, so its package is exported from here
+-exportcontents: org.osgi.service.jakartars.client
+-includepackage: org.osgi.service.jakartars.client
+Import-Package: \
+	jakarta.ws.rs*;${ws.rs.range},\
+	*

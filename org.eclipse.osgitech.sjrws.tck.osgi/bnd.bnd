@@ -1,0 +1,15 @@
+J: org.osgi.test.cases.jakartars.junit
+Test-Cases: ${J}.ApplicationLifecyleTestCase,${J}.CapabilityTestCase,${J}.ClientTestCase,\
+	${J}.ExtensionLifecyleTestCase,${J}.JakartarsServiceRuntimeTestCase,${J}.ResourceLifecyleTestCase,\
+	${J}.SSETestCase,${J}.SignatureTestCase
+Import-Package: \
+	jakarta.servlet*;resolution:=optional,\
+	javax.servlet*;resolution:=optional,\
+	org.apache.*;resolution:=optional,\
+	org.osgi.service.jakartars.whiteboard;version="[2.0,3)",\
+	jakarta.ws.rs*;${ws.rs.range},\
+	*
+# the servlet API is optional
+-contract: !JavaServlet,!JakartaServlet,*
+DynamicImport-Package: jakarta.servlet.http
+-fixupmessages: "Unused *";is:=ignore

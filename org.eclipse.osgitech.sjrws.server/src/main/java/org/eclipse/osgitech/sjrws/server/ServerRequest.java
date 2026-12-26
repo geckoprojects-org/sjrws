@@ -1,0 +1,626 @@
+/*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+package org.eclipse.osgitech.sjrws.server;
+
+import org.eclipse.osgitech.sjrws.server.transport.Exchange;
+import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.PushbackInputStream;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
+import java.lang.reflect.Method;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.Principal;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
+
+import org.eclipse.osgitech.sjrws.common.ContextLookup;
+import org.eclipse.osgitech.sjrws.common.HeaderDelegates;
+import org.eclipse.osgitech.sjrws.common.HeaderUtil;
+import org.eclipse.osgitech.sjrws.common.Headers;
+import org.eclipse.osgitech.sjrws.common.MessageHeaders;
+import org.eclipse.osgitech.sjrws.common.UriUtil;
+import org.eclipse.osgitech.sjrws.common.Variants;
+import org.eclipse.osgitech.sjrws.spi.ContextValueProvider;
+
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ClientErrorException;
+import jakarta.ws.rs.container.AsyncResponse;
+import jakarta.ws.rs.container.CompletionCallback;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ResourceInfo;
+import jakarta.ws.rs.core.Cookie;
+import jakarta.ws.rs.core.EntityTag;
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.MultivaluedMap;
+import jakarta.ws.rs.core.Request;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response.ResponseBuilder;
+import jakarta.ws.rs.core.Response.Status;
+import jakarta.ws.rs.core.SecurityContext;
+import jakarta.ws.rs.core.UriInfo;
+import jakarta.ws.rs.core.Variant;
+import jakarta.ws.rs.sse.SseEventSink;
+
+/** Everything which belongs to one request. */
+final class ServerRequest implements ContainerRequestContext, HttpHeaders, Request, ResourceInfo, ContextLookup {
+
+	enum Phase {
+		PRE_MATCHING, MATCHED, RESPONSE
+	}
+
+	private record ContextValue<T>(ContextValueProvider<T> provider, T value) {
+	}
+
+	private static final Logger LOG = System.getLogger(ServerRequest.class.getName());
+
+	final ApplicationHandler application;
+	final Exchange exchange;
+	final ServerOptions options;
+	final AtomicBoolean responded = new AtomicBoolean();
+	final List<CompletionCallback> completionCallbacks = new ArrayList<>(0);
+	final Map<String, Object> properties = new HashMap<>();
+	Phase phase = Phase.PRE_MATCHING;
+	Response abortResponse;
+	ResourceMethod resourceMethod;
+	Object resource;
+	volatile AsyncResponseImpl asyncResponse;
+	volatile EventSink eventSink;
+
+	/** Whether an asynchronous result is not available yet. */
+	volatile boolean awaiting;
+
+	/** Where the root resource comes from. */
+	volatile InstanceProvider instances;
+
+	/** Whether the exchange is complete. */
+	final AtomicBoolean released = new AtomicBoolean();
+
+	/** The method and the response, both must be complete before anything is released. */
+	final AtomicInteger parts = new AtomicInteger(2);
+	boolean committed;
+
+	/** Request headers which were used to select a variant. */
+	String vary;
+
+	private final MultivaluedMap<String, String> headers;
+	private final Deque<Runnable> releases = new ArrayDeque<>(2);
+	private String method;
+	private UriInfoImpl uriInfo;
+	private InputStream entity;
+	private boolean entityReplaced;
+	private SecurityContext securityContext;
+	private FormData form;
+	private Map<Class<?>, ContextValue<?>> contextValues;
+
+	ServerRequest(ApplicationHandler application, Exchange exchange, String path, ServerOptions options) {
+		this.application = application;
+		this.exchange = exchange;
+		this.options = options;
+		this.headers = Headers.copyOf(exchange.headers());
+		this.method = exchange.method();
+		this.entity = new LimitedInputStream(exchange.body(), options.maxEntitySize());
+		this.securityContext = exchange.securityContext() == null ? new Anonymous(exchange.secure()) : exchange.securityContext();
+		String host = headers.getFirst(HttpHeaders.HOST);
+		String origin = (exchange.secure() ? "https://" : "http://") + (host == null ? exchange.localAuthority() : host);
+		String relative = path.substring(application.basePath().length());
+		try {
+			URI base = URI.create(origin + application.basePath() + '/');
+			String query = exchange.rawQuery();
+			URI request = URI.create(origin + legal(path) + (query == null ? "" : '?' + legal(query)));
+			this.uriInfo = new UriInfoImpl(base, request, relative.isEmpty() ? "/" : relative);
+		} catch (IllegalArgumentException e) {
+			throw new BadRequestException("The URI is not valid", e);
+		}
+	}
+
+	/** Browsers send some characters which {@link URI} does not accept. */
+	private static String legal(String text) {
+		StringBuilder sb = null;
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			boolean illegal = "|{}[]^`\\\"<>".indexOf(c) >= 0;
+			if (illegal && sb == null) {
+				sb = new StringBuilder(text.length() + 8).append(text, 0, i);
+			}
+			if (sb != null) {
+				if (illegal) {
+					sb.append('%').append(Integer.toHexString(c).toUpperCase(Locale.ROOT));
+				} else {
+					sb.append(c);
+				}
+			}
+		}
+		return sb == null ? text : sb.toString();
+	}
+
+	private record Anonymous(boolean isSecure) implements SecurityContext {
+
+		@Override
+		public Principal getUserPrincipal() {
+			return null;
+		}
+
+		@Override
+		public boolean isUserInRole(String role) {
+			return false;
+		}
+
+		@Override
+		public String getAuthenticationScheme() {
+			return null;
+		}
+	}
+
+	/** Stops reading when the entity is larger than allowed, for requests without Content-Length (CWE-770). */
+	private static final class LimitedInputStream extends InputStream {
+
+		private final InputStream in;
+		private long remaining;
+
+		LimitedInputStream(InputStream in, long limit) {
+			this.in = in;
+			this.remaining = limit;
+		}
+
+		@Override
+		public int read() throws IOException {
+			int b = in.read();
+			if (b >= 0) {
+				count(1);
+			}
+			return b;
+		}
+
+		@Override
+		public int read(byte[] buffer, int offset, int length) throws IOException {
+			int n = in.read(buffer, offset, length);
+			if (n > 0) {
+				count(n);
+			}
+			return n;
+		}
+
+		private void count(int n) {
+			remaining -= n;
+			if (remaining < 0) {
+				throw new ClientErrorException(Status.REQUEST_ENTITY_TOO_LARGE);
+			}
+		}
+
+		@Override
+		public int available() throws IOException {
+			return in.available();
+		}
+
+		@Override
+		public void close() throws IOException {
+			in.close();
+		}
+	}
+
+	UriInfoImpl uriInfo() {
+		return uriInfo;
+	}
+
+	ResourceMethod.Chain chain() {
+		return resourceMethod == null ? application.globalChain() : resourceMethod.chain;
+	}
+
+	/** Runs the action when the response is complete. */
+	void onRelease(Runnable action) {
+		synchronized (releases) {
+			releases.push(action);
+		}
+	}
+
+	void release() {
+		for (;;) {
+			Runnable action;
+			synchronized (releases) {
+				action = releases.poll();
+			}
+			if (action == null) {
+				return;
+			}
+			try {
+				action.run();
+			} catch (RuntimeException e) {
+				// the others must be released nevertheless
+				LOG.log(Level.WARNING, "A component could not be released", e);
+			}
+		}
+	}
+
+
+	@Override
+	public Object lookup(Class<?> type) {
+		if (type == UriInfo.class) {
+			return uriInfo;
+		} else if (type == HttpHeaders.class || type == Request.class || type == ContainerRequestContext.class
+				|| type == ResourceInfo.class) {
+			return this;
+		} else if (type == SecurityContext.class) {
+			return securityContext;
+		} else if (type == SseEventSink.class) {
+			return eventSink;
+		} else if (type == AsyncResponse.class) {
+			return asyncResponse;
+		}
+		Object value = application.lookup(type);
+		if (value == null) {
+			value = contextValue(type);
+		}
+		return value == null ? exchange.unwrap(type) : value;
+	}
+
+	private synchronized Object contextValue(Class<?> type) {
+		ContextValue<?> existing = contextValues == null ? null : contextValues.get(type);
+		if (existing != null) {
+			return existing.value();
+		}
+		ContextValueProvider<?> provider = application.contextValueProvider(type);
+		return provider == null ? null : create(type, provider);
+	}
+
+	private <T> T create(Class<?> type, ContextValueProvider<T> provider) {
+		T value = provider.create(this);
+		if (contextValues == null) {
+			contextValues = new HashMap<>(4);
+		}
+		contextValues.put(type, new ContextValue<>(provider, value));
+		onRelease(() -> provider.release(value, this));
+		return value;
+	}
+
+	/** The form in the entity. The entity can still be read afterwards. */
+	FormData form() {
+		if (form == null) {
+			MediaType type = getMediaType();
+			if (type != null && MediaType.APPLICATION_FORM_URLENCODED_TYPE.isCompatible(type)) {
+				try {
+					byte[] content = entity.readAllBytes();
+					entity = new ByteArrayInputStream(content);
+					entityReplaced = true;
+					form = new FormData(new String(content, StandardCharsets.UTF_8), List.of());
+				} catch (IOException e) {
+					throw new BadRequestException("The form cannot be read", e);
+				}
+			} else if (type != null && MediaType.MULTIPART_FORM_DATA_TYPE.isCompatible(type)) {
+				form = new FormData(null, application.readParts(this));
+			} else {
+				form = FormData.EMPTY;
+			}
+		}
+		return form;
+	}
+
+	@Override
+	public Object getProperty(String name) {
+		return properties.get(name);
+	}
+
+	@Override
+	public Collection<String> getPropertyNames() {
+		return List.copyOf(properties.keySet());
+	}
+
+	@Override
+	public void setProperty(String name, Object value) {
+		if (value == null) {
+			properties.remove(name);
+		} else {
+			properties.put(name, value);
+		}
+	}
+
+	@Override
+	public void removeProperty(String name) {
+		properties.remove(name);
+	}
+
+	@Override
+	public UriInfo getUriInfo() {
+		return uriInfo;
+	}
+
+	private void require(boolean allowed) {
+		if (!allowed) {
+			throw new IllegalStateException("This is not possible in the current phase of the request");
+		}
+	}
+
+	@Override
+	public void setRequestUri(URI requestUri) {
+		setRequestUri(uriInfo.getBaseUri(), requestUri);
+	}
+
+	@Override
+	public void setRequestUri(URI baseUri, URI requestUri) {
+		require(phase == Phase.PRE_MATCHING);
+		URI resolved = UriUtil.resolve(baseUri, requestUri);
+		String base = baseUri.getRawPath() == null ? "/" : baseUri.getRawPath();
+		String path = UriUtil.normalizePath(resolved.getRawPath() == null ? "/" : resolved.getRawPath());
+		String prefix = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
+		uriInfo = new UriInfoImpl(baseUri, resolved, path.startsWith(prefix + '/') ? path.substring(prefix.length()) : path);
+	}
+
+	@Override
+	public Request getRequest() {
+		return this;
+	}
+
+	@Override
+	public String getMethod() {
+		return method;
+	}
+
+	@Override
+	public void setMethod(String value) {
+		require(phase == Phase.PRE_MATCHING);
+		method = value;
+	}
+
+	@Override
+	public MultivaluedMap<String, String> getHeaders() {
+		return headers;
+	}
+
+	@Override
+	public MultivaluedMap<String, String> getRequestHeaders() {
+		return headers;
+	}
+
+	@Override
+	public List<String> getRequestHeader(String name) {
+		return headers.get(name);
+	}
+
+	@Override
+	public String getHeaderString(String name) {
+		return MessageHeaders.string(headers, name);
+	}
+
+	/** Part of Jakarta REST 5.0, therefore without {@code @Override}. */
+	public String getHeaderString(String name, String separator) {
+		return MessageHeaders.string(headers, name, separator);
+	}
+
+	@Override
+	public boolean containsHeaderString(String name, String separatorRegex, Predicate<String> predicate) {
+		return MessageHeaders.contains(headers, name, separatorRegex, predicate);
+	}
+
+	@Override
+	public boolean containsHeaderString(String name, Predicate<String> predicate) {
+		return containsHeaderString(name, ",", predicate);
+	}
+
+	@Override
+	public Date getDate() {
+		return valid(() -> MessageHeaders.date(headers, HttpHeaders.DATE));
+	}
+
+	@Override
+	public Locale getLanguage() {
+		return MessageHeaders.language(headers);
+	}
+
+	@Override
+	public int getLength() {
+		return valid(() -> MessageHeaders.length(headers));
+	}
+
+	@Override
+	public MediaType getMediaType() {
+		return valid(() -> MessageHeaders.mediaType(headers));
+	}
+
+	@Override
+	public List<MediaType> getAcceptableMediaTypes() {
+		return valid(() -> MessageHeaders.acceptableMediaTypes(headers));
+	}
+
+	@Override
+	public List<Locale> getAcceptableLanguages() {
+		return valid(() -> MessageHeaders.acceptableLanguages(headers));
+	}
+
+	@Override
+	public Map<String, Cookie> getCookies() {
+		return valid(() -> MessageHeaders.cookies(headers));
+	}
+
+	private interface Parser<T> {
+		T parse();
+	}
+
+	/** Headers which cannot be parsed are the fault of the client. */
+	private static <T> T valid(Parser<T> parser) {
+		try {
+			return parser.parse();
+		} catch (IllegalArgumentException e) {
+			throw new BadRequestException("A header is not valid", e);
+		}
+	}
+
+	@Override
+	public boolean hasEntity() {
+		if (!entityReplaced && headers.containsKey(HttpHeaders.CONTENT_LENGTH)) {
+			return valid(() -> MessageHeaders.contentLength(headers)) > 0;
+		}
+		try {
+			PushbackInputStream peek = entity instanceof PushbackInputStream p ? p : new PushbackInputStream(entity, 1);
+			entity = peek;
+			int b = peek.read();
+			if (b < 0) {
+				return false;
+			}
+			peek.unread(b);
+			return true;
+		} catch (IOException e) {
+			throw new BadRequestException("The entity cannot be read", e);
+		}
+	}
+
+	@Override
+	public InputStream getEntityStream() {
+		return entity;
+	}
+
+	@Override
+	public void setEntityStream(InputStream input) {
+		require(phase != Phase.RESPONSE);
+		entity = input;
+		entityReplaced = true;
+	}
+
+	@Override
+	public SecurityContext getSecurityContext() {
+		return securityContext;
+	}
+
+	@Override
+	public void setSecurityContext(SecurityContext context) {
+		require(phase != Phase.RESPONSE);
+		securityContext = context;
+	}
+
+	@Override
+	public void abortWith(Response response) {
+		require(phase != Phase.RESPONSE);
+		abortResponse = response;
+	}
+
+	@Override
+	public Method getResourceMethod() {
+		return resourceMethod == null ? null : resourceMethod.method();
+	}
+
+	@Override
+	public Class<?> getResourceClass() {
+		return resourceMethod == null ? null : resourceMethod.resourceClass();
+	}
+
+	@Override
+	public Variant selectVariant(List<Variant> variants) {
+		if (variants == null || variants.isEmpty()) {
+			throw new IllegalArgumentException("There are no variants");
+		}
+		vary = Variants.vary(variants);
+		return valid(() -> Variants.select(variants, headers));
+	}
+
+	private boolean safeMethod() {
+		return "GET".equals(method) || "HEAD".equals(method);
+	}
+
+	@Override
+	public ResponseBuilder evaluatePreconditions(EntityTag tag) {
+		if (tag == null) {
+			throw new IllegalArgumentException("The entity tag is null");
+		}
+		ResponseBuilder result = ifMatch(tag);
+		return result == null ? ifNoneMatch(tag) : result;
+	}
+
+	private ResponseBuilder ifMatch(EntityTag tag) {
+		String header = getHeaderString(HttpHeaders.IF_MATCH);
+		if (header == null || !tag.isWeak() && matches(header, tag, false)) {
+			return null;
+		}
+		return header.trim().equals("*") ? null : Response.status(Status.PRECONDITION_FAILED);
+	}
+
+	private ResponseBuilder ifNoneMatch(EntityTag tag) {
+		String header = getHeaderString(HttpHeaders.IF_NONE_MATCH);
+		if (header == null || !matches(header, tag, true)) {
+			return null;
+		}
+		return safeMethod() ? Response.notModified(tag) : Response.status(Status.PRECONDITION_FAILED).tag(tag);
+	}
+
+	private static boolean matches(String header, EntityTag tag, boolean weak) {
+		if (header.trim().equals("*")) {
+			return true;
+		}
+		for (String element : HeaderUtil.split(header, ',')) {
+			EntityTag candidate = valid(() -> (EntityTag) HeaderDelegates.find(EntityTag.class).fromString(element));
+			if (candidate.getValue().equals(tag.getValue()) && (weak || !candidate.isWeak())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Override
+	public ResponseBuilder evaluatePreconditions(Date lastModified) {
+		if (lastModified == null) {
+			throw new IllegalArgumentException("The date is null");
+		}
+		ResponseBuilder result = ifUnmodifiedSince(lastModified);
+		return result == null ? ifModifiedSince(lastModified) : result;
+	}
+
+	/** HTTP dates have a resolution of one second, and invalid ones are ignored (RFC 9110, 13.1.3). */
+	private Long seconds(String header) {
+		String value = headers.getFirst(header);
+		try {
+			return value == null ? null : HeaderDelegates.parseDate(value).getTime() / 1000;
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
+	}
+
+	private ResponseBuilder ifUnmodifiedSince(Date lastModified) {
+		Long since = headers.containsKey(HttpHeaders.IF_MATCH) ? null : seconds(HttpHeaders.IF_UNMODIFIED_SINCE);
+		return since != null && lastModified.getTime() / 1000 > since ? Response.status(Status.PRECONDITION_FAILED) : null;
+	}
+
+	private ResponseBuilder ifModifiedSince(Date lastModified) {
+		Long since = headers.containsKey(HttpHeaders.IF_NONE_MATCH) || !safeMethod() ? null
+				: seconds(HttpHeaders.IF_MODIFIED_SINCE);
+		return since != null && lastModified.getTime() / 1000 <= since ? Response.notModified() : null;
+	}
+
+	@Override
+	public ResponseBuilder evaluatePreconditions(Date lastModified, EntityTag tag) {
+		if (lastModified == null || tag == null) {
+			throw new IllegalArgumentException("The date or the entity tag is null");
+		}
+		ResponseBuilder result = evaluatePreconditions(tag);
+		if (result == null) {
+			result = evaluatePreconditions(lastModified);
+			if (result != null) {
+				result.tag(tag);
+			}
+		}
+		return result;
+	}
+
+	@Override
+	public ResponseBuilder evaluatePreconditions() {
+		return headers.containsKey(HttpHeaders.IF_MATCH) ? Response.status(Status.PRECONDITION_FAILED) : null;
+	}
+}

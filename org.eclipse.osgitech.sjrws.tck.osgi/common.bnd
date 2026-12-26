@@ -1,0 +1,10 @@
+-runfw: org.apache.felix.framework
+-runee: JavaSE-25
+-tester: biz.aQute.tester.junit-platform
+# the API bundle only accepts jakarta.ws.rs 3, our bundles export its packages
+-runblacklist: \
+	bnd.identity;id='org.osgi.service.jakartars',\
+	bnd.identity;id='org.osgi.service.cm'
+-runproperties: \
+	sjrws.port=0,\
+	org.osgi.framework.bootdelegation='sun.*,com.sun.*'

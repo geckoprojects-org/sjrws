@@ -1,0 +1,9 @@
+# The delegate reads the service file directly, java.util.ServiceLoader is only used outside of OSGi
+Import-Package: \
+	jakarta.activation;resolution:=optional,\
+	org.osgi.service.cm;resolution:=optional,\
+	org.osgi.util.tracker;resolution:=optional,\
+	javax.xml.*;resolution:=optional,\
+	org.xml.sax.*;resolution:=optional,\
+	jakarta.ws.rs*;${ws.rs.range},\
+	*

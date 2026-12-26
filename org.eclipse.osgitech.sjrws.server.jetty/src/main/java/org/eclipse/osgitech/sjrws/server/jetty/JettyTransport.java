@@ -1,0 +1,147 @@
+/*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+package org.eclipse.osgitech.sjrws.server.jetty;
+
+import java.io.IOException;
+
+import javax.net.ssl.SSLEngine;
+
+import org.eclipse.jetty.http.UriCompliance;
+import org.eclipse.jetty.server.ConnectionFactory;
+import org.eclipse.jetty.server.Handler;
+import org.eclipse.jetty.server.HttpConfiguration;
+import org.eclipse.jetty.server.HttpConnectionFactory;
+import org.eclipse.jetty.server.NetworkConnectionLimit;
+import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.server.Response;
+import org.eclipse.jetty.server.SecureRequestCustomizer;
+import org.eclipse.jetty.server.Server;
+import org.eclipse.jetty.server.ServerConnector;
+import org.eclipse.jetty.server.SslConnectionFactory;
+import org.eclipse.jetty.util.Callback;
+import org.eclipse.jetty.util.ssl.SslContextFactory;
+import org.eclipse.jetty.util.thread.VirtualThreadPool;
+import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
+import org.eclipse.osgitech.sjrws.server.transport.RequestLimiter;
+import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
+import org.eclipse.osgitech.sjrws.server.transport.ServerTransport;
+import org.eclipse.osgitech.sjrws.spi.TlsOptions;
+
+/** Uses Jetty without its servlet layer. All threads are virtual ones. */
+public final class JettyTransport implements ServerTransport {
+
+	/** Jetty allocates it for each response. */
+	private static final int OUTPUT_BUFFER_SIZE = 4 * 1024;
+
+	private static final class Requests extends Handler.Abstract {
+
+		private final RequestHandler requests;
+
+		Requests(RequestHandler requests) {
+			this.requests = requests;
+		}
+
+		@Override
+		public boolean handle(Request request, Response response, Callback callback) {
+			requests.handle(new JettyExchange(request, response, callback));
+			return true;
+		}
+	}
+
+	private static final class Tls extends SslContextFactory.Server {
+
+		private final TlsOptions tls;
+
+		Tls(TlsOptions tls) {
+			this.tls = tls;
+			setSslContext(tls.context());
+		}
+
+		@Override
+		public void customize(SSLEngine engine) {
+			engine.setSSLParameters(tls.serverParameters());
+		}
+	}
+
+	private record JettyConnector(Server server, ServerConnector connector, RequestLimiter limiter) implements Connector {
+
+		@Override
+		public int port() {
+			return connector.getLocalPort();
+		}
+
+		@Override
+		public void stop(int graceSeconds) {
+			connector.close();
+			limiter.awaitIdle(graceSeconds);
+			try {
+				server.stop();
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			} catch (Exception e) {
+				throw new IllegalStateException("The server could not be stopped", e);
+			}
+		}
+	}
+
+	@Override
+	public Connector start(RequestHandler requests, ServerOptions options) throws IOException {
+		VirtualThreadPool threads = new VirtualThreadPool();
+		threads.setName("sjrws-jetty");
+		Server server = new Server(threads);
+		ServerConnector connector = new ServerConnector(server, null, null, null, 0, 1, factories(options));
+		connector.setHost(options.host());
+		connector.setPort(options.port());
+		connector.setIdleTimeout(options.idleTimeout() * 1000L);
+		server.addConnector(connector);
+		server.addBean(new NetworkConnectionLimit(options.maxConnections(), server));
+		RequestLimiter limiter = new RequestLimiter(requests, options);
+		server.setHandler(new Requests(limiter));
+		// the pages of Jetty would disclose details
+		server.setErrorHandler((request, response, callback) -> {
+			callback.succeeded();
+			return true;
+		});
+		try {
+			server.start();
+		} catch (Exception e) {
+			try {
+				server.stop();
+			} catch (Exception s) {
+				e.addSuppressed(s);
+			}
+			throw e instanceof IOException io ? io : new IOException(e);
+		}
+		return new JettyConnector(server, connector, limiter);
+	}
+
+	private static ConnectionFactory[] factories(ServerOptions options) {
+		HttpConfiguration configuration = new HttpConfiguration();
+		configuration.setSendServerVersion(false);
+		configuration.setSendDateHeader(true);
+		configuration.setRequestHeaderSize(options.maxHeaderSize());
+		configuration.setOutputBufferSize(OUTPUT_BUFFER_SIZE);
+		configuration.setOutputAggregationSize(OUTPUT_BUFFER_SIZE);
+		// the router checks and normalizes the path itself
+		configuration.setUriCompliance(UriCompliance.UNSAFE);
+		HttpConnectionFactory http = new HttpConnectionFactory(configuration);
+		if (options.tls() == null) {
+			return new ConnectionFactory[] { http };
+		}
+		// the name of the certificate is a matter of the client
+		configuration.addCustomizer(new SecureRequestCustomizer(false));
+		return new ConnectionFactory[] { new SslConnectionFactory(new Tls(options.tls()), http.getProtocol()), http };
+	}
+
+	@Override
+	public <T> T createEndpoint(RequestHandler requests, ServerOptions options, Class<T> type) {
+		return type == Handler.class ? type.cast(new Requests(new RequestLimiter(requests, options))) : null;
+	}
+}

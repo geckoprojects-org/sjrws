@@ -1,0 +1,12 @@
+-include: common.bnd
+-runrequires: \
+	bnd.identity;id='org.eclipse.osgitech.sjrws.tests',\
+	bnd.identity;id='org.eclipse.osgitech.sjrws.whiteboard',\
+	bnd.identity;id='org.eclipse.osgitech.sjrws.client',\
+	bnd.identity;id='org.eclipse.osgitech.sjrws.server.servlet',\
+	bnd.identity;id='org.apache.felix.http.jetty12',\
+	bnd.identity;id='org.apache.aries.spifly.dynamic.bundle',\
+	bnd.identity;id='org.apache.felix.configadmin',\
+	bnd.identity;id='junit-jupiter-engine',\
+	bnd.identity;id='junit-platform-launcher'
+-runproperties.http: org.osgi.service.http.port=0

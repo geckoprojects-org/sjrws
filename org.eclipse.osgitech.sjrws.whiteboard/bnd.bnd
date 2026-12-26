@@ -1,0 +1,10 @@
+# The published API bundle only accepts jakarta.ws.rs 3, so its packages are exported from here
+-includepackage: \
+	org.osgi.service.jakartars.runtime.*,\
+	org.osgi.service.jakartars.whiteboard.*
+-exportcontents: \
+	org.osgi.service.jakartars.runtime.*,\
+	org.osgi.service.jakartars.whiteboard.*
+Import-Package: \
+	jakarta.ws.rs*;${ws.rs.range},\
+	*

@@ -1,0 +1,5 @@
+# All test classes are in the main folder, so that the bundle is an ordinary one
+Test-Cases: ${classes;HIERARCHY_INDIRECTLY_ANNOTATED;org.junit.platform.commons.annotation.Testable;CONCRETE}
+Import-Package: \
+	jakarta.ws.rs*;${ws.rs.range},\
+	*

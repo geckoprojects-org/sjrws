@@ -1,0 +1,110 @@
+/*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+package org.eclipse.osgitech.sjrws.server.netty;
+
+import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.io.OutputStream;
+import java.nio.channels.ClosedChannelException;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.handler.codec.http.DefaultHttpContent;
+
+/** The body of a response. Waits if the client is slower than the application. */
+final class ResponseBody extends OutputStream {
+
+	private static final int BUFFER_SIZE = 4 * 1024;
+
+	private final ChannelHandlerContext context;
+	private final int timeoutSeconds;
+	private ByteBuf buffer;
+
+	ResponseBody(ChannelHandlerContext context, int timeoutSeconds) {
+		this.context = context;
+		this.timeoutSeconds = timeoutSeconds;
+	}
+
+	@Override
+	public void write(int b) throws IOException {
+		write(new byte[] { (byte) b }, 0, 1);
+	}
+
+	@Override
+	public synchronized void write(byte[] bytes, int offset, int length) throws IOException {
+		int done = 0;
+		while (done < length) {
+			if (buffer == null) {
+				buffer = context.alloc().buffer(Math.min(BUFFER_SIZE, Math.max(256, length - done)), BUFFER_SIZE);
+			}
+			int count = Math.min(length - done, buffer.maxWritableBytes());
+			buffer.writeBytes(bytes, offset + done, count);
+			done += count;
+			if (buffer.maxWritableBytes() == 0) {
+				send();
+			}
+		}
+	}
+
+	/** Drops what is not sent yet. */
+	synchronized void release() {
+		if (buffer != null) {
+			buffer.release();
+			buffer = null;
+		}
+	}
+
+	private void send() throws IOException {
+		if (!context.channel().isActive()) {
+			release();
+			throw new ClosedChannelException();
+		}
+		if (buffer == null) {
+			context.flush();
+			return;
+		}
+		ChannelFuture sent = context.writeAndFlush(new DefaultHttpContent(buffer));
+		buffer = null;
+		if (!context.channel().isWritable()) {
+			await(sent);
+		}
+	}
+
+	private void await(ChannelFuture sent) throws IOException {
+		try {
+			if (!sent.await(timeoutSeconds * 1000L)) {
+				context.close();
+				throw new IOException("The client does not read the response");
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new InterruptedIOException();
+		}
+		if (!sent.isSuccess()) {
+			throw new IOException(sent.cause());
+		}
+	}
+
+	/** Reports whether the client is still there. */
+	@Override
+	public synchronized void flush() throws IOException {
+		send();
+	}
+
+	@Override
+	public synchronized void close() throws IOException {
+		if (buffer != null) {
+			ByteBuf last = buffer;
+			buffer = null;
+			context.write(new DefaultHttpContent(last));
+		}
+	}
+}

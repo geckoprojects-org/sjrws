@@ -1,0 +1,217 @@
+/*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+package org.eclipse.osgitech.sjrws.server;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import org.eclipse.osgitech.sjrws.common.HeaderDelegates;
+
+import jakarta.ws.rs.ServiceUnavailableException;
+import jakarta.ws.rs.container.AsyncResponse;
+import jakarta.ws.rs.container.CompletionCallback;
+import jakarta.ws.rs.container.ConnectionCallback;
+import jakarta.ws.rs.container.TimeoutHandler;
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response.ResponseBuilder;
+import jakarta.ws.rs.core.Response.Status;
+
+/** State of a suspended request. */
+final class AsyncResponseImpl implements AsyncResponse {
+
+	private enum State {
+		SUSPENDED, RESUMED, CANCELLED
+	}
+
+	private final ServerRequest request;
+	private final List<ConnectionCallback> connectionCallbacks = new ArrayList<>(0);
+	private State state = State.SUSPENDED;
+	private TimeoutHandler timeoutHandler;
+	private Future<?> timeout;
+
+	/** Counts the timeouts which were set, to ignore those which are no longer valid. */
+	private int timeoutGeneration;
+
+	AsyncResponseImpl(ServerRequest request) {
+		this.request = request;
+	}
+
+	private synchronized boolean change(State newState) {
+		if (state != State.SUSPENDED) {
+			return false;
+		}
+		state = newState;
+		if (timeout != null) {
+			timeout.cancel(false);
+		}
+		return true;
+	}
+
+	@Override
+	public boolean resume(Object response) {
+		if (response instanceof Throwable failure) {
+			return resume(failure);
+		}
+		if (!change(State.RESUMED)) {
+			return false;
+		}
+		request.application.complete(request, response, null);
+		return true;
+	}
+
+	@Override
+	public boolean resume(Throwable failure) {
+		if (!change(State.RESUMED)) {
+			return false;
+		}
+		request.application.complete(request, null, failure);
+		return true;
+	}
+
+	@Override
+	public boolean cancel() {
+		return cancelled(null);
+	}
+
+	@Override
+	public boolean cancel(int retryAfter) {
+		return cancelled(retryAfter);
+	}
+
+	@Override
+	public boolean cancel(Date retryAfter) {
+		return cancelled(HeaderDelegates.formatDate(retryAfter));
+	}
+
+	private boolean cancelled(Object retryAfter) {
+		if (!change(State.CANCELLED)) {
+			return isCancelled();
+		}
+		ResponseBuilder response = Response.status(Status.SERVICE_UNAVAILABLE);
+		if (retryAfter != null) {
+			response.header(HttpHeaders.RETRY_AFTER, retryAfter);
+		}
+		request.application.complete(request, response.build(), null);
+		return true;
+	}
+
+	@Override
+	public synchronized boolean isSuspended() {
+		return state == State.SUSPENDED;
+	}
+
+	@Override
+	public synchronized boolean isCancelled() {
+		return state == State.CANCELLED;
+	}
+
+	@Override
+	public synchronized boolean isDone() {
+		return state != State.SUSPENDED;
+	}
+
+	@Override
+	public synchronized boolean setTimeout(long time, TimeUnit unit) {
+		if (state != State.SUSPENDED) {
+			return false;
+		}
+		if (timeout != null) {
+			timeout.cancel(false);
+		}
+		int generation = ++timeoutGeneration;
+		// the scheduler of the common pool only starts the thread, so it is never blocked
+		timeout = time <= NO_TIMEOUT ? null
+				: ForkJoinPool.commonPool().schedule(() -> Thread.startVirtualThread(() -> timedOut(generation)), time, unit);
+		return true;
+	}
+
+	private void timedOut(int generation) {
+		TimeoutHandler handler;
+		synchronized (this) {
+			if (generation != timeoutGeneration || state != State.SUSPENDED) {
+				return;
+			}
+			handler = timeoutHandler;
+		}
+		if (handler != null) {
+			try {
+				handler.handleTimeout(this);
+			} catch (RuntimeException e) {
+				resume(e);
+				return;
+			}
+		}
+		synchronized (this) {
+			if (generation != timeoutGeneration) {
+				return;
+			}
+		}
+		resume(new ServiceUnavailableException());
+	}
+
+	@Override
+	public synchronized void setTimeoutHandler(TimeoutHandler handler) {
+		timeoutHandler = handler;
+	}
+
+	@Override
+	public Collection<Class<?>> register(Class<?> callback) {
+		return register(request.application.injector().create(callback));
+	}
+
+	@Override
+	public Map<Class<?>, Collection<Class<?>>> register(Class<?> callback, Class<?>... callbacks) {
+		Map<Class<?>, Collection<Class<?>>> result = new HashMap<>();
+		result.put(callback, register(callback));
+		for (Class<?> c : callbacks) {
+			result.put(c, register(c));
+		}
+		return result;
+	}
+
+	@Override
+	public Collection<Class<?>> register(Object callback) {
+		if (callback == null) {
+			throw new NullPointerException("callback");
+		}
+		List<Class<?>> result = new ArrayList<>(2);
+		if (callback instanceof CompletionCallback completion) {
+			request.completionCallbacks.add(completion);
+			result.add(CompletionCallback.class);
+		}
+		if (callback instanceof ConnectionCallback connection) {
+			connectionCallbacks.add(connection);
+			result.add(ConnectionCallback.class);
+		}
+		return result;
+	}
+
+	@Override
+	public Map<Class<?>, Collection<Class<?>>> register(Object callback, Object... callbacks) {
+		Map<Class<?>, Collection<Class<?>>> result = new HashMap<>();
+		result.put(callback.getClass(), register(callback));
+		for (Object c : callbacks) {
+			result.put(c.getClass(), register(c));
+		}
+		return result;
+	}
+
+	void disconnected() {
+		connectionCallbacks.forEach(c -> c.onDisconnect(this));
+	}
+}

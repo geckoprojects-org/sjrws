@@ -1,0 +1,150 @@
+/*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+package org.eclipse.osgitech.sjrws.server;
+
+import org.eclipse.osgitech.sjrws.server.transport.Exchange;
+import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
+import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
+import java.io.IOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+import org.eclipse.osgitech.sjrws.common.HeaderUtil;
+import org.eclipse.osgitech.sjrws.common.Headers;
+import org.eclipse.osgitech.sjrws.common.UriUtil;
+
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.MultivaluedMap;
+
+/**
+ * Entry point for all transports: checks a request and hands it to the application with the
+ * longest matching path. The applications can be replaced at any time.
+ */
+public final class Router implements RequestHandler {
+
+	private static final Logger LOG = System.getLogger(Router.class.getName());
+
+	private final ServerOptions options;
+	private volatile List<ApplicationHandler> applications = List.of();
+
+	public Router(ServerOptions options) {
+		this.options = options;
+	}
+
+	public ServerOptions options() {
+		return options;
+	}
+
+	/** Replaces all applications at once. Requests which are already running are not affected. */
+	public void setApplications(Collection<ApplicationHandler> handlers) {
+		applications = handlers.stream()
+				.sorted(Comparator.comparingInt((ApplicationHandler h) -> h.basePath().length()).reversed()).toList();
+	}
+
+	@Override
+	public void handle(Exchange exchange) {
+		try {
+			int status = check(exchange);
+			if (status != 0) {
+				reject(exchange, status);
+				return;
+			}
+			String path;
+			try {
+				path = UriUtil.normalizePath(exchange.rawPath());
+			} catch (IllegalArgumentException e) {
+				reject(exchange, 400);
+				return;
+			}
+			ApplicationHandler application;
+			do {
+				application = find(path);
+				if (application == null) {
+					reject(exchange, 404);
+					return;
+				}
+			} while (!application.handle(exchange, path, options));
+		} catch (IOException | RuntimeException e) {
+			LOG.log(Level.DEBUG, "The request was aborted", e);
+			exchange.abort();
+		}
+	}
+
+	private ApplicationHandler find(String path) {
+		for (ApplicationHandler application : applications) {
+			String base = application.basePath();
+			if (path.startsWith(base) && (path.length() == base.length() || path.charAt(base.length()) == '/')) {
+				return application;
+			}
+		}
+		return null;
+	}
+
+	/** @return the status with which the request is rejected, 0 if it is accepted */
+	private int check(Exchange exchange) {
+		MultivaluedMap<String, String> headers = exchange.headers();
+		if (!HeaderUtil.isToken(exchange.method()) || exchange.rawPath() == null || !exchange.rawPath().startsWith("/")) {
+			return 400;
+		}
+		if ("CONNECT".equals(exchange.method())) {
+			return 405;
+		}
+		List<String> lengths = headers.get(HttpHeaders.CONTENT_LENGTH);
+		if (lengths != null) {
+			// ambiguous message length allows request smuggling (CWE-444)
+			if (lengths.size() != 1 || headers.containsKey("Transfer-Encoding") || !digits(lengths.get(0))) {
+				return 400;
+			}
+			if (lengths.get(0).length() > 18 || Long.parseLong(lengths.get(0)) > options.maxEntitySize()) {
+				return 413;
+			}
+		}
+		List<String> hosts = headers.get(HttpHeaders.HOST);
+		if (hosts != null && (hosts.size() != 1 || !validAuthority(hosts.get(0)))) {
+			return 400;
+		}
+		if (!options.allowedHosts().isEmpty() && hosts != null
+				&& !options.allowedHosts().contains(hostName(hosts.get(0)).toLowerCase(Locale.ROOT))) {
+			return 421;
+		}
+		return 0;
+	}
+
+	private static boolean digits(String value) {
+		return !value.isEmpty() && value.chars().allMatch(c -> c >= '0' && c <= '9');
+	}
+
+	private static boolean validAuthority(String authority) {
+		return !authority.isEmpty() && authority.chars().allMatch(c -> c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+				|| c >= '0' && c <= '9' || c == '.' || c == '-' || c == '_' || c == ':' || c == '[' || c == ']');
+	}
+
+	private static String hostName(String authority) {
+		int colon = authority.lastIndexOf(':');
+		return colon > authority.lastIndexOf(']') ? authority.substring(0, colon) : authority;
+	}
+
+	private void reject(Exchange exchange, int status) throws IOException {
+		Headers<String> headers = new Headers<>();
+		if (options.securityHeaders()) {
+			SecurityHeaders.add(headers, exchange.secure());
+		}
+		if (status == 405) {
+			headers.putSingle(HttpHeaders.ALLOW, "GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS");
+		}
+		UnreadBody.discard(exchange, options, headers);
+		exchange.commit(status, headers, 0).close();
+		exchange.close();
+	}
+}

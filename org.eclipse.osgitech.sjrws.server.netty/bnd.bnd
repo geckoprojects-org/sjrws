@@ -1,0 +1,4 @@
+Import-Package: \
+	jakarta.ws.rs*;${ws.rs.range},\
+	io.netty.channel.epoll;resolution:=optional,\
+	*

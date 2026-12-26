@@ -1,0 +1,10 @@
+.DS_Store
+/.metadata/
+target/
+bin/
+/dist/
+/.m2/
+.classpath
+.project
+.settings/
+generated/
