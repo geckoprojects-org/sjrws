@@ -17,6 +17,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.locks.LockSupport;
+import java.util.concurrent.TimeUnit;
 import java.util.Objects;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
@@ -89,6 +91,11 @@ public final class ClientWhiteboard {
 	private final Map<String, FailedClientDTO> invalid = new TreeMap<>();
 	/** The failures which are in the log. Only used by the worker. */
 	private Map<String, Failure> reported = Map.of();
+	/** Bundles with a transport are often started after this one, which is no reason for a warning. */
+	private static final long TRANSPORT_GRACE = TimeUnit.SECONDS.toNanos(10);
+	private volatile long startedAt;
+	/** Only used by the worker. */
+	private boolean recheckPlanned;
 	private ClientRuntime runtime;
 
 	/** @param delegate not used here, but the API needs it */
@@ -101,6 +108,7 @@ public final class ClientWhiteboard {
 	/** Called when all services which already exist are bound, so they are handled by one update. */
 	@Activate
 	void start() {
+		startedAt = System.nanoTime();
 		started = true;
 		// the default client is available as soon as the component is active
 		worker.await(worker.schedule(), UPDATE_SECONDS);
@@ -240,7 +248,19 @@ public final class ClientWhiteboard {
 	}
 
 	/** Logs what does not work since the last update, and what works again. */
-	private void report(Map<String, Failure> failures) {
+	private void report(Map<String, Failure> found) {
+		Map<String, Failure> failures = new HashMap<>(found);
+		if (System.nanoTime() - startedAt < TRANSPORT_GRACE
+				&& failures.values().removeIf(f -> f.reason() == ClientFailure.TRANSPORT_UNAVAILABLE) && !recheckPlanned) {
+			// said later, and only if it is still true
+			recheckPlanned = true;
+			Thread.ofVirtual().name("sjrws-client-transport-check").start(() -> {
+				LockSupport.parkNanos(TRANSPORT_GRACE);
+				if (!closing) {
+					schedule();
+				}
+			});
+		}
 		failures.forEach((subject, failure) -> {
 			if (!failure.isSame(reported.get(subject))) {
 				LOG.log(failure.isTemporary() ? Level.INFO : Level.WARNING,

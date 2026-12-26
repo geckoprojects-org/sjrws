@@ -438,6 +438,35 @@ class ServletWhiteboardTest {
 		}
 	}
 
+	/**
+	 * Without a path of its own the REST whiteboard only answers at the root what nobody else wants: a servlet
+	 * of others on all paths wins, whoever was registered first. Applications with a base path keep it.
+	 */
+	@Test
+	void servletOfOthersWinsAtTheRoot() throws Exception {
+		String base = whiteboard.endpoint();
+		for (boolean portalFirst : List.of(true, false)) {
+			String name = portalFirst ? "portal first" : "REST first";
+			ServiceRegistration<?> portal = portalFirst ? portal() : null;
+			// registers the servlets of the REST whiteboard again, so that they are the younger ones
+			configure("sjrws.context.path", "/other");
+			configure();
+			if (!portalFirst) {
+				portal = portal();
+			}
+			whiteboard.add(Application.class, new Resources.EmptyApplication(),
+					with(Map.of(), "osgi.jakartars.application.base", "/app", "osgi.jakartars.name", "app"));
+			whiteboard.add(Hello.class, new Hello("b"), with(RESOURCE, "osgi.jakartars.application.select", "(osgi.jakartars.name=app)"));
+			await(() -> whiteboard.status("app/hello") == 200 && portalAnswers(base));
+			assertEquals("200 b", body(base + "app/hello"), name);
+			assertEquals("200 portal /api/app/service/op", body(base + "api/app/service/op"), name);
+			assertEquals("200 portal /", body(base), name);
+			portal.unregister();
+			whiteboard.close();
+			whiteboard = new WhiteboardFixture(context);
+		}
+	}
+
 	private boolean portalAnswers(String base) {
 		try {
 			return body(base + "index.html").startsWith("200 portal");

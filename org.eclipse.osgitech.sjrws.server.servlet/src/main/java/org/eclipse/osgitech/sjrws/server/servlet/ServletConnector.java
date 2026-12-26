@@ -27,6 +27,7 @@ import org.eclipse.osgitech.sjrws.server.transport.RequestLimiter;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 import org.eclipse.osgitech.sjrws.server.transport.ServerTransport.Connector;
 import org.osgi.framework.BundleContext;
+import org.osgi.framework.Constants;
 import org.osgi.framework.ServiceRegistration;
 import org.osgi.service.servlet.context.ServletContextHelper;
 
@@ -183,6 +184,10 @@ final class ServletConnector implements Connector {
 		if (shared) {
 			// the context is the one of others, so only the pattern can keep the servlet to its paths
 			properties.put(PREFIX + "servlet.pattern", root + "/*");
+		}
+		if (path.isEmpty() && !shared) {
+			// in the default context a servlet of others on all paths must win, whoever was registered first
+			properties.put(Constants.SERVICE_RANKING, Integer.MIN_VALUE);
 		}
 		if (path.isEmpty() || shared) {
 			return new Registration(null, context.registerService(Servlet.class, new RestServlet(requests), properties));
