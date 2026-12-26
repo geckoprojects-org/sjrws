@@ -5,6 +5,10 @@
 -exportcontents: \
 	org.osgi.service.jakartars.runtime.*,\
 	org.osgi.service.jakartars.whiteboard.*
+# client and sse are not used here, but the capability of the implementation has a uses constraint
+# for them, which only has an effect for packages the bundle is wired to
 Import-Package: \
+	jakarta.ws.rs.client;${ws.rs.range},\
+	jakarta.ws.rs.sse;${ws.rs.range},\
 	jakarta.ws.rs*;${ws.rs.range},\
 	*
