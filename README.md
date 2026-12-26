@@ -4,7 +4,8 @@ Eine kleine Jakarta-REST-Implementierung: Client, Server und OSGi Whiteboard. Oh
 
 - Jakarta REST 4.0, läuft auch mit 5.0 (geprüft mit Milestone 2)
 - OSGi Jakarta REST Whiteboard (Compendium, Kapitel 151), dazu Extensions für benannte Clients
-- vier Transporte: JDK, Jetty, Netty und Servlet
+- vier Transporte für den Server (JDK, Jetty, Netty, Servlet) und vier für den Client (JDK, Apache, Jetty, Netty)
+- optional: JSON, OSGi-Services mit `@Inject`, EMF mit Eclipse Fennec Codec
 - Java 25, ein virtueller Thread je Request
 - sicher voreingestellt: nur Loopback, Grenzen für alles, was ein Client schicken kann
 
@@ -23,6 +24,7 @@ Die Anforderungen stehen in [`docs/requirements.md`](docs/requirements.md), die 
 ```sh
 mvn verify            # Build, eigene Tests mit und ohne OSGi
 mvn verify -Ptck      # dazu OSGi-TCK und Jakarta REST TCK
+mvn verify -Pcodec    # dazu das Modul für Fennec Codec (Snapshots)
 performance/run.sh    # Vergleich mit dem Whiteboard auf Basis von Jersey
 ```
 

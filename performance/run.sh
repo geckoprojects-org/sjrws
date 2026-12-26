@@ -25,7 +25,7 @@ done
 get jakarta.ws.rs:jakarta.ws.rs-api:4.0.0 "$work/sjrws"
 get org.osgi:org.osgi.service.component:1.5.1 "$work/sjrws"
 cp "$work"/all/org.apache.felix.configadmin* "$work"/all/org.apache.felix.scr* "$work/sjrws"
-for module in common client server server.jdk whiteboard; do
+for module in common client client.jdk server server.jdk whiteboard; do
 	cp ../org.eclipse.osgitech.sjrws.$module/target/org.eclipse.osgitech.sjrws.$module-*[TS0-9].jar "$work/sjrws"
 done
 cp app/target/perf.app-1.0.0.jar "$work/sjrws/zz-app.jar"
