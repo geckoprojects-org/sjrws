@@ -32,7 +32,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import org.eclipse.osgitech.sjrws.server.ApplicationHandler;
 import org.eclipse.osgitech.sjrws.server.Router;
@@ -71,7 +70,6 @@ public class StreamTest {
 		/** What the stream writes next, an empty text ends it. */
 		final BlockingQueue<String> pieces = new LinkedBlockingQueue<>();
 		final CountDownLatch written = new CountDownLatch(1);
-		final AtomicInteger writes = new AtomicInteger();
 		final CompletableFuture<Throwable> failure = new CompletableFuture<>();
 
 		/** Writes what the test tells it and waits in between. */
@@ -99,7 +97,6 @@ public class StreamTest {
 					for (;;) {
 						out.write(": tick\n\n".getBytes(StandardCharsets.UTF_8));
 						out.flush();
-						writes.incrementAndGet();
 						written.countDown();
 						Thread.sleep(10);
 					}
@@ -138,7 +135,9 @@ public class StreamTest {
 	void stop() {
 		// ends the streams which a failed test has left
 		streams.pieces.add("");
-		connector.stop(0);
+		if (connector != null) {
+			connector.stop(0);
+		}
 	}
 
 	private Socket request(String path) throws IOException {
@@ -227,19 +226,28 @@ public class StreamTest {
 		}
 	}
 
-	/** The only way for such an application to learn that nobody listens any more. */
+	/** A server which stops must not leave the application writing, whoever owns the connection. */
 	@Test
-	void writingFailsWhenTheClientIsGone() throws Exception {
-		long begin;
+	void writingFailsWhenTheServerStops() throws Exception {
 		try (Socket socket = request("/ticks")) {
 			assertEquals("HTTP/1.1 200", head(socket.getInputStream()).get("").substring(0, 12));
 			assertTrue(streams.written.await(10, TimeUnit.SECONDS));
-			begin = System.nanoTime();
+			Connector running = connector;
+			connector = null;
+			running.stop(1);
+			assertTrue(streams.failure.get(NOTICE_SECONDS, TimeUnit.SECONDS) instanceof IOException);
 		}
+	}
+
+	/** The only way for such an application to learn that nobody listens any more. */
+	@Test
+	void writingFailsWhenTheClientIsGone() throws Exception {
+		try (Socket socket = request("/ticks")) {
+			assertEquals("HTTP/1.1 200", head(socket.getInputStream()).get("").substring(0, 12));
+			assertTrue(streams.written.await(10, TimeUnit.SECONDS));
+		}
+		// measured on the loopback interface: the second write after the end of the connection, on every transport
 		Throwable failure = streams.failure.get(NOTICE_SECONDS, TimeUnit.SECONDS);
-		long millis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - begin);
 		assertTrue(failure instanceof IOException, () -> String.valueOf(failure));
-		System.getLogger(StreamTest.class.getName()).log(System.Logger.Level.INFO, "Noticed after {0} ms and {1} writes", millis,
-				streams.writes.get());
 	}
 }
