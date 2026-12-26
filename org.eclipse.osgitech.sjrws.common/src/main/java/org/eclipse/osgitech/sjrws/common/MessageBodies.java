@@ -9,14 +9,17 @@
  */
 package org.eclipse.osgitech.sjrws.common;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import jakarta.ws.rs.NotSupportedException;
 import jakarta.ws.rs.ProcessingException;
@@ -48,7 +51,17 @@ public final class MessageBodies {
 	public static Object read(ProviderRegistry providers, List<ReaderInterceptor> interceptors, Class<?> type,
 			Type genericType, Annotation[] annotations, MediaType mediaType, MultivaluedMap<String, String> headers,
 			InputStream entity, Map<String, Object> properties) throws IOException {
-		return new Reader(providers, interceptors, type, genericType, annotations, mediaType, headers, entity, properties)
+		return read(providers, interceptors, type, genericType, annotations, mediaType, headers, entity, properties, null);
+	}
+
+	/**
+	 * @param atEnd takes what has to happen when the request is complete, so that a temporary file of the entity does not
+	 *            stay for ever; {@code null} if nobody knows the end, the caller owns such a file then
+	 */
+	public static Object read(ProviderRegistry providers, List<ReaderInterceptor> interceptors, Class<?> type,
+			Type genericType, Annotation[] annotations, MediaType mediaType, MultivaluedMap<String, String> headers,
+			InputStream entity, Map<String, Object> properties, Consumer<Runnable> atEnd) throws IOException {
+		return new Reader(providers, interceptors, type, genericType, annotations, mediaType, headers, entity, properties, atEnd)
 				.proceed();
 	}
 
@@ -151,12 +164,14 @@ public final class MessageBodies {
 
 		private final List<ReaderInterceptor> interceptors;
 		private final MultivaluedMap<String, String> headers;
+		private final Consumer<Runnable> atEnd;
 		private InputStream in;
 
 		Reader(ProviderRegistry providers, List<ReaderInterceptor> interceptors, Class<?> type, Type genericType,
 				Annotation[] annotations, MediaType mediaType, MultivaluedMap<String, String> headers, InputStream in,
-				Map<String, Object> properties) {
+				Map<String, Object> properties, Consumer<Runnable> atEnd) {
 			super(providers, type, genericType, annotations, mediaType, properties);
+			this.atEnd = atEnd;
 			this.interceptors = interceptors;
 			this.headers = headers;
 			this.in = in;
@@ -175,7 +190,13 @@ public final class MessageBodies {
 				}
 				throw new ProcessingException("There is no message body reader for " + type.getName() + " and " + mediaType);
 			}
-			return reader.readFrom(type, genericType, annotations, mediaType, headers, in);
+			Object result = reader.readFrom(type, genericType, annotations, mediaType, headers, in);
+			// only the files of the own readers, a reader of the application decides itself about its files
+			if (atEnd != null && (reader instanceof BasicProviders.FileContent || reader instanceof BasicProviders.PathContent)) {
+				Path file = result instanceof File f ? f.toPath() : (Path) result;
+				atEnd.accept(() -> BasicProviders.delete(file));
+			}
+			return result;
 		}
 
 		@Override

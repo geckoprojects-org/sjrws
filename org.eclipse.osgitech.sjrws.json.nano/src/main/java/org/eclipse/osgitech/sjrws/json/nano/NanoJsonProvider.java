@@ -21,6 +21,8 @@ import java.io.Writer;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.List;
@@ -64,8 +66,8 @@ final class NanoJsonProvider implements MessageBodyReader<Object>, MessageBodyWr
 
 	@Override
 	public boolean isReadable(Class<?> type, Type generic, Annotation[] annotations, MediaType mediaType) {
-		return type == JsonObject.class || type == JsonArray.class || type == Map.class && isPlain(generic)
-				|| (type == List.class || type == Collection.class) && isPlain(generic);
+		return type == JsonObject.class || type == JsonArray.class
+				|| (type == Map.class || type == List.class || type == Collection.class) && isReadable(type, generic);
 	}
 
 	@Override
@@ -90,6 +92,94 @@ final class NanoJsonProvider implements MessageBodyReader<Object>, MessageBodyWr
 				|| Number.class.isAssignableFrom(c) || Map.class.isAssignableFrom(c) || Collection.class.isAssignableFrom(c);
 	}
 
+	/**
+	 * Whether {@link #convert} can deliver exactly the declared type: an application must not find another class in a
+	 * {@code List<Long>} than the one it declared.
+	 */
+	private static boolean isReadable(Class<?> raw, Type type) {
+		if (!(type instanceof ParameterizedType parameterized)) {
+			return true;
+		}
+		Type[] arguments = parameterized.getActualTypeArguments();
+		if (raw == Map.class && arguments[0] != String.class && arguments[0] != Object.class) {
+			return false;
+		}
+		Type element = arguments[arguments.length - 1];
+		if (element instanceof ParameterizedType nested) {
+			return (nested.getRawType() == Map.class || nested.getRawType() == List.class || nested.getRawType() == Collection.class)
+					&& isReadable((Class<?>) nested.getRawType(), nested);
+		}
+		return !(element instanceof Class<?> c) || c == Object.class || c == String.class || c == Boolean.class || c == Map.class
+				|| c == List.class || c == Collection.class || c == Number.class || c == Integer.class || c == Long.class
+				|| c == Double.class || c == Float.class || c == Short.class || c == Byte.class || c == BigInteger.class
+				|| c == BigDecimal.class;
+	}
+
+	/**
+	 * Makes the elements what the type declares, in place. The parser chooses the class of a number by its value, so that
+	 * without this a {@code List<Long>} would hold an {@code Integer} and fail in the application.
+	 */
+	@SuppressWarnings("unchecked")
+	private Object convert(Object value, Type type) {
+		Class<?> raw = type instanceof ParameterizedType parameterized ? (Class<?>) parameterized.getRawType()
+				: type instanceof Class<?> c ? c : Object.class;
+		if (value == null || raw == Object.class) {
+			return value;
+		}
+		if (value instanceof Number number && Number.class.isAssignableFrom(raw)) {
+			return number(number, raw);
+		}
+		if (!raw.isInstance(value)) {
+			throw invalid("The JSON entity has not the expected structure", null);
+		}
+		if (type instanceof ParameterizedType parameterized) {
+			Type[] arguments = parameterized.getActualTypeArguments();
+			Type element = arguments[arguments.length - 1];
+			if (value instanceof List<?> list) {
+				((List<Object>) list).replaceAll(e -> convert(e, element));
+			} else if (value instanceof Map<?, ?> map) {
+				((Map<Object, Object>) map).replaceAll((k, v) -> convert(v, element));
+			}
+		}
+		return value;
+	}
+
+	/** Converts without losing digits; a number that does not fit is the fault of the sender. */
+	private Number number(Number number, Class<?> type) {
+		try {
+			if (type == Number.class) {
+				return number;
+			} else if (type == Double.class) {
+				return number.doubleValue();
+			} else if (type == Float.class) {
+				return number.floatValue();
+			}
+			BigDecimal exact = number instanceof BigDecimal b ? b
+					: number instanceof BigInteger b ? new BigDecimal(b)
+							: number instanceof Double || number instanceof Float ? BigDecimal.valueOf(number.doubleValue())
+									: BigDecimal.valueOf(number.longValue());
+			if (type == BigDecimal.class) {
+				return exact;
+			} else if (exact.scale() > 0 && exact.stripTrailingZeros().scale() > 0
+					|| (long) exact.precision() - exact.scale() > DepthLimit.MAX_NUMBER_LENGTH) {
+				// the second condition keeps 1e999999999 from being written out as an integer
+				throw new ArithmeticException("not an integer of the range");
+			} else if (type == BigInteger.class) {
+				return exact.toBigIntegerExact();
+			} else if (type == Long.class) {
+				return exact.longValueExact();
+			} else if (type == Integer.class) {
+				return exact.intValueExact();
+			} else if (type == Short.class) {
+				return exact.shortValueExact();
+			}
+			return exact.byteValueExact();
+		} catch (ArithmeticException | NumberFormatException e) {
+			// NumberFormatException: the parser made an infinite double of a huge exponent
+			throw invalid("A number of the JSON entity does not fit the declared type", e);
+		}
+	}
+
 	@Override
 	public Object readFrom(Class<Object> type, Type generic, Annotation[] annotations, MediaType mediaType,
 			MultivaluedMap<String, String> headers, InputStream in) throws IOException {
@@ -112,7 +202,7 @@ final class NanoJsonProvider implements MessageBodyReader<Object>, MessageBodyWr
 		if (!type.isInstance(value)) {
 			throw invalid("The JSON entity has not the expected structure", null);
 		}
-		return value;
+		return convert(value, generic == null ? type : generic);
 	}
 
 	@Override

@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -96,7 +97,7 @@ final class MultipartFormat {
 			for (String parameter : HeaderUtil.split(value, ';')) {
 				int eq = parameter.indexOf('=');
 				if (eq > 0) {
-					disposition.put(parameter.substring(0, eq).trim().toLowerCase(), unescape(parameter.substring(eq + 1)));
+					disposition.put(parameter.substring(0, eq).trim().toLowerCase(Locale.ROOT), unescape(parameter.substring(eq + 1)));
 				}
 			}
 		}
@@ -157,11 +158,12 @@ final class MultipartFormat {
 			parameters.put("boundary", boundary);
 			headers.putSingle(HttpHeaders.CONTENT_TYPE, new MediaType("multipart", "form-data", parameters));
 		}
+		HeaderUtil.checked(boundary);
 		for (EntityPart part : parts) {
 			StringBuilder sb = new StringBuilder(128).append("--").append(boundary).append("\r\n");
 			sb.append("Content-Disposition: form-data; name=\"").append(escape(part.getName())).append('"');
 			part.getFileName().ifPresent(name -> sb.append("; filename=\"").append(escape(name)).append('"'));
-			sb.append("\r\nContent-Type: ").append(MediaTypes.toString(part.getMediaType())).append("\r\n");
+			sb.append("\r\nContent-Type: ").append(HeaderUtil.checked(MediaTypes.toString(part.getMediaType()))).append("\r\n");
 			part.getHeaders().forEach((name, values) -> {
 				if (!name.equalsIgnoreCase(HttpHeaders.CONTENT_DISPOSITION) && !name.equalsIgnoreCase(HttpHeaders.CONTENT_TYPE)) {
 					values.forEach(v -> sb.append(HeaderUtil.checked(name)).append(": ").append(HeaderUtil.checked(v)).append("\r\n"));
@@ -171,7 +173,10 @@ final class MultipartFormat {
 			if (part instanceof EntityPartImpl impl) {
 				impl.writeContent(out);
 			} else {
-				part.getContent().transferTo(out);
+				// a part of another implementation, whose stream nobody else closes
+				try (InputStream content = part.getContent()) {
+					content.transferTo(out);
+				}
 			}
 			out.write('\r');
 			out.write('\n');

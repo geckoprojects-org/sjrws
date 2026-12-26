@@ -11,7 +11,10 @@ package org.eclipse.osgitech.sjrws.json.nano;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.math.BigInteger;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +65,34 @@ class NanoJsonTest {
 		@PUT
 		public int put(List<Integer> numbers) {
 			return numbers.stream().mapToInt(Integer::intValue).sum();
+		}
+
+		@PUT
+		@Path("longs")
+		public String longs(List<Long> numbers) {
+			long sum = 0;
+			for (Long number : numbers) {
+				sum += number;
+			}
+			return "\"" + sum + "\"";
+		}
+
+		@PUT
+		@Path("nested")
+		public String nested(Map<String, List<Double>> values) {
+			double sum = 0;
+			for (List<Double> list : values.values()) {
+				for (Double value : list) {
+					sum += value;
+				}
+			}
+			return "\"" + sum + "\"";
+		}
+
+		@PUT
+		@Path("big")
+		public String big(List<BigInteger> numbers) {
+			return "\"" + numbers.get(0).bitLength() + "\"";
 		}
 
 		@GET
@@ -124,6 +155,41 @@ class NanoJsonTest {
 		assertEquals(400, post("{\"a\":" + "[".repeat(100) + "]".repeat(100) + "}"));
 		assertEquals(400, post("{\"a\":" + "[".repeat(1_000_000)));
 		assertEquals(200, post("{\"a\":\"" + "[\\\"".repeat(1000) + "\"}"));
+	}
+
+	private static int put(String path, String json) {
+		return target.path(path).request().put(Entity.json(json)).getStatus();
+	}
+
+	@Test
+	void longNumbersAreRejectedBeforeTheyAreConverted() {
+		assertEquals(200, post("{\"a\":" + "9".repeat(1000) + ",\"b\":[" + "1,".repeat(2000) + "1]}"));
+		assertEquals(200, post("{\"a\":\"" + "9".repeat(5000) + "\"}"));
+		// a million digits took 20 seconds of one core
+		assertTimeoutPreemptively(Duration.ofSeconds(5), () -> assertEquals(400, post("{\"a\":" + "9".repeat(1_000_000) + "}")));
+		assertEquals(400, post("{\"a\":" + "9".repeat(1001) + "}"));
+		assertEquals(400, post("{\"a\":1." + "9".repeat(1000) + "}"));
+	}
+
+	@Test
+	void elementsHaveTheDeclaredClass() {
+		assertEquals("\"6\"", target.path("longs").request().put(Entity.json("[1,2,3]"), String.class));
+		assertEquals("\"4294967297\"", target.path("longs").request().put(Entity.json("[4294967296,1.0]"), String.class));
+		assertEquals("\"3.5\"", target.path("nested").request().put(Entity.json("{\"a\":[1,2.5],\"b\":[]}"), String.class));
+		assertEquals("\"67\"", target.path("big").request().put(Entity.json("[100000000000000000000]"), String.class));
+	}
+
+	@Test
+	void elementsOfAnotherClassAreTheFaultOfTheClient() {
+		assertEquals(400, put("longs", "[\"a\",{}]"));
+		assertEquals(400, put("longs", "[1.5]"));
+		assertEquals(400, put("longs", "[9223372036854775808]"));
+		assertEquals(400, put("longs", "[1e999999999]"));
+		assertEquals(400, put("big", "[1e999999999]"));
+		assertEquals(400, put("big", "[0.5]"));
+		assertEquals(400, put("nested", "{\"a\":[1,true]}"));
+		assertEquals(400, put("nested", "{\"a\":1}"));
+		assertEquals(400, target.request().put(Entity.json("[2147483648]")).getStatus());
 	}
 
 	@Test

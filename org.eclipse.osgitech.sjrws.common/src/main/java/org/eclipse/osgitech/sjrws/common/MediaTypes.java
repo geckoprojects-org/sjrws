@@ -90,16 +90,25 @@ public final class MediaTypes {
 		return quality(type.getParameters().get(parameter));
 	}
 
+	/**
+	 * @param value a weight of RFC 9110, 12.4.2: 0 to 1 with a decimal point. Everything else which Java takes for a number,
+	 *            such as NaN, hexadecimal digits or exponents, is not one.
+	 */
 	public static double quality(String value) {
 		if (value == null) {
 			return 1.0;
 		}
-		try {
-			double q = Double.parseDouble(value);
-			return q >= 0 && q <= 1 ? q : 0;
-		} catch (NumberFormatException e) {
-			throw new IllegalArgumentException("Not a valid quality value", e);
+		int length = value.length();
+		boolean valid = length > 0 && length <= 16 && (value.charAt(0) == '0' || value.charAt(0) == '1')
+				&& (length == 1 || value.charAt(1) == '.');
+		for (int i = 2; valid && i < length; i++) {
+			valid = value.charAt(i) >= '0' && value.charAt(i) <= '9';
 		}
+		double q = valid ? Double.parseDouble(value) : 2;
+		if (q > 1) {
+			throw new IllegalArgumentException("Not a valid quality value");
+		}
+		return q;
 	}
 
 	/** 2 for n/m, 1 for n/*, 0 for *&#47;*. A structured wildcard such as *+xml counts as n/*. */

@@ -15,7 +15,6 @@ import java.io.OutputStream;
 import java.io.PushbackInputStream;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
-import java.util.Map;
 
 import jakarta.json.Json;
 import jakarta.json.JsonReader;
@@ -37,16 +36,13 @@ import jakarta.ws.rs.ext.MessageBodyWriter;
 @Produces({ MediaType.APPLICATION_JSON, "application/*+json" })
 final class JsonValueProvider implements MessageBodyReader<JsonValue>, MessageBodyWriter<JsonValue> {
 
-	/** The factories are expensive, because each one searches the implementation again. */
-	private static final class Factories {
-		static final JsonReaderFactory READER = Json.createReaderFactory(Map.of());
-		static final JsonWriterFactory WRITER = Json.createWriterFactory(Map.of());
-	}
-
 	private final RuntimeType runtime;
 
-	JsonValueProvider(RuntimeType runtime) {
+	private final Implementations implementations;
+
+	JsonValueProvider(RuntimeType runtime, Implementations implementations) {
 		this.runtime = runtime;
+		this.implementations = implementations;
 	}
 
 	@Override
@@ -68,12 +64,14 @@ final class JsonValueProvider implements MessageBodyReader<JsonValue>, MessageBo
 			throw new NoContentException("The JSON entity is empty");
 		}
 		content.unread(first);
+		JsonReaderFactory factory = implementations.reader();
 		JsonValue value;
-		try (JsonReader reader = Factories.READER.createReader(content)) {
+		try (JsonReader reader = factory.createReader(content)) {
 			value = reader.readValue();
 		} catch (RuntimeException e) {
 			// also other ones than JsonException, for example if it is nested too deeply
-			if (e.getCause() instanceof IOException io) {
+			IOException io = Failures.io(e);
+			if (io != null) {
 				throw io;
 			}
 			throw Failures.invalid(runtime, "The entity is not valid JSON", e);
@@ -87,7 +85,7 @@ final class JsonValueProvider implements MessageBodyReader<JsonValue>, MessageBo
 	@Override
 	public void writeTo(JsonValue value, Class<?> type, Type generic, Annotation[] annotations, MediaType mediaType,
 			MultivaluedMap<String, Object> headers, OutputStream out) throws IOException {
-		try (JsonWriter writer = Factories.WRITER.createWriter(new Unclosed(out))) {
+		try (JsonWriter writer = implementations.writer().createWriter(new Unclosed(out))) {
 			writer.write(value);
 		}
 	}

@@ -56,13 +56,18 @@ final class EntityPartImpl implements EntityPart {
 		this.valueType = valueType;
 	}
 
+	/** The built-in providers, which are the same for every part, created when a part outside of a request needs them. */
+	private static final class BuiltIn {
+		static final ProviderRegistry PROVIDERS = new ProviderRegistry(new Config(RuntimeType.CLIENT), new Injector(type -> null));
+	}
+
 	/** Providers of the current request, or only the built-in ones outside of a request. */
 	private static ProviderRegistry providers() {
 		if (ContextLookup.CURRENT.isBound()
 				&& ContextLookup.CURRENT.get().lookup(Providers.class) instanceof ProviderRegistry registry) {
 			return registry;
 		}
-		return new ProviderRegistry(new Config(RuntimeType.CLIENT), new Injector(type -> null));
+		return BuiltIn.PROVIDERS;
 	}
 
 	void writeContent(OutputStream out) throws IOException {

@@ -1,0 +1,251 @@
+/*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+package org.eclipse.osgitech.sjrws.common;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.PrintStream;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+
+import javax.xml.transform.Source;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.sax.SAXSource;
+import javax.xml.transform.stream.StreamSource;
+
+import org.junit.jupiter.api.Test;
+import org.w3c.dom.Document;
+import org.xml.sax.SAXException;
+
+
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.RuntimeType;
+import jakarta.ws.rs.core.EntityPart;
+import jakarta.ws.rs.core.GenericType;
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.MultivaluedMap;
+import jakarta.ws.rs.ext.MessageBodyReader;
+
+class EntityTest {
+
+	private static final ProviderRegistry PROVIDERS = new ProviderRegistry(new Config(RuntimeType.SERVER), new Injector(type -> null));
+
+	private static Object read(Class<?> type, String content, Consumer<Runnable> atEnd) throws IOException {
+		return MessageBodies.read(PROVIDERS, List.of(), type, type, ResponseImpl.NO_ANNOTATIONS,
+				MediaType.APPLICATION_OCTET_STREAM_TYPE, new Headers<>(),
+				new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)), new HashMap<>(), atEnd);
+	}
+
+	@Test
+	void temporaryFilesAreDeletedAtTheEndOfTheRequest() throws IOException {
+		List<Runnable> atEnd = new ArrayList<>();
+		Path path = (Path) read(Path.class, "path", atEnd::add);
+		File file = (File) read(File.class, "file", atEnd::add);
+		assertEquals("path", Files.readString(path));
+		assertEquals("file", Files.readString(file.toPath()));
+		// other entities have nothing to release
+		assertEquals("text", read(String.class, "text", atEnd::add));
+		assertEquals(2, atEnd.size());
+		// the application is allowed to move or delete the file itself
+		Files.delete(path);
+		atEnd.forEach(Runnable::run);
+		assertFalse(Files.exists(path));
+		assertFalse(file.exists());
+	}
+
+	@Test
+	void temporaryFileBelongsToTheCallerWithoutARequest() throws IOException {
+		File file = (File) read(File.class, "file", null);
+		try {
+			assertTrue(file.exists());
+		} finally {
+			Files.delete(file.toPath());
+		}
+	}
+
+	private static Source xml(Class<? extends Source> type, String content) throws IOException {
+		return (Source) MessageBodies.read(PROVIDERS, List.of(), type, type, ResponseImpl.NO_ANNOTATIONS,
+				MediaType.APPLICATION_XML_TYPE, new Headers<>(), new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)),
+				new HashMap<>(), null);
+	}
+
+	@Test
+	void xmlIsRejectedWithoutOutput() throws Exception {
+		String malformed = "<a><b></a>";
+		String entity = "<!DOCTYPE a [<!ENTITY x SYSTEM \"file:///etc/passwd\">]><a>&x;</a>";
+		PrintStream standard = System.err;
+		ByteArrayOutputStream printed = new ByteArrayOutputStream();
+		System.setErr(new PrintStream(printed, true));
+		try {
+			assertEquals("a", ((Document) ((DOMSource) xml(DOMSource.class, "<a><b/></a>")).getNode()).getDocumentElement().getTagName());
+			assertNotNull(xml(StreamSource.class, "<a><b/></a>"));
+			assertNotNull(xml(StreamSource.class, ""));
+			for (String invalid : new String[] { malformed, entity }) {
+				assertThrows(BadRequestException.class, () -> xml(DOMSource.class, invalid));
+				// the application parses this one itself, possibly with a parser which reads DTDs
+				assertThrows(BadRequestException.class, () -> xml(StreamSource.class, invalid));
+				SAXSource sax = (SAXSource) xml(SAXSource.class, invalid);
+				assertThrows(SAXException.class, () -> sax.getXMLReader().parse(sax.getInputSource()));
+			}
+			ByteArrayOutputStream out = new ByteArrayOutputStream();
+			assertThrows(IOException.class,
+					() -> MessageBodies.write(PROVIDERS, List.of(), new StreamSource(new StringReader(malformed)), StreamSource.class,
+							StreamSource.class, ResponseImpl.NO_ANNOTATIONS, MediaType.APPLICATION_XML_TYPE, new Headers<>(), out,
+							new HashMap<>()));
+		} finally {
+			System.setErr(standard);
+		}
+		assertEquals("", printed.toString());
+	}
+
+	private static final MediaType MULTIPART = MediaType.valueOf("multipart/form-data; boundary=b");
+
+	@Test
+	void multipartDoesNotDependOnTheLanguageOfTheSystem() throws IOException {
+		String body = "--b\r\nContent-Disposition: form-data; name=\"f\"; FILENAME=\"x.txt\"\r\n\r\nline\r\n--b--\r\n";
+		Locale standard = Locale.getDefault();
+		// its lower case I has no dot
+		Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+		try {
+			assertEquals("x.txt", MultipartFormat.read(new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)), MULTIPART)
+					.get(0).getFileName().orElseThrow());
+		} finally {
+			Locale.setDefault(standard);
+		}
+	}
+
+	/** A part of another implementation. */
+	private record Part(String getName, MediaType getMediaType, InputStream getContent) implements EntityPart {
+
+		@Override
+		public Optional<String> getFileName() {
+			return Optional.empty();
+		}
+
+		@Override
+		public <T> T getContent(Class<T> type) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public <T> T getContent(GenericType<T> type) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public MultivaluedMap<String, String> getHeaders() {
+			return new Headers<>();
+		}
+	}
+
+	@Test
+	void partsOfOtherImplementations() throws IOException {
+		AtomicBoolean closed = new AtomicBoolean();
+		InputStream content = new ByteArrayInputStream(new byte[] { 'x' }) {
+			@Override
+			public void close() {
+				closed.set(true);
+			}
+		};
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		MultipartFormat.write(List.of(new Part("a", MediaType.TEXT_PLAIN_TYPE, content)), MULTIPART, new Headers<>(), out);
+		assertTrue(closed.get());
+		assertEquals("--b\r\nContent-Disposition: form-data; name=\"a\"\r\nContent-Type: text/plain\r\n\r\nx\r\n--b--\r\n",
+				out.toString(StandardCharsets.UTF_8));
+		// a line break in the type of a part would add a header or a part
+		MediaType type = new MediaType("text", "plain", Map.of("a", "b\r\nX-Evil: 1"));
+		assertThrows(IllegalArgumentException.class,
+				() -> MultipartFormat.write(List.of(new Part("a", type, content)), MULTIPART, new Headers<>(), out));
+		MediaType boundary = new MediaType("multipart", "form-data", Map.of("boundary", "b\r\n\r\nx"));
+		assertThrows(IllegalArgumentException.class,
+				() -> MultipartFormat.write(List.of(new Part("a", MediaType.TEXT_PLAIN_TYPE, content)), boundary, new Headers<>(), out));
+	}
+
+	@Test
+	void unknownCharsetIsNotAnnounced() throws IOException {
+		MediaType type = MediaType.valueOf("text/plain; charset=klingon");
+		MultivaluedMap<String, Object> headers = new Headers<>();
+		headers.putSingle(HttpHeaders.CONTENT_TYPE, type);
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		MessageBodies.write(PROVIDERS, List.of(), "\u20ac", String.class, String.class, ResponseImpl.NO_ANNOTATIONS, type, headers,
+				out, new HashMap<>());
+		assertEquals("\u20ac", out.toString(StandardCharsets.UTF_8));
+		assertEquals("text/plain;charset=UTF-8", MessageHeaders.string(headers, HttpHeaders.CONTENT_TYPE));
+		// a known one stays
+		type = MediaType.valueOf("text/plain; charset=ISO-8859-1");
+		headers.putSingle(HttpHeaders.CONTENT_TYPE, type);
+		out.reset();
+		MessageBodies.write(PROVIDERS, List.of(), "\u00e4", String.class, String.class, ResponseImpl.NO_ANNOTATIONS, type, headers,
+				out, new HashMap<>());
+		assertEquals(1, out.size());
+		assertEquals(type, headers.getFirst(HttpHeaders.CONTENT_TYPE));
+	}
+
+	@Test
+	void booleanEntityIsTrueOrFalse() throws IOException {
+		MediaType text = MediaType.TEXT_PLAIN_TYPE;
+		for (String valid : new String[] { "true", "FALSE" }) {
+			assertEquals(Boolean.valueOf(valid), MessageBodies.read(PROVIDERS, List.of(), Boolean.class, Boolean.class,
+					ResponseImpl.NO_ANNOTATIONS, text, new Headers<>(), new ByteArrayInputStream(valid.getBytes(StandardCharsets.UTF_8)),
+					new HashMap<>()));
+		}
+		for (String invalid : new String[] { "yes", "1", " true" }) {
+			assertThrows(BadRequestException.class, () -> MessageBodies.read(PROVIDERS, List.of(), boolean.class, boolean.class,
+					ResponseImpl.NO_ANNOTATIONS, text, new Headers<>(), new ByteArrayInputStream(invalid.getBytes(StandardCharsets.UTF_8)),
+					new HashMap<>()));
+		}
+	}
+
+	@Test
+	void orderOfTheProvidersIsRememberedWithALimit() {
+		ProviderRegistry providers = new ProviderRegistry(new Config(RuntimeType.SERVER), new Injector(type -> null));
+		MessageBodyReader<String> text = providers.getMessageBodyReader(String.class, String.class, ResponseImpl.NO_ANNOTATIONS,
+				MediaType.TEXT_PLAIN_TYPE);
+		assertNotNull(text);
+		assertEquals(1, providers.orders());
+		// neither parameters nor upper case make another order
+		assertSame(text, providers.getMessageBodyReader(String.class, String.class, ResponseImpl.NO_ANNOTATIONS,
+				MediaType.valueOf("TEXT/Plain; charset=utf-8")));
+		assertEquals(1, providers.orders());
+		assertNotNull(providers.getMessageBodyWriter(String.class, String.class, ResponseImpl.NO_ANNOTATIONS, MediaType.TEXT_PLAIN_TYPE));
+		assertNotNull(providers.getMessageBodyReader(byte[].class, byte[].class, ResponseImpl.NO_ANNOTATIONS, MediaType.TEXT_PLAIN_TYPE));
+		assertEquals(3, providers.orders());
+		// the media type is chosen by the sender
+		for (int i = 0; i < 3 * ProviderRegistry.MAX_ORDERS; i++) {
+			assertSame(text, providers.getMessageBodyReader(String.class, String.class, ResponseImpl.NO_ANNOTATIONS,
+					new MediaType("text", "x" + i)));
+			assertTrue(providers.orders() <= ProviderRegistry.MAX_ORDERS);
+		}
+		assertSame(text, providers.getMessageBodyReader(String.class, String.class, ResponseImpl.NO_ANNOTATIONS, MediaType.TEXT_PLAIN_TYPE));
+		assertNull(providers.getMessageBodyReader(Thread.class, Thread.class, ResponseImpl.NO_ANNOTATIONS, MediaType.TEXT_PLAIN_TYPE));
+	}
+}

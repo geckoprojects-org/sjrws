@@ -10,10 +10,13 @@
 package org.eclipse.osgitech.sjrws.common;
 
 import java.lang.annotation.Annotation;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import jakarta.ws.rs.ext.ContextResolver;
 import jakarta.ws.rs.ext.ExceptionMapper;
@@ -33,8 +36,63 @@ public final class ProviderRegistry implements Providers {
 	private record Candidate<T>(Entry<T> entry, int distance, int specificity) {
 	}
 
+	/**
+	 * Identifies the order of the providers for an entity class and a media type. The class is only referenced weakly once
+	 * the key is stored: the registry of a client can live longer than the bundle of an entity class.
+	 */
+	private static final class Key {
+
+		private final Class<?> probe;
+		private final WeakReference<Class<?>> type;
+		private final String mediaType;
+		private final String subtype;
+		private final boolean write;
+		private final int hash;
+
+		Key(Class<?> type, MediaType mediaType, boolean write, boolean stored) {
+			this.probe = stored ? null : type;
+			this.type = stored ? new WeakReference<>(type) : null;
+			this.mediaType = mediaType.getType();
+			this.subtype = mediaType.getSubtype();
+			this.write = write;
+			this.hash = (type.hashCode() * 31 + hash(this.mediaType)) * 31 + hash(subtype) + (write ? 1 : 0);
+		}
+
+		/** Media types are not case-sensitive. */
+		private static int hash(String text) {
+			int result = 0;
+			for (int i = 0; i < text.length(); i++) {
+				result = result * 31 + Character.toLowerCase(text.charAt(i));
+			}
+			return result;
+		}
+
+		private Class<?> type() {
+			return probe == null ? type.get() : probe;
+		}
+
+		@Override
+		public int hashCode() {
+			return hash;
+		}
+
+		@Override
+		public boolean equals(Object other) {
+			if (this == other) {
+				return true;
+			}
+			Class<?> own = type();
+			return other instanceof Key key && hash == key.hash && write == key.write && own != null && own == key.type()
+					&& mediaType.equalsIgnoreCase(key.mediaType) && subtype.equalsIgnoreCase(key.subtype);
+		}
+	}
+
+	/** The media type of a request comes from outside, so the number of remembered orders has a limit (CWE-770). */
+	static final int MAX_ORDERS = 256;
+
 	private final Config config;
 	private final Injector injector;
+	private final Map<Key, List<?>> orders = new ConcurrentHashMap<>();
 	private final List<Entry<MessageBodyReader<?>>> readers = new ArrayList<>();
 	private final List<Entry<MessageBodyWriter<?>>> writers = new ArrayList<>();
 	private final List<Entry<ExceptionMapper<?>>> mappers = new ArrayList<>();
@@ -99,9 +157,9 @@ public final class ProviderRegistry implements Providers {
 	public <T> MessageBodyReader<T> getMessageBodyReader(Class<T> type, Type genericType, Annotation[] annotations,
 			MediaType mediaType) {
 		MediaType effective = mediaType == null ? MediaType.APPLICATION_OCTET_STREAM_TYPE : mediaType;
-		for (Candidate<MessageBodyReader<?>> candidate : candidates(readers, type, effective, false)) {
-			if (candidate.entry().instance().isReadable(type, genericType, annotations, effective)) {
-				return (MessageBodyReader<T>) candidate.entry().instance();
+		for (Entry<MessageBodyReader<?>> entry : ordered(readers, type, effective, false)) {
+			if (entry.instance().isReadable(type, genericType, annotations, effective)) {
+				return (MessageBodyReader<T>) entry.instance();
 			}
 		}
 		return null;
@@ -112,12 +170,41 @@ public final class ProviderRegistry implements Providers {
 	public <T> MessageBodyWriter<T> getMessageBodyWriter(Class<T> type, Type genericType, Annotation[] annotations,
 			MediaType mediaType) {
 		MediaType effective = mediaType == null ? MediaType.APPLICATION_OCTET_STREAM_TYPE : mediaType;
-		for (Candidate<MessageBodyWriter<?>> candidate : candidates(writers, type, effective, true)) {
-			if (candidate.entry().instance().isWriteable(type, genericType, annotations, effective)) {
-				return (MessageBodyWriter<T>) candidate.entry().instance();
+		for (Entry<MessageBodyWriter<?>> entry : ordered(writers, type, effective, true)) {
+			if (entry.instance().isWriteable(type, genericType, annotations, effective)) {
+				return (MessageBodyWriter<T>) entry.instance();
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * The providers which can be asked for the entity, in the order of {@link #candidates}. The order only depends on the
+	 * class and on the media type without its parameters, and the providers never change, so it is computed once and not for
+	 * every entity.
+	 */
+	@SuppressWarnings("unchecked")
+	private <P> List<Entry<P>> ordered(List<Entry<P>> providers, Class<?> entityType, MediaType mediaType, boolean write) {
+		List<?> known = orders.get(new Key(entityType, mediaType, write, false));
+		if (known == null) {
+			List<Candidate<P>> candidates = candidates(providers, entityType, mediaType, write);
+			List<Entry<P>> order = new ArrayList<>(candidates.size());
+			for (Candidate<P> candidate : candidates) {
+				order.add(candidate.entry());
+			}
+			known = List.copyOf(order);
+			if (orders.size() >= MAX_ORDERS) {
+				// rare enough, and simpler than to find out which ones are not needed any more
+				orders.clear();
+			}
+			orders.put(new Key(entityType, mediaType, write, true), known);
+		}
+		return (List<Entry<P>>) known;
+	}
+
+	/** For tests. */
+	int orders() {
+		return orders.size();
 	}
 
 	/**
@@ -151,10 +238,9 @@ public final class ProviderRegistry implements Providers {
 	/** The types which the writers for a class can produce, for methods without {@code @Produces}. */
 	public List<MediaType> producible(Class<?> type, Type genericType, Annotation[] annotations) {
 		List<MediaType> result = new ArrayList<>();
-		for (Candidate<MessageBodyWriter<?>> candidate : candidates(writers, type, MediaType.WILDCARD_TYPE, true)) {
-			for (MediaType mediaType : candidate.entry().mediaTypes()) {
-				if (!result.contains(mediaType)
-						&& candidate.entry().instance().isWriteable(type, genericType, annotations, mediaType)) {
+		for (Entry<MessageBodyWriter<?>> entry : ordered(writers, type, MediaType.WILDCARD_TYPE, true)) {
+			for (MediaType mediaType : entry.mediaTypes()) {
+				if (!result.contains(mediaType) && entry.instance().isWriteable(type, genericType, annotations, mediaType)) {
 					result.add(mediaType);
 				}
 			}

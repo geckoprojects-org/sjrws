@@ -585,7 +585,7 @@ public final class ApplicationHandler {
 		}
 		try {
 			return MessageBodies.read(providers, request.chain().readerInterceptors(), type, genericType, annotations, mediaType,
-					request.getHeaders(), request.getEntityStream(), request.properties);
+					request.getHeaders(), request.getEntityStream(), request.properties, request::onRelease);
 		} catch (NoContentException e) {
 			throw new BadRequestException("The entity is empty", e);
 		} catch (IOException e) {
