@@ -245,13 +245,19 @@ final class RequestMatcher {
 
 	private static Combination combine(List<MediaType> accepted, List<MediaType> produced) {
 		Combination best = null;
+		// once for each produced type and not for each pair, the client decides how long its list is
+		boolean[] excluded = new boolean[produced.size()];
+		for (int i = 0; i < excluded.length; i++) {
+			excluded[i] = excluded(accepted, produced.get(i));
+		}
 		for (MediaType a : accepted) {
 			double q = MediaTypes.quality(a, "q");
 			if (q == 0) {
 				continue;
 			}
-			for (MediaType p : produced) {
-				if (!MediaTypes.compatible(a, p) || excluded(accepted, p)) {
+			for (int i = 0; i < excluded.length; i++) {
+				MediaType p = produced.get(i);
+				if (excluded[i] || !MediaTypes.compatible(a, p)) {
 					continue;
 				}
 				MediaType specific = MediaTypes.specificity(p) >= MediaTypes.specificity(a) ? p : a;

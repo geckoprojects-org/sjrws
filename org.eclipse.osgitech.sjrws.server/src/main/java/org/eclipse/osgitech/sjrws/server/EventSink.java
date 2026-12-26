@@ -12,6 +12,8 @@ package org.eclipse.osgitech.sjrws.server;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
@@ -22,6 +24,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.eclipse.osgitech.sjrws.common.ContextLookup;
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.common.MessageBodies;
 import org.eclipse.osgitech.sjrws.common.ResponseImpl;
@@ -34,6 +37,8 @@ import jakarta.ws.rs.sse.SseEventSink;
  * which they were sent, by the thread which finds the queue empty.
  */
 final class EventSink implements SseEventSink {
+
+	private static final Logger LOG = System.getLogger(EventSink.class.getName());
 
 	/** A client which is this far behind is disconnected instead of filling the memory. */
 	private static final int MAX_QUEUE = 1024;
@@ -98,42 +103,71 @@ final class EventSink implements SseEventSink {
 	}
 
 	private void drain() {
-		int missed = 1;
-		while (missed != 0) {
-			if (!finished) {
-				write();
+		// filters and writers use what was injected with @Context, also when the application sends in its own thread
+		ScopedValue.where(ContextLookup.CURRENT, request).run(() -> {
+			int missed = 1;
+			while (missed != 0) {
+				if (finished) {
+					// queued while the stream ended, nobody else would ever complete these
+					failQueued(new IOException("The event sink is closed"));
+				} else {
+					write();
+				}
+				missed = work.addAndGet(-missed);
 			}
-			missed = work.addAndGet(-missed);
-		}
+		});
 	}
 
 	private void write() {
 		Pending pending = null;
+		// only failures of the connection are normal, everything else is a defect which somebody has to see
+		boolean socket = false;
 		try {
 			if (out == null) {
 				out = request.application.openEventStream(request);
+				socket = true;
+				if (out == null) {
+					// for example because the resource method failed
+					throw new IOException("Another response was already sent");
+				}
 				out.flush();
+				socket = false;
 			}
 			while ((pending = queue.poll()) != null) {
-				out.write(format(pending.event()));
+				byte[] bytes = format(pending.event());
+				socket = true;
+				out.write(bytes);
 				out.flush();
+				socket = false;
 				pending.done().complete(pending.event());
 			}
 			if (closed.get()) {
 				finished = true;
+				socket = true;
 				out.close();
 				request.application.release(request, null, false);
 			}
 		} catch (IOException | RuntimeException e) {
 			finished = true;
 			closed.set(true);
+			if (socket && e instanceof IOException) {
+				LOG.log(Level.DEBUG, "An event stream ended", e);
+			} else {
+				LOG.log(Level.WARNING, "The event stream of " + request.resourceMethod.method() + " was aborted because an "
+						+ "event or the response headers could not be written. The client gets no more events. "
+						+ "Correct the cause which is named below", e);
+			}
 			if (pending != null) {
 				fail(pending, e);
 			}
-			for (Pending p = queue.poll(); p != null; p = queue.poll()) {
-				fail(p, e);
-			}
+			failQueued(e);
 			request.application.release(request, e, true);
+		}
+	}
+
+	private void failQueued(Exception cause) {
+		for (Pending p = queue.poll(); p != null; p = queue.poll()) {
+			fail(p, cause);
 		}
 	}
 
