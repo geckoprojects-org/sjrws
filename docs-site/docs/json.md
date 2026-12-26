@@ -22,14 +22,30 @@ public Map<String, Object> status() {
 - `json.nano` erlaubt höchstens 100 Ebenen, damit tief verschachtelte Daten den Stack nicht füllen.
 - Eine eigene `Jsonb`-Instanz liefert ein `ContextResolver<Jsonb>`.
 
+## Bundles für eigene Klassen
+
+`json.nano` kennt nur Maps und Listen. Eigene Klassen und Records gehen mit `json.b`, dazu gehören genau diese JARs, zusammen etwa 610 KB:
+
+| Maven | Inhalt |
+|---|---|
+| `org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.json.b` | das Modul von SJRWS |
+| `jakarta.json.bind:jakarta.json.bind-api:3.0.1` | API von JSON-B |
+| `jakarta.json:jakarta.json-api:2.1.3` | API von JSON-P |
+| `org.eclipse:yasson:3.0.5` | setzt JSON-B um |
+| `org.eclipse.parsson:parsson:1.1.9` | setzt JSON-P um |
+
+Parsson allein genügt nicht, es kennt nur JSON-P. In OSGi finden die beiden APIs ihre Umsetzung über den Service Loader. Dafür ist zusätzlich ein Service Loader Mediator nötig, zum Beispiel `org.apache.aries.spifly.dynamic.bundle`.
+
 ## EMF
 
-Die Message Body Reader und Writer von Eclipse Fennec (`org.eclipse.fennec.codec.rest`) sind gewöhnliche Extensions und werden wie jede andere gebunden, siehe [Client-Bindung](./osgi-client). Zwei Dinge fehlen dafür derzeit noch in Fennec:
+Das Modul `codec` liest und schreibt EMF-Objekte mit Eclipse Fennec Codec. Es ist eine Kopie von `org.eclipse.fennec.codec.rest` ohne Jersey und HK2. Paketnamen, Annotationen wie `@CodecConfig` und Fehlermeldungen sind dieselben, vorhandene Anwendungen laufen deshalb unverändert.
 
-- Das Bundle importiert `jakarta.ws.rs` nur bis Version 4 (ausschließlich) und Jersey-Pakete als Pflicht.
-- `CodecResourceSetFeature` stellt das `ResourceSet` über HK2 bereit.
+- Es ersetzt das Original, installiert wird nur eines von beiden.
+- Es gilt wie das Original für die Standardanwendung und für Anwendungen mit der Eigenschaft `emf=true`.
+- `@Context ResourceSet` liefert ein `ResourceSet` je Request. Es wird freigegeben, sobald die Antwort vollständig ist.
+- Nötig sind EMF, `org.eclipse.fennec.codec`, `.codec.api`, `.codec.metadata`, `org.eclipse.fennec.emf.osgi.metadata` und `.emf.osgi.component.minimal`.
 
-Mit angepassten Importen laufen die HTTP-Tests von Fennec Codec und die Filter-Tests des Fennec Model Atlas auch mit SJRWS. An die Stelle des Features tritt ein [`ContextValueProvider`](#eigene-typen-fur-context).
+Fennec Codec gibt es bisher nur als Snapshot. Deshalb gehört das Modul nicht zu Releases von SJRWS und wird mit `mvn verify -Pcodec` gebaut.
 
 ## Eigene Typen für `@Context`
 

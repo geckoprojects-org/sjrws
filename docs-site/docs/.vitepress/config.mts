@@ -26,6 +26,7 @@ export default defineConfig({
         { text: 'Services mit @Inject', link: '/inject' },
         { text: 'Dynamik der Services', link: '/dynamik' },
         { text: 'Fehler finden', link: '/fehler' },
+        { text: 'Umstieg von Jersey', link: '/umstieg' },
       ] },
       { text: 'Hintergrund', items: [
         { text: 'Sicherheit', link: '/sicherheit' },

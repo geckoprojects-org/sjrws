@@ -1,0 +1,5 @@
+# the references of the abstract base class belong to the components
+-dsannotations-options: inherit
+Import-Package: \
+	jakarta.ws.rs*;${ws.rs.range},\
+	*

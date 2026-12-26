@@ -10,6 +10,8 @@ SJRWS braucht Java 25. Die groupId ist `org.geckoprojects.sjrws`, alle artifactI
 | Nur Server | `server` und ein Transport |
 | OSGi Whiteboard | `whiteboard` und ein Transport, der Client mit `client.jdk` ist dabei |
 | JSON | zusätzlich `json.nano` oder `json.b` |
+| EMF-Objekte in OSGi | zusätzlich [`codec`](./json#emf) |
+| OSGi-Services mit `@Inject` | zusätzlich [`inject`](./inject) |
 
 | Transport | Wann |
 |---|---|
