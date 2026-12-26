@@ -231,6 +231,8 @@ class HeaderTest {
 		assertEquals("next", link.getRel());
 		assertEquals("", link.getParams().get("crossorigin"));
 		assertEquals("a>b;c", link.getTitle());
+		assertThrows(IllegalArgumentException.class, () -> Link.valueOf("</>>"));
+		assertThrows(IllegalArgumentException.class, () -> Link.valueOf("<http://x/y>; a b=c"));
 		assertThrows(IllegalArgumentException.class, () -> Link.fromUri("http://x/y").param("ti tle", "x"));
 		assertThrows(IllegalArgumentException.class, () -> Link.fromUri("http://x/y").param("a;b", "x"));
 		// one element which is no link does not hide the others

@@ -37,8 +37,18 @@ final class LinkImpl extends Link {
 
 	static String format(Link link) {
 		StringBuilder sb = new StringBuilder().append('<').append(link.getUri()).append('>');
-		link.getParams().forEach((name, value) -> sb.append("; ").append(name).append('=').append(HeaderUtil.quote(value)));
+		// the link can be one of another implementation, whose names nobody checked
+		link.getParams().forEach((name, value) -> sb.append("; ").append(token(name)).append('=').append(HeaderUtil.quote(value)));
 		return sb.toString();
+	}
+
+	private static String token(String name) {
+		if (!HeaderUtil.isToken(name)) {
+			throw new IllegalArgumentException("The name of a link parameter is not a token (RFC 9110, 5.6.2)."
+					+ " The parameter is not used, because other characters could add parameters or links to the header."
+					+ " Use only letters, digits and !#$%&'*+-.^_`|~ in the name.");
+		}
+		return name;
 	}
 
 	@Override
@@ -114,12 +124,13 @@ final class LinkImpl extends Link {
 			}
 			uri(value.substring(1, end).trim());
 			for (String part : HeaderUtil.split(value.substring(end + 1), ';')) {
-				// a parameter needs no value (RFC 8288, 3), and one which is not understood does not make the link invalid
+				// a parameter needs no value (RFC 8288, 3)
 				int eq = part.indexOf('=');
 				String name = name((eq < 0 ? part : part.substring(0, eq)).trim());
-				if (HeaderUtil.isToken(name)) {
-					params.put(name, eq < 0 ? "" : HeaderUtil.unquote(part.substring(eq + 1)));
+				if (!HeaderUtil.isToken(name)) {
+					throw new IllegalArgumentException("Not a valid link parameter");
 				}
+				params.put(name, eq < 0 ? "" : HeaderUtil.unquote(part.substring(eq + 1)));
 			}
 			return this;
 		}
@@ -182,12 +193,7 @@ final class LinkImpl extends Link {
 			if (name == null || value == null) {
 				throw new IllegalArgumentException("Name and value must not be null");
 			}
-			if (!HeaderUtil.isToken(name)) {
-				throw new IllegalArgumentException("The name of a link parameter is not a token (RFC 9110, 5.6.2)."
-						+ " The parameter is not added, because other characters could add parameters or links to the header."
-						+ " Use only letters, digits and !#$%&'*+-.^_`|~ in the name.");
-			}
-			params.put(name, value);
+			params.put(token(name), value);
 			return this;
 		}
 
