@@ -81,6 +81,8 @@ Der Standard von `sjrws.allowed.hosts` hängt von `sjrws.host` ab:
 | `sjrws.max.suspended` | Wartende Requests und Event-Streams brauchen keinen Thread, aber je eine Verbindung und Speicher. Ohne Grenze könnten beliebig viele den Speicher füllen | erhöhen, wenn viele Clients gleichzeitig einen Event-Stream offen halten oder lange auf Antworten warten. Jeder belegt eine der `sjrws.max.connections`, diese also mit erhöhen. `0`, wenn die Anwendung weder `AsyncResponse` noch `CompletionStage` noch SSE benutzt |
 | `sjrws.max.connections` | Jede Verbindung kostet einen Socket und Puffer des Webservers. 256 lassen neben den bearbeiteten und den wartenden Requests (64 + 64) Platz für unbenutzte Keep-Alive-Verbindungen | erhöhen bei vielen Clients mit Keep-Alive oder vielen Event-Streams. Mindestens `sjrws.max.requests` + `sjrws.max.suspended`. Die Grenze für offene Dateien des Prozesses muss dazu passen. Auf kleinen Geräten senken, zum Beispiel auf `32` |
 
+**Was mit dem Rest eines abgelehnten Requests geschieht:** Sendet ein Client noch, während der Server schon abgelehnt hat (zum Beispiel mit 413), liest der Server den Rest und verwirft ihn, ohne ihn zu speichern. So kommt die Antwort beim Client an, statt dass ein Zurücksetzen der Verbindung sie überholt. Das Verwerfen endet nach 64 MiB oder nach `sjrws.request.timeout`, dann wird die Verbindung geschlossen. Jetty, Netty und das Servlet senden die Antwort zuerst und verwerfen danach. Der Server des JDK kann das nicht: Er antwortet erst, wenn der Client fertig gesendet hat oder eine der beiden Grenzen erreicht ist. Im Servlet Whiteboard gilt statt `sjrws.request.timeout` die Zeitgrenze des Containers.
+
 ### Zeitlimits
 
 Alle Werte sind Sekunden.
@@ -294,6 +296,8 @@ Der Client braucht genau wie der Server einen Transport. Jeder ist ein eigenes B
 | `client.netty` | `netty` | Netty ist schon vorhanden | Netty |
 
 Alle außer `jdk` sprechen nur HTTP/1.1. `jdk` spricht HTTP/2 nur mit TLS.
+
+Die Transporte unterscheiden sich, wenn ein fremder Server einen Upload früh ablehnt und die Verbindung zurücksetzt: `apache` und `netty` liefern den Status der Antwort trotzdem, `jdk` und `jetty` melden dann oft nur einen I/O-Fehler, weil ihre Bibliotheken die Antwort verwerfen, sobald das Senden scheitert. Gegen Server von SJRWS tritt das innerhalb der Grenzen oben nicht auf. Wo große Uploads an fremde Server gehen und der Status wichtig ist, ist `apache` oder `netty` die bessere Wahl.
 
 Schickt ein Server nach seiner Antwort weitere Daten, schließen alle Transporte die Verbindung, statt die Daten für die nächste Antwort zu halten. `apache` bemerkt das bei TLS nur, wenn die Daten zusammen mit der Antwort angekommen sind.
 
