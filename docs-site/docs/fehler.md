@@ -24,7 +24,7 @@ Auch Fehler in einzelnen Requests bleiben nicht unsichtbar:
 | Ein Event-Stream bricht ab, weil ein Event oder die Header nicht geschrieben werden können | `WARNING` mit der Methode. Ein Client, der die Verbindung beendet, ist kein Fehler und steht nur unter `DEBUG` |
 | Ein `CompletionCallback` oder `ConnectionCallback` scheitert | `WARNING`. Die übrigen Callbacks laufen, und der Request wird trotzdem vollständig beendet |
 
-Ein Parameter mit `@QueryParam`, `@PathParam`, `@HeaderParam`, `@CookieParam`, `@MatrixParam` oder `@FormParam`, für dessen Typ es keine Umwandlung aus einem String gibt, ist ein Fehler der Anwendung. Sie startet nicht, und die Meldung nennt Typ, Annotation und Methode. Abhilfe schafft ein `ParamConverterProvider` oder ein anderer Typ.
+Ein Parameter mit `@QueryParam`, `@PathParam`, `@HeaderParam`, `@CookieParam`, `@MatrixParam` oder `@FormParam`, für dessen Typ es keine Umwandlung aus einem String gibt, ist ein Fehler der Anwendung. Er steht als Warnung im Log, sobald die Anwendung eingerichtet wird, mit Typ, Annotation und Methode. Die Anwendung startet trotzdem, weil ein `ParamConverterProvider` noch dazukommen kann, im OSGi Whiteboard verlangt das die Spezifikation. Requests, die den Parameter brauchen, bekommen bis dahin Status 500 mit einer Fehler-ID.
 
 ## Gesperrte Anwendungen
 

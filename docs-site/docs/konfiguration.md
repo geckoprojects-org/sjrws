@@ -12,10 +12,12 @@ Alles hat einen Standardwert. Ist eine Zahl ungültig oder außerhalb ihres Bere
 | `sjrws.max.entity.size` | `1048576` | größter Body in Bytes, darüber 413 |
 | `sjrws.max.header.size` | `32768` | alle Header zusammen in Bytes |
 | `sjrws.max.requests` | `64` | gleichzeitig bearbeitete Requests. Weitere warten bis zu einer Sekunde, dann gibt es 503 |
+| `sjrws.max.suspended` | `64` | Requests, die ohne Thread auf ihre Antwort warten, und Event-Streams zusammen. Weitere bekommen 503 mit `Retry-After`, `0` lässt keine zu. Siehe [unten](#wartende-requests-und-event-streams) |
+| `sjrws.suspend.timeout` | `60` | Sekunden, nach denen ein wartender Request ohne eigenes Zeitlimit 503 bekommt, `0` für kein Limit |
 | `sjrws.max.connections` | `256` | offene Verbindungen |
 | `sjrws.request.timeout` | `30` | Sekunden, bis ein Request mit Headern und Body ganz empfangen sein muss. Genauso lange wartet der Server auf einen Client, der die Antwort nicht abnimmt. Danach schließt er die Verbindung |
 | `sjrws.idle.timeout` | `30` | Sekunden, die eine unbenutzte Verbindung offen bleibt |
-| `sjrws.shutdown.timeout` | `5` | Sekunden, die laufende Requests beim Stoppen noch bekommen. Neue Requests werden in dieser Zeit abgelehnt |
+| `sjrws.shutdown.timeout` | `5` | Sekunden, die laufende Requests beim Stoppen noch bekommen. Neue Requests werden in dieser Zeit abgelehnt. Wartende Requests bekommen sofort 503, Event-Streams werden beendet |
 | `sjrws.netty.threads` | `1` | nur `server.netty`: Anzahl der I/O-Threads. Einer reicht, weil die Requests in virtuellen Threads laufen |
 | `sjrws.security.headers` | `true` | setzt die Header aus [Sicherheit](./sicherheit) |
 | `sjrws.session.shared` | `false` | nur im Servlet Whiteboard: alle Anwendungen teilen sich die [Sessions](./osgi#sessions) |
@@ -28,6 +30,14 @@ In der Voreinstellung lauscht der Server auf `localhost`. **In einem Container i
 Lauscht der Server nur auf Loopback, sind im `Host`-Header nur `localhost`, `127.0.0.1`, `[::1]` und die eingestellte Adresse erlaubt. Das schützt vor DNS-Rebinding. Es zählt die Adresse und nicht ihre Schreibweise: auch `127.0.0.2`, `0:0:0:0:0:0:0:1` oder ein Name, der auf eine solche Adresse zeigt, sind Loopback. Ein Request mit einem anderen Namen bekommt 421. Steht ein Reverse Proxy auf demselben Rechner davor, gehört der öffentliche Name in `sjrws.allowed.hosts`.
 
 In einem Servlet-Container entscheidet der Container über Adresse, Verbindungen, Zeitlimits, die Größe der Header und TLS. Der `Host`-Header wird dort nur geprüft, wenn `sjrws.allowed.hosts` gesetzt ist. Im Servlet Whiteboard von OSGi meldet `server.servlet` ein Servlet mit dem Muster `/*` im Standard-Kontext an, das Requests ohne passende Anwendung mit 404 beantwortet, und je Anwendung einen eigenen Kontext. Die Namen der Servlets und Kontexte beginnen mit `sjrws.` und sind je Whiteboard eindeutig.
+
+### Wartende Requests und Event-Streams
+
+Ein Request mit `@Suspended AsyncResponse`, eine Methode, die eine `CompletionStage` zurückgibt, und ein Event-Stream (SSE) brauchen keinen Thread, solange sie warten. Sie zählen deshalb nicht zu `sjrws.max.requests`, sobald ihre Methode zurückgekehrt ist. Wenige Clients, die lange warten, halten so die übrigen Requests nicht auf. Damit beliebig viele von ihnen nicht den Speicher füllen, haben sie mit `sjrws.max.suspended` eine eigene Grenze. Ist sie erreicht, wird die Methode nicht aufgerufen, der Client bekommt 503 mit `Retry-After: 1`, und im Log steht das einmal als `WARNING`. Gleichzeitig offen sind also höchstens `sjrws.max.requests` + `sjrws.max.suspended` Requests.
+
+Eine Anwendung, die eine `AsyncResponse` nie fortsetzt oder eine `CompletionStage` nie abschließt, würde Request und Verbindung für immer halten. Nach `sjrws.suspend.timeout` Sekunden bekommt der Client deshalb 503, und im Log steht eine `WARNING` mit der Methode. Ein `TimeoutHandler` wird wie bei jedem Zeitlimit gefragt. Setzt die Anwendung mit `AsyncResponse.setTimeout` ein eigenes Zeitlimit, gilt nur dieses, auch `setTimeout(0, …)` für keines. Für Event-Streams gibt es kein Zeitlimit.
+
+Schließt der Client die Verbindung, während sein Request wartet, wird der Request beendet: `ConnectionCallback` und `CompletionCallback` werden aufgerufen, `resume` liefert danach `false`, und alles, was der Request hielt, wird freigegeben. Ein Event-Stream wird geschlossen, `SseEventSink.isClosed()` liefert `true`. Sofort bemerkt das nur `server.netty`. Der Server des JDK, Jetty und die üblichen Servlet-Container lesen eine Verbindung nicht, während ihr Request bearbeitet wird, und erfahren es erst beim Schreiben. Dort endet ein wartender Request spätestens mit seinem Zeitlimit, und in einen Event-Stream ohne Events schreibt SJRWS alle `sjrws.idle.timeout` Sekunden eine Kommentarzeile, die Clients ignorieren. Schlägt das fehl, ist der Stream beendet.
 
 ### Ohne OSGi
 

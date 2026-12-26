@@ -28,6 +28,7 @@ import io.netty.handler.codec.http.HttpHeaderValues;
 import io.netty.handler.codec.http.HttpRequest;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpVersion;
+import io.netty.handler.codec.http.LastHttpContent;
 import io.netty.handler.codec.http.TooLongHttpHeaderException;
 import io.netty.handler.codec.http.TooLongHttpLineException;
 import io.netty.util.ReferenceCountUtil;
@@ -51,6 +52,12 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	/** Whether the next request is only read when the client has taken the responses so far. */
 	private boolean blocked;
 
+	/** Called if the connection ends before the response of the current request is complete. */
+	private Runnable onDisconnect;
+
+	/** The next request, which arrived while the connection was watched for its end. */
+	private HttpRequest early;
+
 	Connection(RequestHandler requests, ServerOptions options, Executor executor) {
 		this.requests = requests;
 		this.options = options;
@@ -69,6 +76,13 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	 */
 	private void next(ChannelHandlerContext context, int seconds) {
 		body = null;
+		onDisconnect = null;
+		if (early != null) {
+			HttpRequest request = early;
+			early = null;
+			start(context, request);
+			return;
+		}
 		timeout = context.executor().schedule(() -> context.close(), seconds, TimeUnit.SECONDS);
 		// a client which sends requests but reads no response would otherwise fill the memory with responses
 		blocked = !context.channel().isWritable();
@@ -96,6 +110,28 @@ final class Connection extends ChannelInboundHandlerAdapter {
 		context.executor().execute(() -> read(context));
 	}
 
+	/**
+	 * Tells when the client closes the connection while its request is suspended. That is only noticed
+	 * by reading. So the end of the request is read, and at most the head of the next one, which is kept
+	 * until its turn. Called by any thread.
+	 */
+	void watch(ChannelHandlerContext context, RequestBody current, Runnable listener) {
+		context.executor().execute(() -> {
+			if (body != current) {
+				// already complete
+				return;
+			}
+			if (!context.channel().isActive()) {
+				listener.run();
+				return;
+			}
+			onDisconnect = listener;
+			if (early == null) {
+				read(context);
+			}
+		});
+	}
+
 	/** Reading can end without a message, for example if it was requested at the end of the previous one. */
 	@Override
 	public void channelReadComplete(ChannelHandlerContext context) {
@@ -117,32 +153,46 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	public void channelRead(ChannelHandlerContext context, Object message) {
 		wanted = false;
 		if (message instanceof HttpRequest request) {
-			timeout.cancel(false);
-			if (request.decoderResult().isFailure()) {
-				reject(context, status(request.decoderResult().cause()));
-				ReferenceCountUtil.release(message);
+			if (body != null) {
+				// a client which does not wait for the response. No more is read, so its end is not noticed any more
+				early = request;
 				return;
 			}
-			if (request.protocolVersion().majorVersion() != 1) {
-				reject(context, HttpResponseStatus.HTTP_VERSION_NOT_SUPPORTED);
-				return;
-			}
-			// required by RFC 9112, section 3.2
-			if (request.protocolVersion().isKeepAliveDefault() && !request.headers().contains(HttpHeaderNames.HOST)) {
-				reject(context, HttpResponseStatus.BAD_REQUEST);
-				return;
-			}
-			body = new RequestBody(this, context, options.requestTimeout());
-			NettyExchange exchange = new NettyExchange(this, context, request, body, options);
-			try {
-				executor.execute(() -> requests.handle(exchange));
-			} catch (RejectedExecutionException e) {
-				context.close();
-			}
+			start(context, request);
 		} else if (message instanceof HttpContent content && body != null) {
 			body.received(content);
+			if (onDisconnect != null && content instanceof LastHttpContent) {
+				// nothing else belongs to this request, so what follows is the next one or the end
+				read(context);
+			}
 		} else {
 			ReferenceCountUtil.release(message);
+		}
+	}
+
+	private void start(ChannelHandlerContext context, HttpRequest request) {
+		if (timeout != null) {
+			timeout.cancel(false);
+		}
+		if (request.decoderResult().isFailure()) {
+			reject(context, status(request.decoderResult().cause()));
+			return;
+		}
+		if (request.protocolVersion().majorVersion() != 1) {
+			reject(context, HttpResponseStatus.HTTP_VERSION_NOT_SUPPORTED);
+			return;
+		}
+		// required by RFC 9112, section 3.2
+		if (request.protocolVersion().isKeepAliveDefault() && !request.headers().contains(HttpHeaderNames.HOST)) {
+			reject(context, HttpResponseStatus.BAD_REQUEST);
+			return;
+		}
+		body = new RequestBody(this, context, options.requestTimeout());
+		NettyExchange exchange = new NettyExchange(this, context, request, body, options);
+		try {
+			executor.execute(() -> requests.handle(exchange));
+		} catch (RejectedExecutionException e) {
+			context.close();
 		}
 	}
 
@@ -176,9 +226,17 @@ final class Connection extends ChannelInboundHandlerAdapter {
 
 	@Override
 	public void channelInactive(ChannelHandlerContext context) {
-		timeout.cancel(false);
+		if (timeout != null) {
+			timeout.cancel(false);
+		}
 		if (body != null) {
 			body.disconnected();
+		}
+		early = null;
+		Runnable listener = onDisconnect;
+		onDisconnect = null;
+		if (listener != null) {
+			listener.run();
 		}
 	}
 

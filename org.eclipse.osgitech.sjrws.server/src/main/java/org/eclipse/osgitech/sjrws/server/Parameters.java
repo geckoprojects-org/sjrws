@@ -10,6 +10,8 @@
 package org.eclipse.osgitech.sjrws.server;
 
 import java.io.InputStream;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Array;
@@ -57,6 +59,8 @@ import jakarta.ws.rs.ext.ParamConverterProvider;
 
 /** Creates the values for parameters and members with one of the {@code @...Param} annotations. */
 final class Parameters {
+
+	private static final Logger LOG = System.getLogger(Parameters.class.getName());
 
 	private static final Map<Class<?>, Function<String, Object>> PRIMITIVES = Map.of(boolean.class, Boolean::valueOf,
 			byte.class, Byte::valueOf, short.class, Short::valueOf, int.class, Integer::valueOf, long.class, Long::valueOf,
@@ -116,11 +120,17 @@ final class Parameters {
 		try {
 			return resolve(type, genericType, annotations, outerEncoded, defaultValue, source, decode);
 		} catch (NoConverterException e) {
-			// found when the application is set up, a request would only get a status 500
-			throw new IllegalArgumentException("The values of " + source + " cannot be converted to " + e.type.getName() + " for "
+			// A ParamConverterProvider can still come, so the application is set up, as the OSGi whiteboard
+			// demands. The mistake is reported now and not only with the first request that hits it.
+			String message = "The values of " + source + " cannot be converted to " + e.type.getName() + " for "
 					+ describe(element) + ": the type has no ParamConverter, no public constructor with one String parameter "
-					+ "and no static method valueOf(String) or fromString(String). So the application cannot be used. "
-					+ "Register a ParamConverterProvider for the type or use another type");
+					+ "and no static method valueOf(String) or fromString(String). Requests which need it are answered with "
+					+ "status 500. Register a ParamConverterProvider for the type or use another type";
+			LOG.log(Level.WARNING, message);
+			return request -> {
+				// no WebApplicationException, so that it is logged with an error id
+				throw new IllegalStateException(message);
+			};
 		}
 	}
 

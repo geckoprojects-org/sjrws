@@ -32,6 +32,8 @@ import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.security.Principal;
+import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -40,9 +42,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.Set;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import javax.net.ssl.SSLPeerUnverifiedException;
+import javax.net.ssl.SSLSession;
 
 import org.eclipse.osgitech.sjrws.server.ApplicationHandler;
 import org.eclipse.osgitech.sjrws.server.Router;
@@ -67,11 +75,17 @@ import jakarta.ws.rs.client.ClientBuilder;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.client.WebTarget;
 import jakarta.ws.rs.container.AsyncResponse;
+import jakarta.ws.rs.container.CompletionCallback;
+import jakarta.ws.rs.container.ConnectionCallback;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerResponseContext;
+import jakarta.ws.rs.container.ContainerResponseFilter;
 import jakarta.ws.rs.container.Suspended;
 import jakarta.ws.rs.core.Application;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.SecurityContext;
 import jakarta.ws.rs.core.StreamingOutput;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.sse.Sse;
@@ -89,6 +103,12 @@ public class TransportTest {
 
 		final CountDownLatch entered = new CountDownLatch(1);
 		final CountDownLatch release = new CountDownLatch(1);
+		final AtomicInteger streamed = new AtomicInteger();
+		final BlockingQueue<AsyncResponse> suspended = new LinkedBlockingQueue<>();
+		final CountDownLatch gone = new CountDownLatch(1);
+		final CountDownLatch completed = new CountDownLatch(1);
+		final CompletableFuture<SseEventSink> sink = new CompletableFuture<>();
+		volatile Sse sse;
 
 		@GET
 		public String get(@QueryParam("n") int n, @Context UriInfo uri) {
@@ -139,11 +159,61 @@ public class TransportTest {
 		@Path("stream")
 		public StreamingOutput stream(@QueryParam("n") int n) {
 			return out -> {
+				streamed.incrementAndGet();
 				byte[] bytes = new byte[1024];
 				for (int i = 0; i < n; i += bytes.length) {
 					out.write(bytes);
 				}
 			};
+		}
+
+		/** Answered by the test. */
+		@GET
+		@Path("later")
+		public void later(@Suspended AsyncResponse response) {
+			response.register((ConnectionCallback) r -> gone.countDown());
+			response.register((CompletionCallback) t -> completed.countDown());
+			suspended.add(response);
+		}
+
+		/** A stream without events, which the test has to close. */
+		@GET
+		@Path("silence")
+		@Produces(MediaType.SERVER_SENT_EVENTS)
+		public void silence(@Context SseEventSink events, @Context Sse sse) {
+			this.sse = sse;
+			sink.complete(events);
+		}
+
+		/** What the application learns about the client. */
+		@GET
+		@Path("who")
+		public String who(@Context SecurityContext security, @Context ContainerRequestContext request,
+				@Context SSLSession session) {
+			Principal user = security.getUserPrincipal();
+			X509Certificate[] chain = (X509Certificate[]) request.getProperty("jakarta.servlet.request.X509Certificate");
+			String protocol;
+			try {
+				protocol = session.getProtocol();
+			} catch (IllegalStateException e) {
+				protocol = "no session";
+			}
+			return (user == null ? null : user.getName()) + "|" + security.getAuthenticationScheme() + "|" + security.isSecure()
+					+ "|" + (chain == null ? null : chain[0].getSubjectX500Principal().getName()) + "|" + protocol;
+		}
+
+		/** Does not read its entity. */
+		@POST
+		@Path("ignored")
+		@Consumes(MediaType.APPLICATION_OCTET_STREAM)
+		public String ignored() {
+			return "ignored";
+		}
+
+		@GET
+		@Path("unchanged")
+		public Response unchanged() {
+			return Response.notModified().build();
 		}
 
 		@GET
@@ -165,6 +235,33 @@ public class TransportTest {
 			entered.countDown();
 			release.await(20, TimeUnit.SECONDS);
 			return "done";
+		}
+	}
+
+	/** Shared by all requests, so its fields are proxies. */
+	public static class Peer implements ContainerResponseFilter {
+
+		@Context
+		SSLSession session;
+
+		@Context
+		SecurityContext security;
+
+		@Override
+		public void filter(ContainerRequestContext request, ContainerResponseContext response) {
+			if (security.isSecure()) {
+				response.getHeaders().putSingle("X-Peer", peer(session));
+			}
+		}
+	}
+
+	private static String peer(SSLSession session) {
+		try {
+			return session.getPeerPrincipal().getName();
+		} catch (SSLPeerUnverifiedException e) {
+			return "nobody";
+		} catch (IllegalStateException e) {
+			return "no session";
 		}
 	}
 
@@ -202,7 +299,7 @@ public class TransportTest {
 
 			@Override
 			public Set<Object> getSingletons() {
-				return Set.of(service);
+				return Set.of(service, new Peer());
 			}
 		}, "")));
 		secure = router.options().tls() != null;
@@ -418,6 +515,39 @@ public class TransportTest {
 		}
 	}
 
+	/** A server which verifies the certificate of a client has to tell the application who it is. */
+	@Test
+	void clientCertificateIsKnownToTheApplication() throws Exception {
+		File server = keyStore("server");
+		File user = keyStore("user");
+		File trusted = new File(folder, "trust.p12");
+		try (OutputStream out = new FileOutputStream(trusted)) {
+			trust(user).store(out, PASSWORD.toCharArray());
+		}
+		start("sjrws.tls.keystore", server.toString(), "sjrws.tls.keystore.password", PASSWORD, "sjrws.tls.truststore",
+				trusted.toString(), "sjrws.tls.truststore.password", PASSWORD, "sjrws.tls.client.auth", "optional");
+		try (Client anonymous = ClientBuilder.newBuilder().trustStore(trust(server)).build();
+				Client known = ClientBuilder.newBuilder().trustStore(trust(server)).keyStore(load(user), PASSWORD.toCharArray())
+						.build()) {
+			// the servlet API knows the certificates, but not the session
+			boolean session = !isServletContainer();
+			Response named = target(known).path("who").request().get();
+			assertEquals("CN=user|CLIENT_CERT|true|CN=user|" + (session ? "TLSv1.3" : "no session"), named.readEntity(String.class));
+			assertEquals(session ? "CN=user" : "no session", named.getHeaderString("X-Peer"));
+			Response unnamed = target(anonymous).path("who").request().get();
+			assertEquals("null|null|true|null|" + (session ? "TLSv1.3" : "no session"), unnamed.readEntity(String.class));
+			assertEquals(session ? "nobody" : "no session", unnamed.getHeaderString("X-Peer"));
+		}
+	}
+
+	@Test
+	void noClientCertificateWithoutTls() throws Exception {
+		start();
+		Response response = target(client).path("who").request().get();
+		assertEquals("null|null|false|null|no session", response.readEntity(String.class));
+		assertNull(response.getHeaderString("X-Peer"));
+	}
+
 	// what a client can do with a socket
 
 	private static final String HOST = "Host: localhost\r\n";
@@ -456,6 +586,11 @@ public class TransportTest {
 
 	/** @return the next response, {@code null} if the server closed the connection instead */
 	private static Reply reply(Socket socket) throws IOException {
+		return reply(socket, false);
+	}
+
+	/** @param head whether it is the response to a HEAD request, which has no body whatever its headers say */
+	private static Reply reply(Socket socket, boolean head) throws IOException {
 		InputStream in = socket.getInputStream();
 		String status;
 		try {
@@ -473,7 +608,10 @@ public class TransportTest {
 			headers.put(line.substring(0, colon).toLowerCase(Locale.ROOT), line.substring(colon + 1).strip());
 		}
 		byte[] body;
-		if (headers.containsKey("content-length")) {
+		int code = Integer.parseInt(status.substring(9, 12));
+		if (head || code == 204 || code == 304) {
+			body = new byte[0];
+		} else if (headers.containsKey("content-length")) {
 			body = in.readNBytes(Integer.parseInt(headers.get("content-length")));
 		} else if (headers.containsKey("transfer-encoding")) {
 			ByteArrayOutputStream chunks = new ByteArrayOutputStream();
@@ -486,7 +624,7 @@ public class TransportTest {
 		} else {
 			body = in.readAllBytes();
 		}
-		return new Reply(Integer.parseInt(status.substring(9, 12)), headers, body);
+		return new Reply(code, headers, body);
 	}
 
 	/** @return the status of a simple request on a connection of its own, -1 if there is no answer */
@@ -546,6 +684,34 @@ public class TransportTest {
 				assertNull(reply.headers().get("transfer-encoding"));
 				assertEquals(100_352, reply.body().length);
 			}
+		}
+	}
+
+	/**
+	 * The answer to HEAD has the headers of the answer to GET, but no body. A length which is not known
+	 * must not be announced as 0, and the next response has to start where the client expects it.
+	 */
+	@Test
+	void headHasNoBodyAndNoWrongLength() throws Exception {
+		start();
+		try (Socket socket = connect()) {
+			send(socket, "HEAD /?n=1 HTTP/1.1\r\n" + HOST + "\r\n");
+			Reply known = reply(socket, true);
+			assertEquals(200, known.status());
+			assertEquals("5", known.headers().get("content-length"));
+			send(socket, "HEAD /stream?n=100000 HTTP/1.1\r\n" + HOST + "\r\n");
+			Reply unknown = reply(socket, true);
+			assertEquals(200, unknown.status());
+			assertNull(unknown.headers().get("content-length"), "the length is not known");
+			assertEquals(0, service.streamed.get(), "the entity is not needed");
+			send(socket, "GET /unchanged HTTP/1.1\r\n" + HOST + "\r\n");
+			Reply unchanged = reply(socket);
+			assertEquals(304, unchanged.status());
+			assertNull(unchanged.headers().get("content-length"), "it would be the length of the entity which was not sent");
+			send(socket, "GET /?n=7 HTTP/1.1\r\n" + HOST + "\r\n");
+			Reply next = reply(socket);
+			assertEquals(200, next.status());
+			assertEquals("7http", new String(next.body(), StandardCharsets.ISO_8859_1));
 		}
 	}
 
@@ -696,6 +862,198 @@ public class TransportTest {
 				socket.close();
 			}
 		}
+	}
+
+	/** Whether the server tells when a client closes a connection on which nothing is sent. */
+	private boolean noticesClosedConnections() {
+		return ServiceLoader.load(ServerTransport.class).iterator().next().getClass().getName().contains("Netty");
+	}
+
+	/** The place of a request is free a moment after its client has the response. */
+	private Response whenAccepted(String path) throws InterruptedException {
+		for (long begin = System.nanoTime();;) {
+			Response response = target(client).path(path).request().get();
+			if (response.getStatus() != 503) {
+				return response;
+			}
+			response.close();
+			assertTrue(System.nanoTime() - begin < PATIENCE_NANOS, "still rejected");
+			Thread.sleep(10);
+		}
+	}
+
+	/**
+	 * Clients which wait for a long time need no thread. So they must not keep others from being served,
+	 * but their number needs a limit as well.
+	 */
+	@Test
+	void suspendedRequestsHaveALimitOfTheirOwn() throws Exception {
+		start(ServerOptions.MAX_REQUESTS, 1, ServerOptions.MAX_SUSPENDED, 2);
+		List<CompletableFuture<String>> waiting = new ArrayList<>();
+		List<AsyncResponse> suspended = new ArrayList<>();
+		for (int i = 0; i < 2; i++) {
+			waiting.add(CompletableFuture.supplyAsync(() -> target(client).path("later").request().get(String.class)));
+			suspended.add(service.suspended.poll(10, TimeUnit.SECONDS));
+		}
+		assertFalse(suspended.contains(null), "not suspended");
+		assertEquals("1http", target(client).queryParam("n", 1).request().get(String.class));
+		Response rejected = target(client).path("later").request().get();
+		assertEquals(503, rejected.getStatus());
+		assertEquals("1", rejected.getHeaderString("Retry-After"));
+		assertEquals(503, target(client).path("silence").request().get().getStatus(), "an event stream counts as well");
+		assertTrue(service.suspended.isEmpty(), "a rejected request must not reach the application");
+		suspended.forEach(each -> each.resume("late"));
+		for (CompletableFuture<String> each : waiting) {
+			assertEquals("late", each.get(10, TimeUnit.SECONDS));
+		}
+		CompletableFuture<Response> again = CompletableFuture.supplyAsync(() -> {
+			try {
+				return whenAccepted("later");
+			} catch (InterruptedException e) {
+				throw new IllegalStateException(e);
+			}
+		});
+		service.suspended.poll(10, TimeUnit.SECONDS).resume("again");
+		assertEquals("again", again.get(10, TimeUnit.SECONDS).readEntity(String.class));
+	}
+
+	/** Nothing else would end them, and their clients have to learn that this server is gone. */
+	@Test
+	void stopEndsSuspendedRequestsAndStreams() throws Exception {
+		start();
+		CompletableFuture<Response> later = CompletableFuture.supplyAsync(() -> target(client).path("later").request().get());
+		AsyncResponse suspended = service.suspended.poll(10, TimeUnit.SECONDS);
+		CompletableFuture<String> events = CompletableFuture
+				.supplyAsync(() -> target(client).path("silence").request().get(String.class));
+		SseEventSink sink = service.sink.get(10, TimeUnit.SECONDS);
+		long begin = System.nanoTime();
+		connector.stop(10);
+		connector = null;
+		assertTrue(System.nanoTime() - begin < TimeUnit.SECONDS.toNanos(8), "waited for requests which nobody else ends");
+		assertEquals(503, later.get(10, TimeUnit.SECONDS).getStatus());
+		assertTrue(suspended.isCancelled());
+		assertEquals("", events.get(10, TimeUnit.SECONDS));
+		assertTrue(sink.isClosed());
+	}
+
+	/**
+	 * A client which is gone must not keep a request for ever which waits for an answer of the
+	 * application. A server which cannot notice it ends the request after a timeout.
+	 */
+	@Test
+	void clientWhichLeavesASuspendedRequest() throws Exception {
+		boolean noticed = noticesClosedConnections();
+		start(ServerOptions.SUSPEND_TIMEOUT, noticed ? 600 : 1);
+		AsyncResponse suspended;
+		try (Socket socket = connect()) {
+			send(socket, "GET /later HTTP/1.1\r\n" + HOST + "\r\n");
+			suspended = service.suspended.poll(10, TimeUnit.SECONDS);
+			assertTrue(suspended.isSuspended());
+		}
+		assertTrue(service.completed.await(15, TimeUnit.SECONDS), "the request is still suspended");
+		assertFalse(suspended.isSuspended());
+		if (noticed) {
+			assertEquals(0, service.gone.getCount(), "the application is not told");
+			assertFalse(suspended.resume("too late"));
+		}
+		assertEquals(200, probe());
+	}
+
+	/**
+	 * A stream without events is never written, so a client which is gone would never be noticed. A
+	 * server which cannot tell it is probed with comments.
+	 */
+	@Test
+	void clientWhichLeavesAnEventStream() throws Exception {
+		start(ServerOptions.IDLE_TIMEOUT, 1);
+		SseEventSink sink;
+		try (Socket socket = connect()) {
+			send(socket, "GET /silence HTTP/1.1\r\n" + HOST + "\r\n");
+			assertEquals("HTTP/1.1 200", line(socket.getInputStream()).substring(0, 12));
+			sink = service.sink.get(10, TimeUnit.SECONDS);
+			assertFalse(sink.isClosed());
+		}
+		for (long begin = System.nanoTime(); !sink.isClosed();) {
+			assertTrue(System.nanoTime() - begin < PATIENCE_NANOS, "the stream is still open");
+			Thread.sleep(20);
+		}
+	}
+
+	/** A server which reads ahead to notice the end of the connection must not lose or reorder what it finds. */
+	@Test
+	void nextRequestWaitsForASuspendedOne() throws Exception {
+		start();
+		try (Socket socket = connect()) {
+			send(socket, "GET /later HTTP/1.1\r\n" + HOST + "\r\nGET /?n=7 HTTP/1.1\r\n" + HOST + "\r\n");
+			AsyncResponse suspended = service.suspended.poll(10, TimeUnit.SECONDS);
+			assertTrue(suspended.resume("late"));
+			assertEquals("late", new String(reply(socket).body(), StandardCharsets.ISO_8859_1));
+			assertEquals("7http", new String(reply(socket).body(), StandardCharsets.ISO_8859_1));
+			send(socket, "GET /?n=8 HTTP/1.1\r\n" + HOST + "\r\n");
+			assertEquals("8http", new String(reply(socket).body(), StandardCharsets.ISO_8859_1));
+		}
+	}
+
+	/**
+	 * A client uses its connection for the next request, unless the response says that it will be
+	 * closed. So a server which does not read a body to its end has to announce that.
+	 */
+	@Test
+	void connectionWithAnUnreadBodyIsUsableOrAnnouncedAsClosed() throws Exception {
+		int limit = 200_000;
+		start(ServerOptions.MAX_ENTITY_SIZE, limit);
+		for (String path : List.of("/length", "/ignored")) {
+			for (int size : List.of(1000, 150_000, 300_000, 6_000_000)) {
+				for (boolean chunked : List.of(false, true)) {
+					String request = "POST " + path + " HTTP/1.1\r\n" + HOST + "Content-Type: application/octet-stream\r\n"
+							+ (chunked ? "Transfer-Encoding: chunked" : "Content-Length: " + size) + "\r\n\r\n";
+					String name = path + " with " + size + " bytes" + (chunked ? " in chunks" : "");
+					try (Socket socket = connect()) {
+						send(socket, request);
+						Thread body = Thread.startVirtualThread(() -> {
+							try {
+								byte[] part = new byte[1000];
+								for (int sent = 0; sent < size; sent += part.length) {
+									int length = Math.min(part.length, size - sent);
+									send(socket, chunked ? Integer.toHexString(length) + "\r\n" : "");
+									socket.getOutputStream().write(part, 0, length);
+									send(socket, chunked ? "\r\n" : "");
+								}
+								send(socket, chunked ? "0\r\n\r\n" : "");
+							} catch (IOException e) {
+								// the server does not want the rest
+							}
+						});
+						Reply reply = reply(socket);
+						// a length which is not announced is only noticed by reading
+						boolean noticed = size > limit && (!chunked || path.equals("/length"));
+						assertEquals(noticed ? 413 : 200, reply.status(), name);
+						if ("close".equalsIgnoreCase(reply.headers().get("connection"))) {
+							continue;
+						}
+						body.join();
+						send(socket, "GET /?n=7 HTTP/1.1\r\n" + HOST + "\r\n");
+						Reply next = reply(socket);
+						assertTrue(next != null, "the connection was closed without notice after " + name);
+						assertEquals("7http", new String(next.body(), StandardCharsets.ISO_8859_1), name);
+					}
+				}
+			}
+		}
+	}
+
+	/** Nothing is sent while a request is suspended, which is no reason to end it or its connection. */
+	@Test
+	void suspendedRequestOutlivesTheIdleTimeout() throws Exception {
+		start(ServerOptions.IDLE_TIMEOUT, 1);
+		CompletableFuture<String> response = CompletableFuture
+				.supplyAsync(() -> target(client).path("later").request().get(String.class));
+		AsyncResponse suspended = service.suspended.poll(10, TimeUnit.SECONDS);
+		// twice the timeout, there is no event to wait for
+		Thread.sleep(2000);
+		assertEquals(1, service.gone.getCount(), "the client is still there");
+		assertTrue(suspended.resume("late"));
+		assertEquals("late", response.get(10, TimeUnit.SECONDS));
 	}
 
 	/** Also for a server which cannot close its port before the requests are complete. */

@@ -14,6 +14,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 
+import javax.net.ssl.SSLSession;
+
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
@@ -31,6 +33,7 @@ import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpUtil;
 import io.netty.handler.codec.http.HttpVersion;
 import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.handler.ssl.SslHandler;
 
 import jakarta.ws.rs.core.MultivaluedMap;
 
@@ -111,8 +114,20 @@ final class NettyExchange implements Exchange {
 	}
 
 	@Override
+	public SSLSession sslSession() {
+		SslHandler tls = context.pipeline().get(SslHandler.class);
+		return tls == null ? null : tls.engine().getSession();
+	}
+
+	@Override
 	public <T> T unwrap(Class<T> type) {
 		return type == Channel.class ? type.cast(context.channel()) : type.isInstance(request) ? type.cast(request) : null;
+	}
+
+	@Override
+	public boolean onDisconnect(Runnable listener) {
+		connection.watch(context, body, listener);
+		return true;
 	}
 
 	@Override
@@ -121,14 +136,14 @@ final class NettyExchange implements Exchange {
 		responseHeaders.forEach((name, values) -> response.headers().add(name, values));
 		if (length > 0) {
 			response.headers().set(HttpHeaderNames.CONTENT_LENGTH, length);
-		} else if (length < 0) {
+		} else if (length == -1) {
 			if (chunks) {
 				response.headers().set(HttpHeaderNames.TRANSFER_ENCODING, HttpHeaderValues.CHUNKED);
 			} else {
 				// the end of the connection is the end of the body
 				keepAlive = false;
 			}
-		} else if (status >= 200 && status != 204 && status != 304 && !responseHeaders.containsKey("Content-Length")) {
+		} else if (length == 0) {
 			response.headers().set(HttpHeaderNames.CONTENT_LENGTH, 0);
 		}
 		// the handler asks for the end of the connection, or the client may or may not send the body it announced
@@ -143,7 +158,7 @@ final class NettyExchange implements Exchange {
 			response.headers().set(HttpHeaderNames.DATE, HttpDate.now());
 		}
 		context.write(response);
-		if (length == 0) {
+		if (length == 0 || length == NO_BODY) {
 			out = OutputStream.nullOutputStream();
 		} else {
 			responseBody = new ResponseBody(context, options.requestTimeout());

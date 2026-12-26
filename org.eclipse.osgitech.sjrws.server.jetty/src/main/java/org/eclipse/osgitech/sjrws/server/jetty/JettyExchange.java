@@ -12,14 +12,20 @@ package org.eclipse.osgitech.sjrws.server.jetty;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import javax.net.ssl.SSLSession;
 
 import org.eclipse.jetty.http.HttpField;
 import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.io.Content;
+import org.eclipse.jetty.io.EndPoint;
 import org.eclipse.jetty.io.EofException;
 import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.Response;
+import org.eclipse.jetty.util.Blocker;
+import org.eclipse.jetty.util.BufferUtil;
 import org.eclipse.jetty.util.Callback;
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
@@ -132,8 +138,29 @@ final class JettyExchange implements Exchange {
 	}
 
 	@Override
+	public SSLSession sslSession() {
+		EndPoint.SslSessionData data = request.getConnectionMetaData().getConnection().getEndPoint().getSslSessionData();
+		return data == null ? null : data.sslSession();
+	}
+
+	@Override
 	public <T> T unwrap(Class<T> type) {
 		return type.isInstance(request) ? type.cast(request) : type.isInstance(response) ? type.cast(response) : null;
+	}
+
+	/**
+	 * Jetty reports a stream which the client reset, as HTTP/2 allows. A connection with HTTP/1.1 is not
+	 * read while a request is processed, so its end is only noticed when something is written.
+	 */
+	@Override
+	public boolean onDisconnect(Runnable listener) {
+		request.addFailureListener(failure -> {
+			// a connection on which nothing happens is normal for a suspended request
+			if (!ended.get() && !(failure instanceof TimeoutException)) {
+				listener.run();
+			}
+		});
+		return false;
 	}
 
 	@Override
@@ -143,7 +170,14 @@ final class JettyExchange implements Exchange {
 		if (length > 0) {
 			response.getHeaders().put(HttpHeader.CONTENT_LENGTH, length);
 		}
-		out = length == 0 ? OutputStream.nullOutputStream() : Response.asBufferedOutputStream(request, response);
+		if (length == NO_BODY) {
+			// Jetty would announce the length 0 for a response which is complete before its headers are sent
+			try (Blocker.Callback sent = Blocker.callback()) {
+				response.write(false, BufferUtil.EMPTY_BUFFER, sent);
+				sent.block();
+			}
+		}
+		out = length == 0 || length == NO_BODY ? OutputStream.nullOutputStream() : Response.asBufferedOutputStream(request, response);
 		return out;
 	}
 

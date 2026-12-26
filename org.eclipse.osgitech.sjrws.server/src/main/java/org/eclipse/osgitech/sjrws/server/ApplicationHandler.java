@@ -32,6 +32,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Future;
+import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
@@ -100,6 +103,10 @@ public final class ApplicationHandler {
 	private static final Logger LOG = System.getLogger(ApplicationHandler.class.getName());
 	private static final Type PARTS = new GenericType<List<EntityPart>>() {
 	}.getType();
+
+	/** Replaces the entity of the answer to a HEAD request. */
+	private static final StreamingOutput NOTHING = out -> {
+	};
 
 	/** Standard property which disables the search for features with the {@link ServiceLoader}. */
 	private static final String LOAD_SERVICES = "jakarta.ws.rs.loadServices";
@@ -679,13 +686,25 @@ public final class ApplicationHandler {
 		}
 	}
 
-	Result handle(Exchange exchange, String path, ServerOptions options) {
+	/**
+	 * Ends the event streams and the requests which wait for their response without a thread, because
+	 * their server stops. Unlike {@link #disconnect} it does not affect later requests.
+	 */
+	void endSuspended() {
+		for (ServerRequest request : active) {
+			// a slow client must not block the caller
+			Thread.startVirtualThread(() -> disconnect(request));
+		}
+	}
+
+	Result handle(Exchange exchange, String path, Router server) {
 		if (!enter()) {
 			return Result.RETIRED;
 		}
 		ServerRequest request;
 		try {
-			request = new ServerRequest(this, exchange, path, options);
+			request = new ServerRequest(this, exchange, path, server.options());
+			request.server = server;
 		} catch (BadRequestException e) {
 			// rejected by the caller like every other request which is not valid
 			leave();
@@ -732,14 +751,22 @@ public final class ApplicationHandler {
 				complete(request, options, null);
 				return;
 			}
+			boolean suspended = method.kind == Kind.SUSPENDED || method.kind == Kind.EVENT_STREAM;
+			if ((suspended || method.asyncReturn != null) && !countSuspended(request)) {
+				return;
+			}
 			if (method.kind == Kind.SUSPENDED) {
-				request.asyncResponse = new AsyncResponseImpl(request);
+				request.asyncResponse = new AsyncResponseImpl(request, request.options.suspendTimeout());
 			} else if (method.kind == Kind.EVENT_STREAM) {
 				request.eventSink = new EventSink(request);
 			}
-			if (method.kind == Kind.SUSPENDED || method.kind == Kind.EVENT_STREAM) {
+			if (suspended) {
 				// before the method, because the response can be complete before it returns
 				request.exchange.suspend();
+				boolean noticed = watch(request);
+				if (!noticed && request.eventSink != null) {
+					request.eventSink.probe(request.options.idleTimeout());
+				}
 			}
 			Object result = invoke(request, method, request.resource);
 			if (method.kind == Kind.SUSPENDED) {
@@ -768,13 +795,80 @@ public final class ApplicationHandler {
 		}
 	}
 
+	/**
+	 * A request which can outlast its thread needs one of the places for them.
+	 *
+	 * @return false if there is none, the request is answered
+	 */
+	private boolean countSuspended(ServerRequest request) {
+		Router server = request.server;
+		if (server.suspend()) {
+			request.onRelease(server::resumed);
+			return true;
+		}
+		complete(request, Response.status(Status.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, 1).build(), null);
+		return false;
+	}
+
+	/** @return whether the transport tells if the client is gone */
+	private boolean watch(ServerRequest request) {
+		return request.exchange.onDisconnect(() -> Thread.startVirtualThread(() -> clientGone(request)));
+	}
+
+	/** Nobody waits for the response any more, so the request must not keep anything. */
+	private void clientGone(ServerRequest request) {
+		if (request.eventSink != null) {
+			request.eventSink.disconnected();
+			return;
+		}
+		if (!request.responded.compareAndSet(false, true)) {
+			// the response is being sent, which fails by itself
+			return;
+		}
+		if (request.asyncResponse != null) {
+			request.asyncResponse.clientGone();
+		}
+		// the callbacks may use what was injected with @Context
+		ScopedValue.where(ContextLookup.CURRENT, request)
+				.run(() -> release(request, new IOException("The client closed the connection"), true));
+	}
+
 	private void await(ServerRequest request, CompletionStage<?> stage) {
+		Future<?> timeout = null;
 		if (!done(stage)) {
 			request.exchange.suspend();
 			request.awaiting = true;
+			watch(request);
+			int seconds = request.options.suspendTimeout();
+			if (seconds > 0) {
+				// the scheduler of the common pool only starts the thread, so it is never blocked
+				timeout = ForkJoinPool.commonPool().schedule(() -> Thread.startVirtualThread(() -> overdue(request, seconds)),
+						seconds, TimeUnit.SECONDS);
+			}
 		}
-		stage.whenComplete((value, failure) -> complete(request, value,
-				failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure));
+		Future<?> pending = timeout;
+		stage.whenComplete((value, failure) -> {
+			if (pending != null) {
+				pending.cancel(false);
+			}
+			complete(request, value,
+					failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure);
+		});
+	}
+
+	/** The result of an asynchronous method did not arrive in time. */
+	private void overdue(ServerRequest request, int seconds) {
+		if (!request.responded.get()) {
+			// before the response, whose client may act on it at once
+			LOG.log(Level.WARNING, suspendedTooLong(request, seconds) + " Complete every result which the method returns, "
+					+ "or change " + ServerOptions.SUSPEND_TIMEOUT);
+			complete(request, Response.status(Status.SERVICE_UNAVAILABLE).build(), null);
+		}
+	}
+
+	static String suspendedTooLong(ServerRequest request, int seconds) {
+		return "A request to " + request.resourceMethod.method() + " got no response within " + seconds
+				+ " seconds and is answered with the status 503.";
 	}
 
 	private static boolean done(CompletionStage<?> stage) {
@@ -958,6 +1052,11 @@ public final class ApplicationHandler {
 		}
 		MediaType mediaType = response.getMediaType();
 		stream.streaming = entity instanceof StreamingOutput;
+		if (stream.head && stream.streaming) {
+			// nobody gets what it would write, and it can be endless. Interceptors still see the headers
+			stream.skipped = true;
+			entity = NOTHING;
+		}
 		OutputStream out = context.getEntityStream();
 		MessageBodies.write(providers, request.chain().writerInterceptors(), entity, entity.getClass(), response.getEntityType(),
 				response.getEntityAnnotations(), mediaType, response.getMetadata(), out, request.properties);

@@ -23,6 +23,10 @@ import jakarta.ws.rs.core.HttpHeaders;
  * Limits the number of requests which are processed at the same time, for transports whose server
  * cannot do it. Other requests wait for a moment, so that a short peak causes no errors. After that
  * they are rejected, because a quick answer is better than running out of memory.
+ * <p>
+ * A request counts while a thread works for it in {@link RequestHandler#handle}. Suspended requests
+ * and event streams need no thread, the handler has a limit of its own for them. So clients which
+ * wait for a long time do not keep others from being served.
  */
 public final class RequestLimiter implements RequestHandler {
 
@@ -89,13 +93,20 @@ public final class RequestLimiter implements RequestHandler {
 	/**
 	 * Waits until all requests are complete. New ones are rejected from now on, also for a server which
 	 * cannot close its port first. Otherwise they would get the permits this method waits for.
+	 * Suspended requests and event streams are ended, see {@link RequestHandler#endSuspended}.
 	 */
 	public void awaitIdle(int seconds) {
 		stopping = true;
+		long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
+		// at once, they must not wait until slow requests are complete
+		handler.endSuspended(0);
 		try {
 			permits.tryAcquire(limit, seconds, TimeUnit.SECONDS);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
+			return;
 		}
+		// those which were suspended in the meantime, and the time to send the last responses
+		handler.endSuspended(Math.max(0, TimeUnit.NANOSECONDS.toMillis(end - System.nanoTime())));
 	}
 }

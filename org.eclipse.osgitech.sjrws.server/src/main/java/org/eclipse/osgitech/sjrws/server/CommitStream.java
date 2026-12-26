@@ -17,6 +17,7 @@ import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.common.MessageHeaders;
 import org.eclipse.osgitech.sjrws.common.ResponseImpl;
 import org.eclipse.osgitech.sjrws.common.UriUtil;
+import org.eclipse.osgitech.sjrws.server.transport.Exchange;
 
 import jakarta.ws.rs.core.HttpHeaders;
 
@@ -29,7 +30,7 @@ final class CommitStream extends OutputStream {
 	private static final int BUFFER_SIZE = 8 * 1024;
 
 	private final ServerRequest request;
-	private final boolean head;
+	final boolean head;
 	private ResponseImpl response;
 	private byte[] buffer;
 	private int count;
@@ -37,6 +38,9 @@ final class CommitStream extends OutputStream {
 
 	/** Whether a flush has to reach the client. */
 	boolean streaming;
+
+	/** Whether the entity was not produced, because nobody gets it. So nothing written does not mean an empty body. */
+	boolean skipped;
 
 	CommitStream(ServerRequest request, ResponseImpl response) {
 		this.request = request;
@@ -73,7 +77,7 @@ final class CommitStream extends OutputStream {
 
 	private void start() throws IOException {
 		if (out == null) {
-			commit(MessageHeaders.contentLength(response.getMetadata()));
+			commit(MessageHeaders.contentLength(response.getMetadata()), false);
 			if (count > 0 && !head) {
 				out.write(buffer, 0, count);
 			}
@@ -92,7 +96,7 @@ final class CommitStream extends OutputStream {
 	@Override
 	public void close() throws IOException {
 		if (out == null) {
-			commit(count);
+			commit(count > 0 || !head ? count : unsentLength(), true);
 			if (count > 0 && !head) {
 				out.write(buffer, 0, count);
 			}
@@ -101,13 +105,20 @@ final class CommitStream extends OutputStream {
 		out.close();
 	}
 
+	/** The length of an entity which was not written for a HEAD request, as far as the application told it. */
+	private long unsentLength() {
+		long declared = MessageHeaders.contentLength(response.getMetadata());
+		return declared >= 0 || skipped ? declared : 0;
+	}
+
 	/** Drops what is not sent yet. */
 	void reset(ResponseImpl newResponse) {
 		response = newResponse;
 		count = 0;
 	}
 
-	private void commit(long length) throws IOException {
+	/** @param complete whether the whole response is known, so that nobody reads the request any more */
+	private void commit(long length, boolean complete) throws IOException {
 		Headers<String> headers = new Headers<>();
 		response.getMetadata().forEach((name, values) -> {
 			if (name.equalsIgnoreCase(HttpHeaders.CONTENT_LENGTH) || name.equalsIgnoreCase("Transfer-Encoding")) {
@@ -130,13 +141,20 @@ final class CommitStream extends OutputStream {
 		if (request.options.securityHeaders()) {
 			SecurityHeaders.add(headers, request.exchange.secure());
 		}
-		if (head && length > 0) {
+		int status = response.getStatus();
+		boolean bodiless = status < 200 || status == 204 || status == 304;
+		if (head && length >= 0 && !bodiless) {
+			// what the answer to GET would have
 			headers.putSingle(HttpHeaders.CONTENT_LENGTH, Long.toString(length));
 		}
-		if (response.getStatus() >= 400) {
-			UnreadBody.discard(request.exchange, request.options, headers);
+		if (status >= 400 || complete) {
+			UnreadBody.discard(request.exchange, request.options, headers, request.bodyUsed());
+		} else if (!request.bodyUsed() && UnreadBody.exists(request.exchange)) {
+			// The application ignores the body or reads it while it sends the response. Whether the transport
+			// can skip the rest is only known when the headers are sent, and it must not close without notice.
+			UnreadBody.close(headers);
 		}
 		request.committed = true;
-		out = request.exchange.commit(response.getStatus(), headers, head ? 0 : length);
+		out = request.exchange.commit(status, headers, head || bodiless ? Exchange.NO_BODY : length);
 	}
 }

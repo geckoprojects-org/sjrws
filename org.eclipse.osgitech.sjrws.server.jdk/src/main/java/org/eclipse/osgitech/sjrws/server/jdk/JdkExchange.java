@@ -18,6 +18,8 @@ import java.security.Principal;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import javax.net.ssl.SSLSession;
+
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
 import org.eclipse.osgitech.sjrws.server.transport.Watchdog;
@@ -184,6 +186,11 @@ final class JdkExchange implements Exchange, Watchdog.Watched {
 	}
 
 	@Override
+	public SSLSession sslSession() {
+		return exchange instanceof HttpsExchange https ? https.getSSLSession() : null;
+	}
+
+	@Override
 	public SecurityContext securityContext() {
 		return exchange.getPrincipal() == null ? null : new User(exchange.getPrincipal(), secure());
 	}
@@ -215,15 +222,16 @@ final class JdkExchange implements Exchange, Watchdog.Watched {
 		if (watchdog != null) {
 			watchdog.add(this);
 		}
-		// 0 means chunked here, and -1 no content
+		// 0 means chunked here, and -1 no content: the server then adds no length to the answer to HEAD, to 204 and 304
+		boolean empty = length == 0 || length == NO_BODY;
 		beforeWrite();
 		try {
-			exchange.sendResponseHeaders(status, length == 0 ? -1 : length < 0 ? 0 : length);
+			exchange.sendResponseHeaders(status, empty ? -1 : length < 0 ? 0 : length);
 		} finally {
 			afterWrite();
 		}
 		OutputStream body = exchange.getResponseBody();
-		return length == 0 ? OutputStream.nullOutputStream() : watchdog == null ? body : new GuardedBody(body);
+		return empty ? OutputStream.nullOutputStream() : watchdog == null ? body : new GuardedBody(body);
 	}
 
 	@Override
