@@ -48,9 +48,16 @@ run() { # stack memory quota cpus options
 	load $port "$base/perf/hello/x?q=1" 200 5
 	load $port "$base/perf/slow" 60 3
 	echo "end: $(curl -s -m 20 "$url/perf/stats?gc=true" || echo 'the server is gone')"
-	group=/sys/fs/cgroup$(systemctl --user show -p ControlGroup --value "$server_unit.scope")
-	echo "cgroup: peakKB=$(($(cat "$group/memory.peak" 2>/dev/null || echo 0) / 1024)) cpu_ms=$(($(sed -n 's/^usage_usec //p' "$group/cpu.stat" 2>/dev/null || echo 0) / 1000)) | $(temp)"
+	group=$(systemctl --user show -p ControlGroup --value "$server_unit.scope")
+	if [ -n "$group" ] && [ -d "/sys/fs/cgroup$group" ]; then
+		group=/sys/fs/cgroup$group
+		echo "cgroup: peakKB=$(($(cat "$group/memory.peak") / 1024)) cpu_ms=$(($(sed -n 's/^usage_usec //p' "$group/cpu.stat") / 1000)) | $(temp)"
+	else
+		# without the scope there are no numbers, and the load results of this run do not count
+		echo "cgroup: the server was ended, most likely by the memory limit | $(temp)"
+	fi
 	systemctl --user stop "$server_unit.scope" 2> /dev/null
+	systemctl --user reset-failed "$server_unit.scope" 2> /dev/null
 	wait
 	server_unit=""
 	rm -rf "felix-$stack"
