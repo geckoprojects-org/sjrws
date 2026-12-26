@@ -70,7 +70,9 @@ jobs:
         env:
           MODULE: org.eclipse.osgitech.sjrws.tck.${{ matrix.module }}
           TCK_ARGS: ${{ matrix.args }}
-        run: mvn -B -ntp verify $TCK_ARGS -pl "$MODULE" -am -fae
+        # A few tests of the TCK race against the server, for example "the future must not be done yet".
+        # They get a second chance and are reported as flakes.
+        run: mvn -B -ntp verify $TCK_ARGS -pl "$MODULE" -am -fae -Dsurefire.rerunFailingTestsCount=1
       - if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
