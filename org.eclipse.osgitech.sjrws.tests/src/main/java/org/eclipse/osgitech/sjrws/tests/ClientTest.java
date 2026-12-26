@@ -189,7 +189,7 @@ class ClientTest {
 		Client x = service(Client.class, "x");
 		Client y = service(Client.class, "y");
 		whiteboard.register(ClientRequestFilter.class, new Abort("filtered"),
-				Map.of(CLIENT_SELECT, "(osgi.jakartars.name=x)"));
+				Map.of(CLIENT_SELECT, new String[] { "(osgi.jakartars.name=other)", "(osgi.jakartars.name=x)" }));
 		WebTarget target = x.target("http://localhost:1/");
 		await(() -> {
 			try {

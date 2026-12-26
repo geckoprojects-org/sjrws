@@ -14,7 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.eclipse.osgitech.sjrws.osgi.ConfigurationListener;
+import org.eclipse.osgitech.sjrws.osgi.WhiteboardService;
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService.Properties;
 import org.osgi.framework.Filter;
 import org.osgi.framework.FrameworkUtil;
@@ -34,7 +34,7 @@ record ClientDefinition(Map<String, Object> settings, Map<String, Object> servic
 	static ClientDefinition of(String name, Map<String, Object> configuration) {
 		Map<String, Object> settings = new HashMap<>(configuration);
 		settings.keySet().removeIf(n -> !n.startsWith("sjrws."));
-		Map<String, Object> properties = ConfigurationListener.publicProperties(configuration);
+		Map<String, Object> properties = WhiteboardService.publicProperties(configuration);
 		properties.put(JakartarsWhiteboardConstants.JAKARTA_RS_NAME, name);
 		List<Filter> required = new ArrayList<>();
 		for (String filter : new Properties(properties, 0, 0).texts(JakartarsWhiteboardConstants.JAKARTA_RS_EXTENSION_SELECT)) {

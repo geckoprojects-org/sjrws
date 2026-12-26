@@ -12,10 +12,17 @@ package org.eclipse.osgitech.sjrws.json.nano;
 import jakarta.ws.rs.core.Feature;
 import jakarta.ws.rs.core.FeatureContext;
 
+import org.osgi.framework.Constants;
+import org.osgi.service.component.annotations.Component;
+
 /**
  * Adds JSON entities as maps and lists. Servers and clients find this feature by themselves. In OSGi it is an
  * extension of all applications and clients.
  */
+// extensions of the application have precedence
+@Component(property = { "osgi.jakartars.extension:Boolean=true", "osgi.jakartars.name=sjrws.json.nano",
+		"osgi.jakartars.application.select=(osgi.jakartars.name=*)", "osgi.jakartars.client.select=(osgi.jakartars.name=*)",
+		Constants.SERVICE_RANKING + ":Integer=-1000" })
 public final class NanoJsonFeature implements Feature {
 
 	@Override

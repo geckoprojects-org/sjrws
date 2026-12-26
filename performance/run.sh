@@ -23,7 +23,8 @@ for artifact in org.osgi:org.osgi.util.promise:1.3.0 org.osgi:org.osgi.util.func
 	get $artifact "$work/sjrws"
 done
 get jakarta.ws.rs:jakarta.ws.rs-api:4.0.0 "$work/sjrws"
-cp "$work"/all/org.apache.felix.configadmin* "$work/sjrws"
+get org.osgi:org.osgi.service.component:1.5.1 "$work/sjrws"
+cp "$work"/all/org.apache.felix.configadmin* "$work"/all/org.apache.felix.scr* "$work/sjrws"
 for module in common client server server.jdk whiteboard; do
 	cp ../org.eclipse.osgitech.sjrws.$module/target/org.eclipse.osgitech.sjrws.$module-*[TS0-9].jar "$work/sjrws"
 done

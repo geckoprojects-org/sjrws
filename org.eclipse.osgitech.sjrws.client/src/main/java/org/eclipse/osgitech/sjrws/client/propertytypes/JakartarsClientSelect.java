@@ -25,6 +25,6 @@ public @interface JakartarsClientSelect {
 	/** Prefix of the property name. */
 	String PREFIX_ = "osgi.";
 
-	/** Filter for the clients, for example {@code (osgi.jakartars.name=broker)}. */
-	String value();
+	/** Filters for the clients, for example {@code (osgi.jakartars.name=broker)}. One of them has to match. */
+	String[] value();
 }

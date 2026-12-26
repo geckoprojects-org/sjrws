@@ -14,6 +14,9 @@ import java.util.ServiceLoader;
 import java.util.concurrent.CompletionStage;
 
 import org.eclipse.osgitech.sjrws.spi.ServerProvider;
+import org.osgi.service.component.annotations.Activate;
+import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Deactivate;
 
 import jakarta.ws.rs.SeBootstrap;
 import jakarta.ws.rs.core.Application;
@@ -24,7 +27,14 @@ import jakarta.ws.rs.core.UriBuilder;
 import jakarta.ws.rs.core.Variant.VariantListBuilder;
 import jakarta.ws.rs.ext.RuntimeDelegate;
 
-/** Entry point of the Jakarta REST API to this implementation. */
+/**
+ * Entry point of the Jakarta REST API to this implementation.
+ * <p>
+ * The API searches it with the service loader, which does not work across bundles. So in OSGi it is a
+ * component which hands itself to the API, and a service: a component which references it can use the
+ * API from its activation on.
+ */
+@Component(service = RuntimeDelegate.class, immediate = true)
 public final class SjrwsRuntimeDelegate extends RuntimeDelegate {
 
 	private static volatile ServerProvider server;
@@ -32,6 +42,18 @@ public final class SjrwsRuntimeDelegate extends RuntimeDelegate {
 	/** Used in OSGi, where the service loader does not see other bundles. */
 	public static void setServerProvider(ServerProvider provider) {
 		server = provider;
+	}
+
+	@Activate
+	void activate() {
+		setInstance(this);
+	}
+
+	@Deactivate
+	void deactivate() {
+		if (getInstance() == this) {
+			setInstance(null);
+		}
 	}
 
 	private static ServerProvider server() {

@@ -225,6 +225,20 @@ class WhiteboardTest {
 	}
 
 	@Test
+	void selectsApplicationsWithSeveralFilters() {
+		for (String name : List.of("one", "two", "three")) {
+			whiteboard.add(Application.class, new EmptyApplication(),
+					with(Map.of(), "osgi.jakartars.application.base", "/" + name, "osgi.jakartars.name", name));
+		}
+		whiteboard.add(Hello.class, new Hello("a"), with(RESOURCE, "osgi.jakartars.application.select",
+				new String[] { "(osgi.jakartars.name=one)", "(osgi.jakartars.name=two)" }));
+		assertEquals(200, whiteboard.status("one/hello"));
+		assertEquals(200, whiteboard.status("two/hello"));
+		assertEquals(404, whiteboard.status("three/hello"));
+		assertEquals(404, whiteboard.status("hello"));
+	}
+
+	@Test
 	void requiredExtensionComesAndGoes() {
 		whiteboard.add(Hello.class, new Hello("a"), with(RESOURCE, "osgi.jakartars.extension.select", "(osgi.jakartars.name=x)"));
 		assertEquals(404, whiteboard.status("hello"));

@@ -66,7 +66,7 @@ Leitkriterium bei jeder Abwägung ist der **Ressourcenverbrauch**: Speicher, Sta
 |---|---|
 | B-1 | Die Implementierung hängt höchstens von **API**-Artefakten ab, nie von anderen Implementierungen. Ausnahme sind Adaptermodule, deren Zweck genau diese Bibliothek ist (Jetty, Netty, nanojson, EMF Codec). |
 | B-2 | Kein Jersey, kein HK2, kein CDI-Container, kein Logging-Framework (stattdessen `System.Logger`). |
-| B-3 | Kein Pflichtbedarf an Declarative Services, Configurator oder Servlet-API im Whiteboard. |
+| B-3 | In OSGi DS-Komponenten statt `BundleActivator`. SCR und ConfigurationAdmin sind dort Pflicht, Configurator und Servlet-API nicht. Ohne OSGi wird nichts davon gebraucht. |
 | B-4 | JSON ist optional und austauschbar, siehe Abschnitt 4. |
 
 ## 4. Entity Provider

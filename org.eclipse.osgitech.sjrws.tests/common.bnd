@@ -6,5 +6,4 @@
 	bnd.identity;id='org.osgi.service.jakartars',\
 	bnd.identity;id='org.osgi.service.cm'
 -runproperties: \
-	sjrws.port=0,\
 	org.osgi.framework.bootdelegation='sun.*,com.sun.*'

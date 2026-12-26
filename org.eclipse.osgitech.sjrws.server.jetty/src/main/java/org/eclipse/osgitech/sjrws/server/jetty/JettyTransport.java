@@ -34,7 +34,10 @@ import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 import org.eclipse.osgitech.sjrws.server.transport.ServerTransport;
 import org.eclipse.osgitech.sjrws.spi.TlsOptions;
 
+import org.osgi.service.component.annotations.Component;
+
 /** Uses Jetty without its servlet layer. All threads are virtual ones. */
+@Component
 public final class JettyTransport implements ServerTransport {
 
 	/** Jetty allocates it for each response. */

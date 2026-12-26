@@ -13,10 +13,17 @@ import jakarta.ws.rs.RuntimeType;
 import jakarta.ws.rs.core.Feature;
 import jakarta.ws.rs.core.FeatureContext;
 
+import org.osgi.framework.Constants;
+import org.osgi.service.component.annotations.Component;
+
 /**
  * Adds JSON-B and JSON-P entities. Servers and clients find this feature by themselves. In OSGi it is an
  * extension of all applications and clients.
  */
+// extensions of the application have precedence
+@Component(property = { "osgi.jakartars.extension:Boolean=true", "osgi.jakartars.name=sjrws.json.b",
+		"osgi.jakartars.application.select=(osgi.jakartars.name=*)", "osgi.jakartars.client.select=(osgi.jakartars.name=*)",
+		Constants.SERVICE_RANKING + ":Integer=-1000" })
 public final class JsonBindingFeature implements Feature {
 
 	@Override

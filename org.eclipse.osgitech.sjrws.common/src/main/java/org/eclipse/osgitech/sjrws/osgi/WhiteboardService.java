@@ -19,6 +19,9 @@ import java.util.stream.Stream;
 
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.Constants;
+import org.osgi.framework.Filter;
+import org.osgi.framework.FrameworkUtil;
+import org.osgi.framework.InvalidSyntaxException;
 import org.osgi.framework.ServiceObjects;
 import org.osgi.framework.ServiceReference;
 
@@ -42,6 +45,21 @@ public final class WhiteboardService {
 		public boolean flag(String name) {
 			Object value = values.get(name);
 			return value instanceof Boolean b ? b : value instanceof String s && Boolean.parseBoolean(s.trim());
+		}
+
+		/**
+		 * A filter which matches if one of several filters does.
+		 *
+		 * @return {@code null} if the property does not exist
+		 * @throws InvalidSyntaxException if one of them is not valid
+		 */
+		public Filter anyFilter(String name) throws InvalidSyntaxException {
+			List<String> filters = texts(name);
+			for (String filter : filters) {
+				// each one on its own, together they could be valid by accident
+				FrameworkUtil.createFilter(filter);
+			}
+			return filters.isEmpty() ? null : FrameworkUtil.createFilter("(|" + String.join("", filters) + ")");
 		}
 
 		/** The type {@code String+}. */
@@ -80,6 +98,21 @@ public final class WhiteboardService {
 		this.objects = context.getServiceObjects(reference);
 		this.perRequest = Constants.SCOPE_PROTOTYPE.equals(reference.getProperty(Constants.SERVICE_SCOPE));
 		update();
+	}
+
+	/**
+	 * The properties of a component which can be published as service properties. Our own settings are
+	 * not among them, because they can contain passwords and every bundle can read service properties.
+	 */
+	public static Map<String, Object> publicProperties(Map<String, Object> configuration) {
+		Map<String, Object> result = new HashMap<>();
+		configuration.forEach((name, value) -> {
+			if (!name.startsWith("sjrws.") && !name.startsWith(".") && !name.startsWith("service.")
+					&& !name.startsWith("component.")) {
+				result.put(name, value);
+			}
+		});
+		return result;
 	}
 
 	public void update() {

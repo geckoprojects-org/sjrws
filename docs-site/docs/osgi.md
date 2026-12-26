@@ -1,6 +1,6 @@
 # OSGi Whiteboard
 
-Das Whiteboard setzt Kapitel 151 des OSGi Compendium um. Declarative Services sind möglich, aber nicht nötig.
+Das Whiteboard setzt Kapitel 151 des OSGi Compendium um. SJRWS besteht in OSGi aus Komponenten für Declarative Services, ohne OSGi wird davon nichts geladen.
 
 ## Bundles
 
@@ -8,7 +8,8 @@ Das Whiteboard setzt Kapitel 151 des OSGi Compendium um. Declarative Services si
 - ein Transport, zum Beispiel `org.eclipse.osgitech.sjrws.server.jdk`
 - `jakarta.ws.rs-api` 4.0 (5.0 braucht zusätzlich die CDI-API als Bundle, aber keinen Container)
 - `org.osgi.util.promise` und `org.osgi.util.function`, die OSGi-API verlangt sie
-- ein ConfigurationAdmin, zum Beispiel Apache Felix
+- Declarative Services 1.5, zum Beispiel `org.apache.felix.scr` 2.2 zusammen mit `org.osgi.service.component` 1.5
+- ein ConfigurationAdmin, zum Beispiel `org.apache.felix.configadmin`
 
 Die API-Pakete `org.osgi.service.jakartars.*` bringen `whiteboard` und `client` selbst mit. Das Bundle `org.osgi.service.jakartars` 2.0.0 ist nicht nötig und lässt sich mit Jakarta REST 4 auch nicht auflösen.
 
@@ -25,7 +26,7 @@ Die API-Pakete `org.osgi.service.jakartars.*` bringen `whiteboard` und `client` 
 }
 ```
 
-Ohne ConfigurationAdmin genügt die Framework-Eigenschaft `sjrws.port`.
+Startet der Server nicht, zeigt `scr:info org.eclipse.osgitech.sjrws.whiteboard.Whiteboard` in der Gogo-Shell, ob die Konfiguration oder ein Transport fehlt. Ist eine geänderte Konfiguration ungültig, läuft der Server mit der vorherigen weiter, und der Grund steht im Log.
 
 | Eigenschaft | Bedeutung |
 |---|---|

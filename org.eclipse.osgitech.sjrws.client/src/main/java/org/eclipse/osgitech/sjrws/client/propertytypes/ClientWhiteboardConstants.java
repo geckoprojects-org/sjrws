@@ -16,8 +16,8 @@ package org.eclipse.osgitech.sjrws.client.propertytypes;
 public final class ClientWhiteboardConstants {
 
 	/**
-	 * Service property of an extension with a filter for the clients to which it is added. The filter
-	 * is matched against the service properties of the clients, usually
+	 * Service property of an extension with filters for the clients to which it is added, of the type
+	 * {@code String+}. One of them has to match. A filter is matched against the service properties of the clients, usually
 	 * {@code (osgi.jakartars.name=<name>)}. An extension without this property is not added, unless a
 	 * client asks for it.
 	 * <p>

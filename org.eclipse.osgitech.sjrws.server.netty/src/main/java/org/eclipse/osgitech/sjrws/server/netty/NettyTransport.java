@@ -32,10 +32,13 @@ import io.netty.channel.group.DefaultChannelGroup;
 import io.netty.util.concurrent.DefaultThreadFactory;
 import io.netty.util.concurrent.GlobalEventExecutor;
 
+import org.osgi.service.component.annotations.Component;
+
 /**
  * Uses Netty with one I/O thread and a virtual thread for each request. The epoll transport of Linux
  * is used if it is available.
  */
+@Component
 public final class NettyTransport implements ServerTransport {
 
 	private static final String PREFIX = "sjrws.netty.";

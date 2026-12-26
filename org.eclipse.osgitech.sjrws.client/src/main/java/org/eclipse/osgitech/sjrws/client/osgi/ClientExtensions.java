@@ -84,8 +84,12 @@ final class ClientExtensions {
 				return true;
 			}
 		}
-		Filter filter = filter(properties.text(ClientWhiteboardConstants.CLIENT_SELECT));
-		return filter != null && filter.matches(definition.serviceProperties());
+		try {
+			Filter filter = properties.anyFilter(ClientWhiteboardConstants.CLIENT_SELECT);
+			return filter != null && filter.matches(definition.serviceProperties());
+		} catch (InvalidSyntaxException e) {
+			return false;
+		}
 	}
 
 	private static boolean isSatisfied(Candidate candidate, Map<String, Object> client, List<Candidate> all) {

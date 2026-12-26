@@ -25,11 +25,8 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.eclipse.osgitech.sjrws.osgi.ConfigurationListener;
-import org.eclipse.osgitech.sjrws.osgi.ServiceHolder;
 import org.eclipse.osgitech.sjrws.osgi.UpdateWorker;
 import org.eclipse.osgitech.sjrws.server.ApplicationHandler;
-import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 import org.eclipse.osgitech.sjrws.server.transport.ServerTransport;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Candidate;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Role;
@@ -38,17 +35,25 @@ import org.eclipse.osgitech.sjrws.osgi.WhiteboardService;
 import org.osgi.annotation.bundle.Capability;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.Constants;
-import org.osgi.framework.InvalidSyntaxException;
 import org.osgi.framework.ServiceReference;
 import org.osgi.framework.ServiceRegistration;
+import org.osgi.service.component.AnyService;
+import org.osgi.service.component.annotations.Activate;
+import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.ConfigurationPolicy;
+import org.osgi.service.component.annotations.Deactivate;
+import org.osgi.service.component.annotations.Modified;
+import org.osgi.service.component.annotations.Reference;
+import org.osgi.service.component.annotations.ReferenceCardinality;
+import org.osgi.service.component.annotations.ReferencePolicy;
+import org.osgi.service.component.annotations.ReferencePolicyOption;
 import org.osgi.service.jakartars.runtime.JakartarsServiceRuntime;
 import org.osgi.service.jakartars.runtime.dto.DTOConstants;
 import org.osgi.service.jakartars.runtime.dto.RuntimeDTO;
 import org.osgi.service.jakartars.whiteboard.JakartarsWhiteboardConstants;
-import org.osgi.util.tracker.ServiceTracker;
-import org.osgi.util.tracker.ServiceTrackerCustomizer;
 
 import jakarta.ws.rs.core.Application;
+import jakarta.ws.rs.ext.RuntimeDelegate;
 
 /**
  * The Jakarta RESTful Web Services Whiteboard, chapter 151.
@@ -56,17 +61,19 @@ import jakarta.ws.rs.core.Application;
  * Service events only record what changed, the {@link UpdateWorker} brings the applications in line
  * with the services. When a service is unregistered, the
  * event waits until it is no longer in use, but only for a limited time.
+ * <p>
+ * It only exists if there is a configuration, which can be empty, and a transport. The runtime
+ * service is registered here and not by the component, because it needs a running server.
  */
+@Component(service = {}, immediate = true, configurationPid = Whiteboard.PID, configurationPolicy = ConfigurationPolicy.REQUIRE)
 @Capability(namespace = "osgi.service", attribute = "objectClass:List<String>=\"org.osgi.service.jakartars.runtime.JakartarsServiceRuntime\"", uses = {
 		JakartarsServiceRuntime.class, RuntimeDTO.class })
 @Capability(namespace = "osgi.implementation", name = JakartarsWhiteboardConstants.JAKARTA_RS_WHITEBOARD_IMPLEMENTATION, version = JakartarsWhiteboardConstants.JAKARTA_RS_WHITEBOARD_SPECIFICATION_VERSION, attribute = "uses:=\"org.osgi.service.jakartars.whiteboard,jakarta.ws.rs,jakarta.ws.rs.client,jakarta.ws.rs.container,jakarta.ws.rs.core,jakarta.ws.rs.ext,jakarta.ws.rs.sse\"")
-final class Whiteboard implements JakartarsServiceRuntime, ServiceTrackerCustomizer<Object, WhiteboardService>, Selection.Inspector {
+public final class Whiteboard implements JakartarsServiceRuntime, Selection.Inspector {
 
 	private static final Logger LOG = System.getLogger(Whiteboard.class.getName());
 
 	static final String PID = "org.eclipse.osgitech.sjrws.whiteboard";
-
-	private static final String CONFIGURATION_ADMIN = "org.osgi.service.cm.ConfigurationAdmin";
 
 	private static final String FILTER = "(|(&(" + Constants.OBJECTCLASS + "=jakarta.ws.rs.core.Application)("
 			+ JakartarsWhiteboardConstants.JAKARTA_RS_APPLICATION_BASE + "=*))("
@@ -78,15 +85,17 @@ final class Whiteboard implements JakartarsServiceRuntime, ServiceTrackerCustomi
 
 	private final BundleContext bundleContext;
 	private final UpdateWorker worker = new UpdateWorker("sjrws-whiteboard", this::update);
-	private final Set<WhiteboardService> holders = ConcurrentHashMap.newKeySet();
-	private final Set<Deployment> retired = ConcurrentHashMap.newKeySet();
-	private ServiceTracker<Object, WhiteboardService> services;
-	private ServiceHolder<ServerTransport> transports;
-	private ServiceRegistration<?> configuration;
+	/** The API needs it before the first application is created. */
+	@Reference
+	RuntimeDelegate delegate;
 
+	private final Map<ServiceReference<?>, WhiteboardService> services = new ConcurrentHashMap<>();
+	private final Collection<WhiteboardService> holders = services.values();
+	private final Set<Deployment> retired = ConcurrentHashMap.newKeySet();
 	/** What is wanted, written by events. */
 	private volatile ServerTransport wantedTransport;
 	private volatile Settings wantedSettings;
+	private volatile boolean started;
 	private volatile boolean closing;
 
 	/** Everything below is only changed by the worker. */
@@ -97,90 +106,89 @@ final class Whiteboard implements JakartarsServiceRuntime, ServiceTrackerCustomi
 	private Map<String, Object> runtimeProperties = Map.of();
 	private long changeCount;
 
-	Whiteboard(BundleContext bundleContext) {
+	/** @throws IllegalArgumentException if a value is not valid */
+	@Activate
+	public Whiteboard(BundleContext bundleContext, Map<String, Object> configuration) {
 		this.bundleContext = bundleContext;
+		wantedSettings = Settings.of(configuration);
 	}
 
+	/** Called when all services which already exist are bound, so they are handled by one update. */
+	@Activate
 	void start() {
-		configuration = ConfigurationListener.register(bundleContext, PID, this::configure);
-		if (configuration == null || bundleContext.getServiceReference(CONFIGURATION_ADMIN) == null) {
-			// otherwise it reports soon whether there is a configuration, so the server is not started twice
-			configure(null);
-		}
-		transports = new ServiceHolder<>(bundleContext, ServerTransport.class, this::setTransports);
-		transports.open();
-		try {
-			services = new ServiceTracker<>(bundleContext, bundleContext.createFilter(FILTER), this);
-		} catch (InvalidSyntaxException e) {
-			throw new IllegalStateException(e);
-		}
-		services.open();
+		started = true;
+		worker.schedule();
 	}
 
 	/** Leaves nothing behind: no port, no thread, no service in use. */
+	@Deactivate
 	void stop() {
 		closing = true;
 		worker.await(worker.schedule(), graceSeconds() * 2L);
-		services.close();
-		transports.close();
 		// services which are still in use by a request that does not end are returned by the framework
 	}
 
 	private int graceSeconds() {
-		Settings current = wantedSettings;
-		return current == null ? 5 : current.options().shutdownTimeout();
+		return wantedSettings.options().shutdownTimeout();
 	}
 
 	// ---- events ----
 
-	/**
-	 * The server is only started if somebody wants it: there must be a configuration, which can be
-	 * empty, or at least the port as a framework property.
-	 *
-	 * @param properties {@code null} if there is no configuration
-	 * @throws IllegalArgumentException if a value is not valid, then nothing changes
-	 */
-	private void configure(Map<String, Object> properties) {
-		if (properties == null && bundleContext.getProperty(ServerOptions.PORT) == null) {
-			LOG.log(Level.INFO, "There is no configuration for {0}, the server is not started", PID);
-			wantedSettings = null;
-		} else {
-			wantedSettings = Settings.of(properties == null ? Map.of() : properties, bundleContext::getProperty);
-		}
-		worker.schedule();
+	private CompletableFuture<Void> schedule() {
+		return started ? worker.schedule() : CompletableFuture.completedFuture(null);
 	}
 
-	private void setTransports(List<ServerTransport> available) {
-		wantedTransport = available.isEmpty() ? null : available.get(0);
-		CompletableFuture<Void> pass = worker.schedule();
+	@Modified
+	void modified(Map<String, Object> configuration) {
+		try {
+			wantedSettings = Settings.of(configuration);
+		} catch (IllegalArgumentException e) {
+			LOG.log(Level.ERROR, "The new configuration of " + PID + " is not valid, the previous one is kept: " + e.getMessage(), e);
+			return;
+		}
+		schedule();
+	}
+
+	@Reference(policy = ReferencePolicy.DYNAMIC, policyOption = ReferencePolicyOption.GREEDY)
+	void bindTransport(ServerTransport transport) {
+		wantedTransport = transport;
+		schedule();
+	}
+
+	/** A better transport is bound before the previous one is unbound. */
+	void unbindTransport(ServerTransport transport) {
+		if (wantedTransport == transport) {
+			wantedTransport = null;
+		}
+		CompletableFuture<Void> pass = schedule();
 		Server current = server;
-		if (current != null && available.stream().noneMatch(current::uses)) {
+		if (current != null && current.uses(transport)) {
 			// the transport must not be used after this event
 			worker.await(pass, graceSeconds() * 2L);
 		}
 	}
 
-	@Override
-	public WhiteboardService addingService(ServiceReference<Object> reference) {
-		WhiteboardService holder = new WhiteboardService(bundleContext, reference);
-		holders.add(holder);
-		worker.schedule();
-		return holder;
+	@Reference(service = AnyService.class, target = FILTER, cardinality = ReferenceCardinality.MULTIPLE, policy = ReferencePolicy.DYNAMIC)
+	void bindService(ServiceReference<Object> reference) {
+		services.put(reference, new WhiteboardService(bundleContext, reference));
+		schedule();
 	}
 
-	@Override
-	public void modifiedService(ServiceReference<Object> reference, WhiteboardService holder) {
-		holder.update();
-		worker.schedule();
+	void updatedService(ServiceReference<Object> reference) {
+		WhiteboardService holder = services.get(reference);
+		if (holder != null) {
+			holder.update();
+			schedule();
+		}
 	}
 
-	@Override
-	public void removedService(ServiceReference<Object> reference, WhiteboardService holder) {
-		// from now on requests do not get the service any more
-		holder.setGone();
-		holders.remove(holder);
-		CompletableFuture<Void> pass = worker.schedule();
-		worker.await(CompletableFuture.allOf(pass, holder.unused()), graceSeconds());
+	void unbindService(ServiceReference<Object> reference) {
+		WhiteboardService holder = services.remove(reference);
+		if (holder != null) {
+			// from now on requests do not get the service any more
+			holder.setGone();
+			worker.await(CompletableFuture.allOf(schedule(), holder.unused()), graceSeconds());
+		}
 	}
 
 	// ---- worker ----

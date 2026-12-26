@@ -70,9 +70,9 @@ final class Selection {
 				failure = DTOConstants.FAILURE_REASON_VALIDATION_FAILED;
 			}
 			try {
-				String select = properties.text(JakartarsWhiteboardConstants.JAKARTA_RS_APPLICATION_SELECT);
+				Filter select = properties.anyFilter(JakartarsWhiteboardConstants.JAKARTA_RS_APPLICATION_SELECT);
 				if (select != null) {
-					applicationSelect = FrameworkUtil.createFilter(select);
+					applicationSelect = select;
 				}
 				List<String> selects = properties.texts(JakartarsWhiteboardConstants.JAKARTA_RS_EXTENSION_SELECT);
 				if (!selects.isEmpty()) {

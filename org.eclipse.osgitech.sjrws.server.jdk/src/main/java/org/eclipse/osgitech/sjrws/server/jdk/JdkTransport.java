@@ -26,7 +26,10 @@ import com.sun.net.httpserver.HttpsConfigurator;
 import com.sun.net.httpserver.HttpsParameters;
 import com.sun.net.httpserver.HttpsServer;
 
+import org.osgi.service.component.annotations.Component;
+
 /** Uses the HTTP server of the JDK with a virtual thread for each request. */
+@Component
 public final class JdkTransport implements ServerTransport {
 
 	private record JdkConnector(HttpServer server, ExecutorService executor, RequestLimiter limiter) implements Connector {
