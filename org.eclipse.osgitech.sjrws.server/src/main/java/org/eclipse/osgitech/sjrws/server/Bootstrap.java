@@ -90,10 +90,11 @@ public final class Bootstrap implements ServerProvider {
 
 	private SeBootstrap.Instance start(Application application, Configuration configuration) {
 		boolean https = "HTTPS".equalsIgnoreCase(configuration.protocol());
+		rejectTlsProperties(configuration);
 		Map<String, Object> properties = new HashMap<>();
 		for (String name : List.of(ServerOptions.MAX_ENTITY_SIZE, ServerOptions.MAX_HEADER_SIZE, ServerOptions.MAX_REQUESTS,
 				ServerOptions.MAX_SUSPENDED, ServerOptions.SUSPEND_TIMEOUT, ServerOptions.MAX_CONNECTIONS, ServerOptions.REQUEST_TIMEOUT, ServerOptions.IDLE_TIMEOUT,
-				ServerOptions.ALLOWED_HOSTS, ServerOptions.SECURITY_HEADERS)) {
+				ServerOptions.SHUTDOWN_TIMEOUT, ServerOptions.ALLOWED_HOSTS, ServerOptions.SECURITY_HEADERS)) {
 			Object value = configuration.property(name);
 			if (value != null) {
 				properties.put(name, value);
@@ -107,9 +108,26 @@ public final class Bootstrap implements ServerProvider {
 		router.setApplications(List.of(handler));
 		try {
 			Connector connector = transport().start(router, router.options());
-			return new Instance(connector, new ActualConfiguration(configuration, connector.port()), handler, new AtomicBoolean());
+			return new Instance(connector, new ActualConfiguration(configuration, connector.port()), handler, new AtomicBoolean(),
+					router.options().shutdownTimeout());
 		} catch (IOException e) {
 			throw new IllegalStateException("The server cannot be started", e);
+		}
+	}
+
+	/**
+	 * Here TLS is switched on by the protocol and nothing else. Somebody who sets a key store as in
+	 * the whiteboard must not believe that the server uses it.
+	 */
+	private static void rejectTlsProperties(Configuration configuration) {
+		for (String name : List.of(TlsOptions.KEYSTORE, TlsOptions.KEYSTORE_TYPE, TlsOptions.KEYSTORE_PASSWORD,
+				TlsOptions.KEYSTORE_PASSWORD_FILE, TlsOptions.TRUSTSTORE, TlsOptions.TRUSTSTORE_TYPE, TlsOptions.TRUSTSTORE_PASSWORD,
+				TlsOptions.TRUSTSTORE_PASSWORD_FILE, TlsOptions.PROTOCOLS, TlsOptions.CIPHER_SUITES, TlsOptions.CLIENT_AUTHENTICATION)) {
+			if (configuration.property(ServerOptions.TLS + name) != null) {
+				throw new IllegalArgumentException(ServerOptions.TLS + name + " is not read by SeBootstrap, so the server "
+						+ "would not use it and is not started. Remove all " + ServerOptions.TLS + "* properties and use "
+						+ "protocol(\"HTTPS\"), sslContext(...) and sslClientAuthentication(...) of the configuration instead");
+			}
 		}
 	}
 
@@ -129,10 +147,9 @@ public final class Bootstrap implements ServerProvider {
 		}
 	}
 
-	private record Instance(Connector connector, Configuration configuration, ApplicationHandler handler, AtomicBoolean retired)
-			implements SeBootstrap.Instance {
-
-		private static final int GRACE_SECONDS = 1;
+	/** @param graceSeconds how long running requests may take when the server is stopped */
+	private record Instance(Connector connector, Configuration configuration, ApplicationHandler handler, AtomicBoolean retired,
+			int graceSeconds) implements SeBootstrap.Instance {
 
 		private record Result(Connector connector) implements StopResult {
 
@@ -145,7 +162,7 @@ public final class Bootstrap implements ServerProvider {
 		@Override
 		public CompletionStage<StopResult> stop() {
 			return CompletableFuture.supplyAsync(() -> {
-				connector.stop(GRACE_SECONDS);
+				connector.stop(graceSeconds);
 				if (retired.compareAndSet(false, true)) {
 					// ends the components of the application as soon as its last request is complete
 					handler.retire(() -> {
