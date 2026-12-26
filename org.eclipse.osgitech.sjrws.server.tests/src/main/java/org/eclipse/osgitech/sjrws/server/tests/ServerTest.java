@@ -17,11 +17,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.Socket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
+import java.nio.file.Paths;
+import java.nio.file.StandardWatchEventKinds;
+import java.nio.file.WatchKey;
+import java.nio.file.WatchService;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -122,6 +128,12 @@ public class ServerTest {
 						.append(part.getContent(String.class)).append(';');
 			}
 			return sb.toString();
+		}
+
+		@POST
+		@Path("file")
+		public String file(File file) {
+			return file.getPath() + ' ' + file.length();
 		}
 
 		@GET
@@ -358,5 +370,26 @@ public class ServerTest {
 	void genericTypes() {
 		assertEquals("10:[]", target("things").request().get(new GenericType<String>() {
 		}));
+	}
+
+	@Test
+	void temporaryFileOfAnEntityIsDeletedWithTheRequest() throws Exception {
+		try (WatchService deleted = FileSystems.getDefault().newWatchService()) {
+			Paths.get(System.getProperty("java.io.tmpdir")).register(deleted, StandardWatchEventKinds.ENTRY_DELETE);
+			String[] answer = target("things/file").request().post(Entity.entity("content", MediaType.APPLICATION_OCTET_STREAM),
+					String.class).split(" ");
+			assertEquals("7", answer[1]);
+			File file = new File(answer[0]);
+			// the response can arrive before the server has released the request
+			long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+			while (file.exists() && System.nanoTime() < end) {
+				WatchKey key = deleted.poll(end - System.nanoTime(), TimeUnit.NANOSECONDS);
+				if (key != null) {
+					key.pollEvents();
+					key.reset();
+				}
+			}
+			assertFalse(file.exists());
+		}
 	}
 }

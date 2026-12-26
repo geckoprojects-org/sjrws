@@ -18,6 +18,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.InvocationTargetException;
@@ -258,6 +259,10 @@ final class BasicProviders {
 		}
 	}
 
+	/**
+	 * The entity as a temporary file. On a server it is deleted when the request is complete, see
+	 * {@link MessageBodies#read}. Elsewhere it belongs to the application, which has to delete or move it.
+	 */
 	private static Path store(InputStream in) throws IOException {
 		// createTempFile restricts access to the owner of the process (CWE-377)
 		Path file = Files.createTempFile("sjrws", ".tmp");
@@ -271,6 +276,17 @@ final class BasicProviders {
 			}
 		}
 		return file;
+	}
+
+	/** Deletes a file of {@link #store}. The application can have moved or deleted it before. */
+	static void delete(Path file) {
+		try {
+			Files.deleteIfExists(file);
+		} catch (IOException e) {
+			throw new UncheckedIOException("The temporary file of a request entity could not be deleted. It stays in the"
+					+ " directory of the system property java.io.tmpdir and uses space there until somebody removes it."
+					+ " Check the permissions of that directory.", e);
+		}
 	}
 
 	@Produces({ MediaType.APPLICATION_OCTET_STREAM, MediaType.WILDCARD })
