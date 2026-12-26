@@ -13,19 +13,31 @@ import static org.eclipse.osgitech.sjrws.tests.WhiteboardFixture.RESOURCE;
 import static org.eclipse.osgitech.sjrws.tests.WhiteboardFixture.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.net.URI;
+import java.net.http.HttpResponse;
 import java.util.Hashtable;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
+import org.eclipse.osgitech.sjrws.tests.Resources.Events;
 import org.eclipse.osgitech.sjrws.tests.Resources.Hello;
+import org.eclipse.osgitech.sjrws.tests.Resources.Prefix;
+import org.eclipse.osgitech.sjrws.tests.Resources.Stubborn;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 import org.osgi.service.cm.ConfigurationAdmin;
 import org.osgi.test.common.annotation.InjectBundleContext;
@@ -33,11 +45,15 @@ import org.osgi.test.common.annotation.InjectService;
 import org.osgi.test.junit5.context.BundleContextExtension;
 import org.osgi.test.junit5.service.ServiceExtension;
 
+import jakarta.ws.rs.ext.WriterInterceptor;
+
 /** The server follows its configuration while the framework is running. */
 @ExtendWith({ BundleContextExtension.class, ServiceExtension.class })
 class ConfigurationTest {
 
 	private static final String PID = "org.eclipse.osgitech.sjrws.whiteboard";
+	/** Not used by anything else on this machine. */
+	private static final int PORT = 22410;
 
 	@InjectBundleContext
 	BundleContext context;
@@ -99,5 +115,70 @@ class ConfigurationTest {
 		whiteboard.add(Hello.class, new Hello("b"), Map.of("osgi.jakartars.resource", true, "osgi.jakartars.name", "b"));
 		await(() -> whiteboard.changeCount() > before);
 		assertEquals("a", whiteboard.get("hello").body());
+	}
+
+	/** Properties which are only there to select the whiteboard have nothing to do with the server. */
+	@Test
+	void propertiesForTheRuntimeDoNotRestartTheServer() throws Exception {
+		Events events = new Events();
+		whiteboard.add(Events.class, events, RESOURCE);
+		whiteboard.getAsync("events");
+		events.entered.await();
+		String endpoint = whiteboard.endpoint();
+		for (String label : List.of("x", "y")) {
+			configure(Map.of("sjrws.port", 0, "my.label", label, "my.list", new String[] { "a", "b" }));
+			await(() -> label.equals(whiteboard.reference().getProperty("my.label")));
+			assertEquals(endpoint, whiteboard.endpoint());
+		}
+		assertFalse(events.sink.isClosed());
+	}
+
+	/** One time limit for everything, however many services are in use. */
+	@Test
+	void stoppingDoesNotWaitForEachService() throws Exception {
+		long before = whiteboard.changeCount();
+		configure(Map.of("sjrws.port", 0, "sjrws.shutdown.timeout", 1));
+		await(() -> whiteboard.changeCount() > before);
+		Stubborn stubborn = new Stubborn();
+		whiteboard.add(Stubborn.class, stubborn, RESOURCE);
+		for (int i = 0; i < 4; i++) {
+			whiteboard.add(WriterInterceptor.class, new Prefix("x"), Map.of("osgi.jakartars.extension", true, "osgi.jakartars.name", "p" + i));
+		}
+		CompletableFuture<HttpResponse<String>> response = whiteboard.getAsync("stubborn");
+		stubborn.entered.await();
+		Bundle bundle = whiteboard.reference().getBundle();
+		try {
+			long start = System.nanoTime();
+			bundle.stop();
+			long seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start);
+			assertTrue(seconds < 4, () -> "took " + seconds);
+		} finally {
+			stubborn.release = true;
+			response.handle((r, e) -> null).get(5, TimeUnit.SECONDS);
+			bundle.start();
+			await(() -> whiteboard.runtime() != null);
+		}
+	}
+
+	/** Often the previous process still has the port for a moment. */
+	@Test
+	void serverStartsAsSoonAsThePortIsFree() throws Exception {
+		assumeFalse(hasBundle("org.eclipse.osgitech.sjrws.server.servlet"), "the container has the port");
+		try (ServerSocket other = new ServerSocket(PORT, 1, InetAddress.getByName("127.0.0.1"))) {
+			configure(Map.of("sjrws.host", "127.0.0.1", "sjrws.port", PORT));
+			await(() -> whiteboard.runtime() == null);
+		}
+		// without any other event
+		await(() -> whiteboard.runtime() != null);
+		assertTrue(whiteboard.endpoint().contains(":" + PORT + "/"), whiteboard.endpoint());
+	}
+
+	private boolean hasBundle(String name) {
+		for (Bundle bundle : context.getBundles()) {
+			if (name.equals(bundle.getSymbolicName())) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

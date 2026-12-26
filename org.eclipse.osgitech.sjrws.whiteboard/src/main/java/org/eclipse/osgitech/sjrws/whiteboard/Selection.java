@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService;
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService.Properties;
@@ -94,7 +95,7 @@ final class Selection {
 			this.role = role;
 			String given = properties.text(JakartarsWhiteboardConstants.JAKARTA_RS_NAME);
 			this.name = given == null ? "." + properties.id() : given;
-			this.selectable = new HashMap<>(properties.values());
+			this.selectable = ignoringCase(properties.values());
 			selectable.put(JakartarsWhiteboardConstants.JAKARTA_RS_NAME, name);
 			boolean defaultApplication = role == Role.APPLICATION
 					&& JakartarsWhiteboardConstants.JAKARTA_RS_DEFAULT_APPLICATION.equals(given);
@@ -174,9 +175,26 @@ final class Selection {
 		/** The base path of an application including its {@code @ApplicationPath}, only called if the service can be used. */
 		String base(Candidate application);
 
-		/** A failure which was found by an earlier attempt to use the service, {@code null} if there is none. */
+		/**
+		 * A failure which was found by an earlier attempt to use the service, {@code null} if there is none.
+		 * Also called for the implicit default application.
+		 */
 		Failure failure(Candidate candidate);
 	}
+
+	/** For the time in which there is no server. */
+	private static final Inspector NOTHING = new Inspector() {
+
+		@Override
+		public String base(Candidate application) {
+			return "";
+		}
+
+		@Override
+		public Failure failure(Candidate candidate) {
+			return null;
+		}
+	};
 
 	final List<Candidate> candidates = new ArrayList<>();
 	final List<Target> targets = new ArrayList<>();
@@ -185,9 +203,10 @@ final class Selection {
 
 	/**
 	 * @param holders services in any order
-	 * @param runtime properties of the runtime service
+	 * @param runtimeProperties properties of the runtime service
 	 */
-	Selection(Collection<WhiteboardService> holders, Map<String, Object> runtime, Inspector inspector) {
+	Selection(Collection<WhiteboardService> holders, Map<String, Object> runtimeProperties, Inspector inspector) {
+		Map<String, Object> runtime = ignoringCase(runtimeProperties);
 		for (WhiteboardService holder : holders) {
 			Properties properties = holder.properties();
 			if (!holder.gone() && targets(properties, runtime)) {
@@ -210,6 +229,13 @@ final class Selection {
 		findUnused();
 	}
 
+	/** Filters ignore the case of the names of service properties, but not of the keys of a map. */
+	private static Map<String, Object> ignoringCase(Map<String, Object> properties) {
+		Map<String, Object> result = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+		result.putAll(properties);
+		return result;
+	}
+
 	/** Whether the services, their properties and the failures are the same. */
 	boolean isSame(Selection other) {
 		if (candidates.size() != other.candidates.size()) {
@@ -223,6 +249,11 @@ final class Selection {
 			}
 		}
 		return true;
+	}
+
+	/** Without any service. */
+	static Selection empty() {
+		return new Selection(List.of(), Map.of(), NOTHING);
 	}
 
 	/** The filter can be wrong, then the service is reported as a failure. */
@@ -304,10 +335,13 @@ final class Selection {
 					JakartarsWhiteboardConstants.JAKARTA_RS_DEFAULT_APPLICATION);
 			implicitDefault = new Candidate(null, new Properties(properties, -1, Integer.MIN_VALUE), Role.APPLICATION);
 			Candidate other = bases.get("");
-			if (other == null) {
-				targets.add(new Target(implicitDefault, ""));
-			} else {
+			if (other != null) {
 				implicitDefault.failure = shadowed("", other);
+			} else {
+				implicitDefault.failure = inspector.failure(implicitDefault);
+				if (!implicitDefault.failed()) {
+					targets.add(new Target(implicitDefault, ""));
+				}
 			}
 		}
 	}
@@ -328,7 +362,8 @@ final class Selection {
 				continue;
 			}
 			if (candidate.failed()) {
-				if (candidate.failure.isBroken() && candidate.isFilter()) {
+				// whatever the reason is, also a name which another service took
+				if (candidate.isFilter()) {
 					lock(candidate);
 				}
 				continue;
@@ -347,7 +382,7 @@ final class Selection {
 		}
 	}
 
-	/** Without the filter, the application could be reachable without a login, for example. */
+	/** Without the filter, the application could be reachable without a login, for example. Security wins over availability. */
 	private void lock(Candidate filter) {
 		if (filter.applicationSelect == null) {
 			// nobody knows for which application it was meant, this is reported for the filter

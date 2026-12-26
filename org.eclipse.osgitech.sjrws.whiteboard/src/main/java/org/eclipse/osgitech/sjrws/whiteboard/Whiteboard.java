@@ -24,9 +24,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 import org.eclipse.osgitech.sjrws.osgi.UpdateWorker;
 import org.eclipse.osgitech.sjrws.server.ApplicationHandler;
+import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 import org.eclipse.osgitech.sjrws.server.transport.ServerTransport;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Candidate;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Failure;
@@ -34,8 +36,10 @@ import org.eclipse.osgitech.sjrws.whiteboard.Selection.Role;
 import org.eclipse.osgitech.sjrws.whiteboard.Selection.Target;
 import org.eclipse.osgitech.sjrws.osgi.WhiteboardService;
 import org.osgi.annotation.bundle.Capability;
+import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.Constants;
+import org.osgi.framework.ServiceFactory;
 import org.osgi.framework.ServiceReference;
 import org.osgi.framework.ServiceRegistration;
 import org.osgi.service.component.AnyService;
@@ -70,7 +74,7 @@ import jakarta.ws.rs.ext.RuntimeDelegate;
 @Capability(namespace = "osgi.service", attribute = "objectClass:List<String>=\"org.osgi.service.jakartars.runtime.JakartarsServiceRuntime\"", uses = {
 		JakartarsServiceRuntime.class, RuntimeDTO.class })
 @Capability(namespace = "osgi.implementation", name = JakartarsWhiteboardConstants.JAKARTA_RS_WHITEBOARD_IMPLEMENTATION, version = JakartarsWhiteboardConstants.JAKARTA_RS_WHITEBOARD_SPECIFICATION_VERSION, attribute = "uses:=\"org.osgi.service.jakartars.whiteboard,jakarta.ws.rs,jakarta.ws.rs.client,jakarta.ws.rs.container,jakarta.ws.rs.core,jakarta.ws.rs.ext,jakarta.ws.rs.sse\"")
-public final class Whiteboard implements JakartarsServiceRuntime, Selection.Inspector {
+public final class Whiteboard implements Selection.Inspector {
 
 	private static final Logger LOG = System.getLogger(Whiteboard.class.getName());
 
@@ -81,7 +85,40 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 			+ JakartarsWhiteboardConstants.JAKARTA_RS_RESOURCE + "=true)(" + JakartarsWhiteboardConstants.JAKARTA_RS_EXTENSION
 			+ "=true))";
 
+	/** Seconds between two attempts to start the server, at most. */
+	private static final int MAX_RETRY_DELAY = 30;
+
 	private record State(Selection selection, List<Deployment> deployments) {
+	}
+
+	/**
+	 * A failure with the services of the application in which it happened. When one of them changes,
+	 * the service is tried again.
+	 */
+	private record Attempt(Failure failure, List<WhiteboardService.Properties> involved) {
+	}
+
+	/** A start of the server which did not work. It is tried again when the delay is over. */
+	private record FailedStart(ServerTransport transport, Settings settings, int attempts, long retryAt) {
+
+		boolean isFor(ServerTransport otherTransport, Settings otherSettings) {
+			return transport == otherTransport && settings == otherSettings;
+		}
+	}
+
+	/** Each bundle gets a view of its own, which knows the reference before the registration returns. */
+	private final class Runtimes implements ServiceFactory<JakartarsServiceRuntime> {
+
+		@Override
+		public JakartarsServiceRuntime getService(Bundle bundle, ServiceRegistration<JakartarsServiceRuntime> own) {
+			ServiceReference<JakartarsServiceRuntime> reference = own.getReference();
+			return () -> runtimeDTO(reference);
+		}
+
+		@Override
+		public void ungetService(Bundle bundle, ServiceRegistration<JakartarsServiceRuntime> own, JakartarsServiceRuntime service) {
+			// nothing is held
+		}
 	}
 
 	private final BundleContext bundleContext;
@@ -101,10 +138,17 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 
 	/** Everything below is only changed by the worker. */
 	private volatile State state;
-	private final Map<WhiteboardService.Properties, Failure> failures = new IdentityHashMap<>();
+	private final Map<WhiteboardService.Properties, Attempt> failures = new IdentityHashMap<>();
+	/** Of the implicit default application, which has no service. */
+	private Attempt defaultFailure;
 	private volatile Server server;
 	private volatile ServiceRegistration<JakartarsServiceRuntime> registration;
 	private Map<String, Object> runtimeProperties = Map.of();
+	/** Whether the properties of the runtime service changed since they were published. */
+	private boolean propertiesChanged;
+	private FailedStart failedStart;
+	/** Waits for the next attempt to start the server, only exists in the meantime. */
+	private Thread retry;
 	/** The failures which are in the log. */
 	private Map<String, Failure> reported = Map.of();
 	private long changeCount;
@@ -129,6 +173,7 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 	@Deactivate
 	void stop() {
 		closing = true;
+		// the only wait: the services are unbound after this, and each of them would wait again for the same requests
 		worker.await(worker.schedule(), graceSeconds() * 2L);
 		// services which are still in use by a request that does not end are returned by the framework
 	}
@@ -167,7 +212,7 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 		}
 		CompletableFuture<Void> pass = schedule();
 		Server current = server;
-		if (current != null && current.uses(transport)) {
+		if (!closing && current != null && current.uses(transport)) {
 			// the transport must not be used after this event
 			worker.await(pass, graceSeconds() * 2L);
 		}
@@ -192,6 +237,10 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 		if (holder != null) {
 			// from now on requests do not get the service any more
 			holder.setGone();
+			if (closing) {
+				// stop() has already waited, with one deadline for all services
+				return;
+			}
 			worker.await(CompletableFuture.allOf(schedule(), holder.unused()), graceSeconds());
 		}
 	}
@@ -207,32 +256,42 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 		if (server == null) {
 			return;
 		}
+		if (registration == null) {
+			// Services can select the whiteboard by properties which only the framework knows. So it is
+			// registered before anything is routed, otherwise an application would run without such a filter.
+			publish();
+		}
 		State previous = state;
 		State current = deploy(previous == null ? List.of() : previous.deployments());
-		server.setApplications(current.deployments().stream().map(Deployment::handler).toList());
+		// from here on they are retired by the next update or when the server stops, whatever happens
 		state = current;
-		if (previous != null) {
-			retire(previous.deployments().stream().filter(d -> !current.deployments().contains(d)).toList());
+		try {
+			server.setApplications(current.deployments().stream().map(Deployment::handler).toList());
+		} finally {
+			if (previous != null) {
+				retire(previous.deployments().stream().filter(d -> !current.deployments().contains(d)).toList());
+			}
 		}
 		report(current.selection());
 		current.deployments().forEach(Deployment::disconnectGone);
 		retired.forEach(Deployment::disconnectGone);
 		retain(current);
-		if (registration == null || previous == null || !previous.selection().isSame(current.selection())) {
+		if (propertiesChanged || previous == null || !previous.selection().isSame(current.selection())) {
 			publish();
 		}
 	}
 
-	/** A service can select the whiteboard by its service id, which is not known before. */
-	private void addFrameworkProperties(ServiceReference<?> reference) {
-		Map<String, Object> all = new HashMap<>(runtimeProperties);
-		for (String key : List.of(Constants.SERVICE_ID, Constants.SERVICE_BUNDLEID, Constants.SERVICE_SCOPE, Constants.OBJECTCLASS)) {
-			all.put(key, reference.getProperty(key));
+	/** A service can select the whiteboard by its service id, which only the framework knows. */
+	private void setRuntimeProperties() {
+		Map<String, Object> all = new HashMap<>(server.runtimeProperties());
+		if (registration != null) {
+			ServiceReference<?> reference = registration.getReference();
+			for (String key : List.of(Constants.SERVICE_ID, Constants.SERVICE_BUNDLEID, Constants.SERVICE_SCOPE, Constants.OBJECTCLASS)) {
+				all.put(key, reference.getProperty(key));
+			}
 		}
 		runtimeProperties = all;
-		if (holders.stream().anyMatch(h -> h.properties().text(JakartarsWhiteboardConstants.JAKARTA_RS_WHITEBOARD_TARGET) != null)) {
-			worker.schedule();
-		}
+		propertiesChanged = true;
 	}
 
 	private void retire(Collection<Deployment> deployments) {
@@ -255,7 +314,10 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 		}
 	}
 
-	/** Creates the missing deployments. Starts again without a service that turns out not to work. */
+	/**
+	 * Creates the missing deployments. Starts again without a service that turns out not to work.
+	 * Whatever happens, a deployment which is not part of the result is retired.
+	 */
 	private State deploy(List<Deployment> existing) {
 		Set<WhiteboardService.Properties> known = Collections.newSetFromMap(new IdentityHashMap<>());
 		holders.forEach(h -> known.add(h.properties()));
@@ -265,38 +327,52 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 				.map(WhiteboardService.Properties::id).sorted().toList();
 		boolean retry = !extensions.equals(knownExtensions);
 		knownExtensions = extensions;
-		failures.values().removeIf(f -> retry || f.reason() == DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE);
-		List<Deployment> created = new ArrayList<>();
-		for (;;) {
-			Selection selection = new Selection(holders, runtimeProperties, this);
-			List<Deployment> result = new ArrayList<>(selection.targets.size());
-			Candidate failed = null;
-			for (Target target : selection.targets) {
-				List<Object> key = target.key();
-				Deployment deployment = find(key, existing);
-				if (deployment == null) {
-					deployment = find(key, created);
-				}
-				if (deployment == null) {
-					try {
-						deployment = Deployment.create(target, server.context());
-						created.add(deployment);
-					} catch (Deployment.Failure e) {
-						failed = e.candidate;
-						fail(failed, e.reason, e.getCause());
-						break;
-					}
-				}
-				result.add(deployment);
-			}
-			if (failed == null) {
-				created.removeAll(result);
-				// these were created before a service failed, no request has ever seen them
-				created.forEach(d -> d.retire(() -> {
-				}));
-				return new State(selection, result);
-			}
+		failures.values().removeIf(a -> retry || isOutdated(a, known));
+		if (defaultFailure != null && (retry || isOutdated(defaultFailure, known))) {
+			defaultFailure = null;
 		}
+		List<Deployment> created = new ArrayList<>();
+		List<Deployment> result = List.of();
+		try {
+			for (;;) {
+				Selection selection = new Selection(holders, runtimeProperties, this);
+				List<Deployment> deployments = new ArrayList<>(selection.targets.size());
+				boolean failed = false;
+				for (Target target : selection.targets) {
+					List<Object> key = target.key();
+					Deployment deployment = find(key, existing);
+					if (deployment == null) {
+						deployment = find(key, created);
+					}
+					if (deployment == null) {
+						try {
+							deployment = Deployment.create(target, server.context());
+							created.add(deployment);
+						} catch (Deployment.Failure e) {
+							fail(e.candidate, e.reason, e.getCause(), target);
+							failed = true;
+							break;
+						}
+					}
+					deployments.add(deployment);
+				}
+				if (!failed) {
+					result = deployments;
+					return new State(selection, deployments);
+				}
+			}
+		} finally {
+			// created before a service failed or the update was aborted, no request has ever seen them
+			created.removeAll(result);
+			created.forEach(d -> d.retire(() -> {
+			}));
+		}
+	}
+
+	/** Whether one of the services changed or is gone with which it failed. */
+	private static boolean isOutdated(Attempt attempt, Set<WhiteboardService.Properties> known) {
+		return attempt.failure().reason() == DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE
+				|| !known.containsAll(attempt.involved());
 	}
 
 	private static Deployment find(List<Object> key, List<Deployment> deployments) {
@@ -308,28 +384,45 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 		return null;
 	}
 
-	private Failure fail(Candidate candidate, int reason, Throwable cause) {
-		if (candidate.holder == null) {
-			throw new IllegalStateException("The default application cannot be created", cause);
-		}
+	/**
+	 * Remembers that a service does not work, so that the next selection leaves it out. Never fails
+	 * itself: the implicit default application has no service, but can fail like any other.
+	 *
+	 * @param target the application in which it happened, {@code null} if it does not depend on others
+	 */
+	private Failure fail(Candidate candidate, int reason, Throwable cause, Target target) {
 		String message = (reason == DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE ? "the service cannot be obtained"
 				: "it cannot be set up") + (cause == null ? "" : ": " + cause);
 		Failure failure = new Failure(reason, message, cause);
-		failures.put(candidate.properties, failure);
+		List<WhiteboardService.Properties> involved = new ArrayList<>();
+		if (target != null) {
+			for (List<Candidate> part : List.of(List.of(target.application), target.extensions, target.resources)) {
+				part.stream().filter(c -> c.holder != null && c != candidate).forEach(c -> involved.add(c.properties));
+			}
+		}
+		Attempt attempt = new Attempt(failure, involved);
+		if (candidate.holder == null) {
+			defaultFailure = attempt;
+		} else {
+			failures.put(candidate.properties, attempt);
+		}
 		return failure;
 	}
 
 	@Override
 	public Failure failure(Candidate candidate) {
-		Failure known = failures.get(candidate.properties);
-		if (known != null || candidate.role == Role.EXTENSION) {
-			return known;
+		Attempt known = candidate.holder == null ? defaultFailure : failures.get(candidate.properties);
+		if (known != null) {
+			return known.failure();
+		}
+		if (candidate.holder == null || candidate.role == Role.EXTENSION) {
+			return null;
 		}
 		try {
 			return candidate.holder.type() != null ? null
-					: fail(candidate, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, null);
+					: fail(candidate, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, null, null);
 		} catch (RuntimeException | LinkageError e) {
-			return fail(candidate, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, e);
+			return fail(candidate, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, e, null);
 		}
 	}
 
@@ -372,38 +465,81 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 	public String base(Candidate application) {
 		String base = ApplicationHandler.normalizeBase(
 				String.valueOf(application.properties.values().get(JakartarsWhiteboardConstants.JAKARTA_RS_APPLICATION_BASE)));
-		return application.failed() ? base
-				: base + ApplicationHandler.applicationPath(application.holder.type().asSubclass(Application.class));
+		// the type is known since the service was inspected, also if it is unregistered in the meantime
+		Class<?> type = application.failed() ? null : application.holder.type();
+		return type == null ? base : base + ApplicationHandler.applicationPath(type.asSubclass(Application.class));
 	}
 
 	/** Starts or stops the server if the transport or the configuration changed. */
 	private void updateServer() {
 		Settings newSettings = wantedSettings;
 		ServerTransport newTransport = wantedTransport;
-		if (server != null && server.isCurrent(newTransport, newSettings)) {
+		if (server != null && server.canUse(newTransport, newSettings)) {
+			if (!server.hasRuntimeProperties(newSettings)) {
+				// nothing the server reads, so no connection is closed for it
+				server = server.with(newSettings);
+				setRuntimeProperties();
+			}
 			return;
 		}
 		if (server != null) {
 			// the runtime service stays if only the configuration changes
-			shutDown(newSettings == null || !server.uses(newTransport));
+			shutDown(!server.uses(newTransport));
 		}
-		if (newTransport == null || newSettings == null) {
+		if (newTransport == null) {
+			stopRetry();
+			failedStart = null;
+			return;
+		}
+		if (failedStart != null && failedStart.isFor(newTransport, newSettings) && System.nanoTime() - failedStart.retryAt() < 0) {
+			// other events do not make the port free
 			return;
 		}
 		try {
 			server = Server.start(newTransport, newSettings);
-			runtimeProperties = server.runtimeProperties();
-			if (registration != null) {
-				addFrameworkProperties(registration.getReference());
-			}
+			failedStart = null;
+			setRuntimeProperties();
 		} catch (IOException | RuntimeException e) {
-			LOG.log(Level.ERROR, "The server cannot be started at " + newSettings.options(), e);
 			unregister();
+			retryLater(newTransport, newSettings, e);
+		}
+	}
+
+	/** A port is often only in use for a while, for example by the previous process. */
+	private void retryLater(ServerTransport transport, Settings settings, Exception cause) {
+		boolean again = failedStart != null && failedStart.isFor(transport, settings);
+		int attempts = again ? failedStart.attempts() + 1 : 1;
+		long delay = Math.min(MAX_RETRY_DELAY, 1L << Math.min(attempts - 1, 5));
+		failedStart = new FailedStart(transport, settings, attempts, System.nanoTime() + TimeUnit.SECONDS.toNanos(delay));
+		if (again) {
+			LOG.log(Level.DEBUG, "The server still cannot be started", cause);
+		} else {
+			LOG.log(Level.ERROR, "The server cannot be started at " + settings.options()
+					+ ", so no application can be reached and there is no JakartarsServiceRuntime. It is tried again until it works, at least every "
+					+ MAX_RETRY_DELAY + " seconds. If the address is in use, stop the other program or change " + ServerOptions.PORT
+					+ " or " + ServerOptions.HOST + " in the configuration " + PID, cause);
+		}
+		stopRetry();
+		retry = Thread.ofVirtual().name("sjrws-whiteboard-retry").start(() -> {
+			try {
+				TimeUnit.SECONDS.sleep(delay);
+				schedule();
+			} catch (InterruptedException e) {
+				// not needed any more
+			}
+		});
+	}
+
+	private void stopRetry() {
+		if (retry != null) {
+			retry.interrupt();
+			retry = null;
 		}
 	}
 
 	/** Removes everything that can be reached by a request, in the opposite order of its creation. */
 	private void shutDown(boolean unregister) {
+		stopRetry();
 		if (unregister) {
 			unregister();
 		}
@@ -441,21 +577,23 @@ public final class Whiteboard implements JakartarsServiceRuntime, Selection.Insp
 		// the framework sets its own properties and ignores the values here
 		Hashtable<String, Object> properties = new Hashtable<>(runtimeProperties);
 		properties.put(Constants.SERVICE_CHANGECOUNT, ++changeCount);
+		propertiesChanged = false;
 		if (registration == null) {
-			registration = bundleContext.registerService(JakartarsServiceRuntime.class, this, properties);
-			addFrameworkProperties(registration.getReference());
+			registration = bundleContext.registerService(JakartarsServiceRuntime.class, new Runtimes(), properties);
+			setRuntimeProperties();
+			propertiesChanged = false;
 		} else {
 			registration.setProperties(properties);
 		}
 	}
 
-	@Override
-	public RuntimeDTO getRuntimeDTO() {
+	/**
+	 * Can be called at any time, also by a listener while the service is being registered and while
+	 * the server is started again: then there is no application.
+	 */
+	private RuntimeDTO runtimeDTO(ServiceReference<JakartarsServiceRuntime> reference) {
 		State current = state;
-		ServiceRegistration<JakartarsServiceRuntime> own = registration;
-		if (current == null || own == null) {
-			throw new IllegalStateException("The whiteboard is not active");
-		}
-		return Dtos.runtime(own.getReference(), current.selection(), current.deployments());
+		return current == null ? Dtos.runtime(reference, Selection.empty(), List.of())
+				: Dtos.runtime(reference, current.selection(), current.deployments());
 	}
 }

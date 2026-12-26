@@ -32,6 +32,8 @@ public class RoomResource {
 
 SJRWS holt den Service beim ersten Gebrauch im Request und gibt ihn zurück, sobald die Antwort vollständig ist, auch nach Fehlern, Zeitüberschreitungen und Verbindungsabbrüchen. Services mit Prototype-Scope bekommt jeder Request als eigene Instanz. Zwischen den Requests ist nichts belegt.
 
+Das hat einen Preis bei Komponenten von Declarative Services, die nicht `immediate` sind und die sonst niemand benutzt: Sie werden mit jedem Request aktiviert und danach wieder deaktiviert. Ist das Aktivieren teuer, hilft `immediate = true` an der Komponente oder eine Resource als OSGi-Service mit `@Reference`, die den Service hält, solange sie selbst lebt.
+
 Filter, Interceptors und andere Provider gibt es nur einmal für alle Requests. Sie bekommen einen Stellvertreter, der den Service des jeweiligen Requests benutzt. Deshalb muss der Typ dort ein Interface sein. `Optional` ist eine Klasse und geht dort nicht: Die Anwendung startet dann nicht, und die Meldung nennt die Stelle. In einem Provider injiziert man das Interface des Service selbst, fehlt er, endet der Request mit 503. `Optional` bleibt den Klassen vorbehalten, die es für jeden Request neu gibt.
 
 Wird ein Service während eines Requests abgemeldet, wartet niemand auf das Ende dieses Requests. Muss das so sein, ist eine Resource als OSGi-Service die bessere Wahl.
