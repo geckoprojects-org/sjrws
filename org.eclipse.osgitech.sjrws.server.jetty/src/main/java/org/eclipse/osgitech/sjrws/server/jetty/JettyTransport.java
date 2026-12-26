@@ -32,6 +32,7 @@ import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
 import org.eclipse.osgitech.sjrws.server.transport.RequestLimiter;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 import org.eclipse.osgitech.sjrws.server.transport.ServerTransport;
+import org.eclipse.osgitech.sjrws.server.transport.Watchdog;
 import org.eclipse.osgitech.sjrws.spi.TlsOptions;
 
 import org.osgi.service.component.annotations.Component;
@@ -53,7 +54,11 @@ public final class JettyTransport implements ServerTransport {
 
 		@Override
 		public boolean handle(Request request, Response response, Callback callback) {
-			requests.handle(new JettyExchange(request, response, callback));
+			Deadline deadline = Deadline.of(request.getConnectionMetaData());
+			if (deadline != null) {
+				deadline.requestStarted();
+			}
+			requests.handle(new JettyExchange(request, response, callback, deadline));
 			return true;
 		}
 	}
@@ -73,7 +78,8 @@ public final class JettyTransport implements ServerTransport {
 		}
 	}
 
-	private record JettyConnector(Server server, ServerConnector connector, RequestLimiter limiter) implements Connector {
+	private record JettyConnector(Server server, ServerConnector connector, RequestLimiter limiter, Watchdog watchdog)
+			implements Connector {
 
 		@Override
 		public int port() {
@@ -90,6 +96,8 @@ public final class JettyTransport implements ServerTransport {
 				Thread.currentThread().interrupt();
 			} catch (Exception e) {
 				throw new IllegalStateException("The server could not be stopped", e);
+			} finally {
+				watchdog.close();
 			}
 		}
 	}
@@ -116,6 +124,8 @@ public final class JettyTransport implements ServerTransport {
 		connector.setPort(options.port());
 		connector.setIdleTimeout(options.idleTimeout() * 1000L);
 		server.addConnector(connector);
+		Watchdog watchdog = new Watchdog(Math.min(options.requestTimeout(), options.idleTimeout()));
+		connector.addBean(new Deadline.Factory(watchdog, options));
 		server.addBean(new NetworkConnectionLimit(options.maxConnections(), server));
 		RequestLimiter limiter = new RequestLimiter(requests, options);
 		server.setHandler(new Requests(limiter));
@@ -132,9 +142,10 @@ public final class JettyTransport implements ServerTransport {
 			} catch (Exception s) {
 				e.addSuppressed(s);
 			}
+			watchdog.close();
 			throw e instanceof IOException io ? io : new IOException(e);
 		}
-		return new JettyConnector(server, connector, limiter);
+		return new JettyConnector(server, connector, limiter, watchdog);
 	}
 
 	private static ConnectionFactory[] factories(ServerOptions options) {
