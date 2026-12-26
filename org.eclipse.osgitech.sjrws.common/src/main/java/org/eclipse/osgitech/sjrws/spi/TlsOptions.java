@@ -12,13 +12,13 @@ package org.eclipse.osgitech.sjrws.spi;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import javax.net.ssl.KeyManager;
@@ -87,22 +87,42 @@ public record TlsOptions(SSLContext context, List<String> protocols, List<String
 			return null;
 		}
 		Settings settings = new Settings(properties, prefix);
+		ClientAuthentication clients = clientAuthentication(settings, prefix);
+		if (clients != ClientAuthentication.NONE && settings.text(TRUSTSTORE) == null) {
+			throw new IllegalArgumentException(prefix + CLIENT_AUTHENTICATION + " needs " + prefix + TRUSTSTORE
+					+ ". Without it every client with a certificate of any public certificate authority would be accepted."
+					+ " Set the trust store with the certificates of the clients or of their certificate authority");
+		}
+		char[] password = null;
+		char[] trustPassword = null;
 		try {
-			char[] password = password(settings, KEYSTORE_PASSWORD, KEYSTORE_PASSWORD_FILE);
-			KeyStore keys = load(settings, KEYSTORE, KEYSTORE_TYPE, password);
-			char[] trustPassword = password(settings, TRUSTSTORE_PASSWORD, TRUSTSTORE_PASSWORD_FILE);
-			KeyStore trusted = load(settings, TRUSTSTORE, TRUSTSTORE_TYPE, trustPassword);
-			SSLContext context = context(keys, password, trusted);
-			clear(password);
-			clear(trustPassword);
+			password = password(settings, prefix, KEYSTORE_PASSWORD, KEYSTORE_PASSWORD_FILE);
+			KeyStore keys = load(settings, prefix, KEYSTORE, KEYSTORE_TYPE, password);
+			trustPassword = password(settings, prefix, TRUSTSTORE_PASSWORD, TRUSTSTORE_PASSWORD_FILE);
+			KeyStore trusted = load(settings, prefix, TRUSTSTORE, TRUSTSTORE_TYPE, trustPassword);
 			List<String> protocols = settings.list(PROTOCOLS);
 			List<String> ciphers = settings.list(CIPHER_SUITES);
-			return new TlsOptions(context, protocols == null ? SECURE_PROTOCOLS : protocols,
-					ciphers == null ? List.of() : ciphers,
-					ClientAuthentication.valueOf(settings.text(CLIENT_AUTHENTICATION, "none").toUpperCase(Locale.ROOT)));
-		} catch (GeneralSecurityException | IOException e) {
-			throw new IllegalArgumentException("The key store or trust store cannot be used", e);
+			return new TlsOptions(context(keys, password, trusted), protocols == null ? SECURE_PROTOCOLS : protocols,
+					ciphers == null ? List.of() : ciphers, clients);
+		} catch (GeneralSecurityException e) {
+			throw new IllegalArgumentException("The keys of " + prefix + KEYSTORE + " or the certificates of " + prefix + TRUSTSTORE
+					+ " cannot be used for TLS, so there is no encrypted connection. Check that the private key has the"
+					+ " password of its key store", e);
+		} finally {
+			// also if something failed
+			clear(password);
+			clear(trustPassword);
 		}
+	}
+
+	private static ClientAuthentication clientAuthentication(Settings settings, String prefix) {
+		String value = settings.text(CLIENT_AUTHENTICATION, "none");
+		for (ClientAuthentication each : ClientAuthentication.values()) {
+			if (each.name().equalsIgnoreCase(value)) {
+				return each;
+			}
+		}
+		throw new IllegalArgumentException(prefix + CLIENT_AUTHENTICATION + " is neither none nor optional nor mandatory");
 	}
 
 	/** Creates a context. The arguments can be {@code null} for the defaults of the JDK. */
@@ -127,23 +147,33 @@ public record TlsOptions(SSLContext context, List<String> protocols, List<String
 		return context;
 	}
 
-	private static KeyStore load(Settings settings, String path, String type, char[] password)
-			throws GeneralSecurityException, IOException {
+	private static KeyStore load(Settings settings, String prefix, String path, String type, char[] password) {
 		String file = settings.text(path);
 		if (file == null) {
 			return null;
 		}
-		KeyStore store = KeyStore.getInstance(settings.text(type, "PKCS12"));
 		try (InputStream in = Files.newInputStream(Path.of(file))) {
+			KeyStore store = KeyStore.getInstance(settings.text(type, "PKCS12"));
 			store.load(in, password);
+			return store;
+		} catch (GeneralSecurityException | IOException | InvalidPathException e) {
+			throw new IllegalArgumentException("The file of " + prefix + path + " cannot be read as a key store, so there is no"
+					+ " encrypted connection. Check the path, the format in " + prefix + type + " and the password", e);
 		}
-		return store;
 	}
 
-	private static char[] password(Settings settings, String name, String fileName) throws IOException {
+	private static char[] password(Settings settings, String prefix, String name, String fileName) {
 		String file = settings.text(fileName);
-		String password = file == null ? settings.text(name) : Files.readString(Path.of(file)).strip();
-		return password == null ? null : password.toCharArray();
+		if (file == null) {
+			String password = settings.text(name);
+			return password == null ? null : password.toCharArray();
+		}
+		try {
+			return Files.readString(Path.of(file)).strip().toCharArray();
+		} catch (IOException | InvalidPathException e) {
+			throw new IllegalArgumentException("The file of " + prefix + fileName + " cannot be read, so the key store cannot be"
+					+ " opened and there is no encrypted connection. Check the path and the permissions of the file", e);
+		}
 	}
 
 	private static void clear(char[] password) {
