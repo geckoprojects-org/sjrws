@@ -31,9 +31,12 @@ public class JettyServletTransport extends ServletTransport {
 		configuration.setSendServerVersion(false);
 		// the tests check the reaction of our code to strange paths
 		configuration.setUriCompliance(UriCompliance.UNSAFE);
+		// limits and timeouts are a matter of the container, the tests expect those of the options
+		configuration.setRequestHeaderSize(options.maxHeaderSize());
 		ServerConnector connector = new ServerConnector(server, new HttpConnectionFactory(configuration));
 		connector.setHost(options.host());
 		connector.setPort(options.port());
+		connector.setIdleTimeout(options.idleTimeout() * 1000L);
 		server.addConnector(connector);
 		ServletContextHandler context = new ServletContextHandler("/", ServletContextHandler.SESSIONS);
 		context.getServletHandler().setDecodeAmbiguousURIs(true);

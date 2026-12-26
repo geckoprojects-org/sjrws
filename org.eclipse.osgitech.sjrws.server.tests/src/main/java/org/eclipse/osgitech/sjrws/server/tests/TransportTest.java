@@ -12,10 +12,12 @@ package org.eclipse.osgitech.sjrws.server.tests;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -23,14 +25,18 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ConnectException;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.SocketException;
+import java.net.SocketTimeoutException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.Set;
@@ -127,6 +133,30 @@ public class TransportTest {
 			if (wait) {
 				other.join();
 			}
+		}
+
+		@GET
+		@Path("stream")
+		public StreamingOutput stream(@QueryParam("n") int n) {
+			return out -> {
+				byte[] bytes = new byte[1024];
+				for (int i = 0; i < n; i += bytes.length) {
+					out.write(bytes);
+				}
+			};
+		}
+
+		@GET
+		@Path("big")
+		public byte[] big(@QueryParam("n") int n) {
+			return new byte[n];
+		}
+
+		@POST
+		@Path("length")
+		@Consumes(MediaType.APPLICATION_OCTET_STREAM)
+		public String length(byte[] bytes) {
+			return "length " + bytes.length;
 		}
 
 		@GET
@@ -386,5 +416,302 @@ public class TransportTest {
 			assertThrows(ProcessingException.class, () -> target(anonymous).request().get());
 			assertEquals(200, target(known).request().get().getStatus());
 		}
+	}
+
+	// what a client can do with a socket
+
+	private static final String HOST = "Host: localhost\r\n";
+
+	/** How long a test waits for something which has to happen. */
+	private static final long PATIENCE_NANOS = TimeUnit.SECONDS.toNanos(15);
+
+	/** A response as it was sent. The names of the headers are in lower case. */
+	private record Reply(int status, Map<String, String> headers, byte[] body) {
+	}
+
+	private Socket connect() throws IOException {
+		Socket socket = new Socket("localhost", connector.port());
+		// a server which does not answer fails the test
+		socket.setSoTimeout(10_000);
+		return socket;
+	}
+
+	private static void send(Socket socket, String text) throws IOException {
+		socket.getOutputStream().write(text.getBytes(StandardCharsets.ISO_8859_1));
+		socket.getOutputStream().flush();
+	}
+
+	private static String line(InputStream in) throws IOException {
+		ByteArrayOutputStream line = new ByteArrayOutputStream();
+		for (int b = in.read(); b != '\n'; b = in.read()) {
+			if (b < 0) {
+				return line.size() == 0 ? null : line.toString(StandardCharsets.ISO_8859_1);
+			}
+			if (b != '\r') {
+				line.write(b);
+			}
+		}
+		return line.toString(StandardCharsets.ISO_8859_1);
+	}
+
+	/** @return the next response, {@code null} if the server closed the connection instead */
+	private static Reply reply(Socket socket) throws IOException {
+		InputStream in = socket.getInputStream();
+		String status;
+		try {
+			status = line(in);
+		} catch (SocketException e) {
+			// closed with a reset
+			return null;
+		}
+		if (status == null) {
+			return null;
+		}
+		Map<String, String> headers = new HashMap<>();
+		for (String line = line(in); line != null && !line.isEmpty(); line = line(in)) {
+			int colon = line.indexOf(':');
+			headers.put(line.substring(0, colon).toLowerCase(Locale.ROOT), line.substring(colon + 1).strip());
+		}
+		byte[] body;
+		if (headers.containsKey("content-length")) {
+			body = in.readNBytes(Integer.parseInt(headers.get("content-length")));
+		} else if (headers.containsKey("transfer-encoding")) {
+			ByteArrayOutputStream chunks = new ByteArrayOutputStream();
+			for (int size = Integer.parseInt(line(in), 16); size > 0; size = Integer.parseInt(line(in), 16)) {
+				chunks.write(in.readNBytes(size));
+				line(in);
+			}
+			line(in);
+			body = chunks.toByteArray();
+		} else {
+			body = in.readAllBytes();
+		}
+		return new Reply(Integer.parseInt(status.substring(9, 12)), headers, body);
+	}
+
+	/** @return the status of a simple request on a connection of its own, -1 if there is no answer */
+	private int probe() {
+		try (Socket socket = connect()) {
+			socket.setSoTimeout(500);
+			send(socket, "GET / HTTP/1.1\r\n" + HOST + "Connection: close\r\n\r\n");
+			Reply reply = reply(socket);
+			return reply == null ? -1 : reply.status();
+		} catch (IOException | RuntimeException e) {
+			return -1;
+		}
+	}
+
+	/** A request with two lengths must not leave bytes behind which are taken for the next request (CWE-444). */
+	@Test
+	void ambiguousLengthClosesTheConnection() throws Exception {
+		start();
+		try (Socket socket = connect()) {
+			send(socket, "POST /length HTTP/1.1\r\n" + HOST + "Content-Type: application/octet-stream\r\n"
+					+ "Content-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\nGET /?n=7 HTTP/1.1\r\n" + HOST + "\r\n");
+			Reply first = reply(socket);
+			assertEquals(400, first.status());
+			assertNull(reply(socket), "the rest must not be processed as a request");
+		}
+	}
+
+	@Test
+	void requestWithoutHostIsRejected() throws Exception {
+		start();
+		try (Socket socket = connect()) {
+			send(socket, "GET / HTTP/1.1\r\n\r\n");
+			assertEquals(400, reply(socket).status());
+		}
+	}
+
+	@Test
+	void responsesHaveADate() throws Exception {
+		start();
+		try (Socket socket = connect()) {
+			send(socket, "GET / HTTP/1.1\r\n" + HOST + "\r\n");
+			Reply reply = reply(socket);
+			assertEquals(200, reply.status());
+			assertTrue(reply.headers().get("date").endsWith("GMT"), () -> "Date: " + reply.headers().get("date"));
+		}
+	}
+
+	/** HTTP/1.0 knows no chunks, the end of the connection is the end of such a response. */
+	@Test
+	void oldClientsGetNoChunks() throws Exception {
+		start();
+		for (String connection : List.of("", "Connection: keep-alive\r\n")) {
+			try (Socket socket = connect()) {
+				send(socket, "GET /stream?n=100000 HTTP/1.0\r\n" + connection + "\r\n");
+				Reply reply = reply(socket);
+				assertEquals(200, reply.status());
+				assertNull(reply.headers().get("transfer-encoding"));
+				assertEquals(100_352, reply.body().length);
+			}
+		}
+	}
+
+	@Test
+	void headersOverTheLimitAreRejected() throws Exception {
+		start();
+		try (Socket socket = connect()) {
+			send(socket, "GET / HTTP/1.1\r\n" + HOST + "X-Large: " + "a".repeat(20_000) + "\r\n\r\n");
+			assertEquals(200, reply(socket).status());
+		}
+		try (Socket socket = connect()) {
+			try {
+				send(socket, "GET / HTTP/1.1\r\n" + HOST + "X-Large: " + "a".repeat(40_000) + "\r\n\r\n");
+			} catch (SocketException e) {
+				// the server does not have to read all of it
+			}
+			Reply reply = reply(socket);
+			assertTrue(reply == null || reply.status() >= 400, () -> "status " + reply.status());
+		}
+	}
+
+	/**
+	 * Sends the start of a request and then its rest in small pieces without an end.
+	 *
+	 * @return whether the server ended the connection
+	 */
+	private boolean trickle(String start, String piece) throws IOException {
+		try (Socket socket = connect()) {
+			send(socket, start);
+			// the pause between two pieces
+			socket.setSoTimeout(100);
+			for (long begin = System.nanoTime(); System.nanoTime() - begin < PATIENCE_NANOS;) {
+				try {
+					send(socket, piece);
+					if (socket.getInputStream().read() < 0) {
+						return true;
+					}
+					// an answer like 408, the connection is closed after it
+					socket.setSoTimeout(10_000);
+					socket.getInputStream().readAllBytes();
+					return true;
+				} catch (SocketTimeoutException e) {
+					// still accepted
+				} catch (SocketException e) {
+					return true;
+				}
+			}
+			return false;
+		}
+	}
+
+	/** A client must not keep a connection or a request by sending slowly. */
+	@Test
+	void slowRequestsAreEnded() throws Exception {
+		assumeTrue(!isServletContainer(), "Timeouts are a matter of the container");
+		start(ServerOptions.REQUEST_TIMEOUT, 1);
+		assertTrue(trickle("GET / HTTP/1.1\r\n" + HOST, "X-A: b\r\n"), "slow headers");
+		String post = "POST /length HTTP/1.1\r\n" + HOST + "Content-Type: application/octet-stream\r\n";
+		assertTrue(trickle(post + "Content-Length: 100000\r\n\r\n", "a"), "slow body");
+		assertTrue(trickle(post + "Transfer-Encoding: chunked\r\n\r\n", "1\r\na\r\n"), "slow chunks");
+		assertEquals(200, probe());
+	}
+
+	private void awaitStatus(int expected) {
+		int status = probe();
+		for (long begin = System.nanoTime(); status != expected && System.nanoTime() - begin < PATIENCE_NANOS;) {
+			status = probe();
+		}
+		assertEquals(expected, status);
+	}
+
+	/** A client with small buffers which sends a request and reads nothing. */
+	private Socket lazyClient(String request) throws IOException {
+		Socket socket = new Socket();
+		try {
+			socket.setReceiveBufferSize(2048);
+			socket.setSoTimeout(10_000);
+			socket.connect(new InetSocketAddress("localhost", connector.port()));
+			send(socket, request);
+			return socket;
+		} catch (IOException e) {
+			socket.close();
+			throw e;
+		}
+	}
+
+	/** A client which does not read must not occupy a request for ever. */
+	@Test
+	void clientWhichDoesNotReadIsDisconnected() throws Exception {
+		start(ServerOptions.MAX_REQUESTS, 1, ServerOptions.REQUEST_TIMEOUT, 1, ServerOptions.IDLE_TIMEOUT, 1);
+		try (Socket socket = lazyClient("GET /stream?n=50000000 HTTP/1.1\r\n" + HOST + "\r\n")) {
+			awaitStatus(200);
+		}
+	}
+
+	/** @return the size of the body which arrives although the client has not read while it was sent */
+	private int bufferedByTheSystem() throws IOException {
+		try (Socket socket = lazyClient("GET /big?n=8000000 HTTP/1.1\r\n" + HOST + "Connection: close\r\n\r\n")) {
+			// the only request which is possible is the one of this client, until the server gives up
+			awaitStatus(200);
+			InputStream in = socket.getInputStream();
+			for (String line = line(in); line != null && !line.isEmpty();) {
+				line = line(in);
+			}
+			int size = 0;
+			try {
+				for (int n = in.read(new byte[8192]); n >= 0; n = in.read(new byte[8192])) {
+					size += n;
+				}
+			} catch (SocketException e) {
+				// closed with a reset
+			}
+			return size;
+		}
+	}
+
+	/**
+	 * The response is complete for the server, but its end cannot be sent: it is a bit larger than what
+	 * the operating system takes. The connection has to be closed nevertheless. A server which has
+	 * closed it answers the next bytes with a reset, so that sending fails without reading anything.
+	 */
+	@Test
+	void unsentEndOfAResponseDoesNotKeepTheConnection() throws Exception {
+		start(ServerOptions.MAX_REQUESTS, 1, ServerOptions.REQUEST_TIMEOUT, 1, ServerOptions.IDLE_TIMEOUT, 1);
+		int buffered = bufferedByTheSystem();
+		connector.stop(0);
+		start(ServerOptions.REQUEST_TIMEOUT, 1, ServerOptions.IDLE_TIMEOUT, 1);
+		List<Socket> open = new ArrayList<>();
+		try {
+			for (int i = -2; i < 14; i++) {
+				open.add(lazyClient("GET /big?n=" + Math.max(1, buffered + i * 4096) + " HTTP/1.1\r\n" + HOST
+						+ "Connection: close\r\n\r\n"));
+			}
+			for (long begin = System.nanoTime(); !open.isEmpty() && System.nanoTime() - begin < PATIENCE_NANOS;) {
+				Thread.sleep(20);
+				for (Socket socket : List.copyOf(open)) {
+					try {
+						send(socket, "\r\n");
+					} catch (IOException e) {
+						socket.close();
+						open.remove(socket);
+					}
+				}
+			}
+			assertEquals(0, open.size(), "connections which are still open");
+		} finally {
+			for (Socket socket : open) {
+				socket.close();
+			}
+		}
+	}
+
+	/** Also for a server which cannot close its port before the requests are complete. */
+	@Test
+	void noNewRequestsWhileStopping() throws Exception {
+		start();
+		CompletableFuture<String> response = CompletableFuture
+				.supplyAsync(() -> target(client).path("wait").request().get(String.class));
+		service.entered.await();
+		CompletableFuture<Void> stop = CompletableFuture.runAsync(() -> connector.stop(10));
+		for (long begin = System.nanoTime(); probe() == 200;) {
+			assertTrue(System.nanoTime() - begin < TimeUnit.SECONDS.toNanos(3), "still accepts requests");
+		}
+		service.release.countDown();
+		assertEquals("done", response.get(5, TimeUnit.SECONDS));
+		stop.get(10, TimeUnit.SECONDS);
+		connector = null;
 	}
 }
