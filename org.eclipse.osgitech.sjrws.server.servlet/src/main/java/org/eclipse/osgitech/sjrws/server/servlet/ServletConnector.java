@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
 import org.eclipse.osgitech.sjrws.server.transport.RequestLimiter;
@@ -35,6 +36,9 @@ import jakarta.servlet.Servlet;
  * The servlets of a REST whiteboard. Each application gets a servlet with a context of its own, so the
  * container separates their sessions, chapter 151.2.2. The one at the root stays in the default
  * context, because a context for the root would hide the servlets of others.
+ * <p>
+ * Only paths below the context path of the whiteboard are claimed, so that the servlets of others in
+ * the same HTTP runtime keep theirs.
  */
 final class ServletConnector implements Connector {
 
@@ -65,7 +69,10 @@ final class ServletConnector implements Connector {
 	private final BundleContext context;
 	private final RequestLimiter requests;
 	private final List<URI> endpoints;
+	private final Supplier<List<URI>> current;
 	private final Map<String, Object> given;
+	/** The path in front of all applications, behind the one of the container. */
+	private final String root;
 	private final boolean shared;
 	/** By the path. Guarded by this, like the three below. */
 	private final Map<String, Registration> registrations = new HashMap<>();
@@ -75,15 +82,20 @@ final class ServletConnector implements Connector {
 	private boolean stopped;
 
 	/**
-	 * @param given  service properties from the configuration
-	 * @param shared whether one servlet serves all applications
+	 * @param endpoints the addresses of the HTTP runtimes at the start
+	 * @param current   their addresses now
+	 * @param given     service properties from the configuration
+	 * @param root      the context path of the whiteboard, "" for none
+	 * @param shared    whether one servlet serves all applications
 	 */
 	ServletConnector(BundleContext context, RequestHandler handler, ServerOptions options, List<URI> endpoints,
-			Map<String, Object> given, boolean shared) {
+			Supplier<List<URI>> current, Map<String, Object> given, String root, boolean shared) {
 		this.context = context;
 		this.requests = new RequestLimiter(handler, options);
 		this.endpoints = endpoints;
+		this.current = current;
 		this.given = Map.copyOf(given);
+		this.root = root;
 		this.shared = shared;
 	}
 
@@ -97,6 +109,12 @@ final class ServletConnector implements Connector {
 		return endpoints;
 	}
 
+	/** The paths of the applications contain the path of the container, and the addresses are published. */
+	@Override
+	public boolean isStale() {
+		return !endpoints.equals(current.get());
+	}
+
 	/**
 	 * The paths contain the one of the container, which is the same for all servlets.
 	 * <p>
@@ -107,7 +125,7 @@ final class ServletConnector implements Connector {
 	public void setApplications(Collection<String> basePaths) {
 		String outer = endpoints.isEmpty() ? "" : withoutSlash(endpoints.get(0).getPath());
 		// the root answers requests which belong to no application, and must not wait for one
-		Set<String> paths = new TreeSet<>(Set.of(""));
+		Set<String> paths = new TreeSet<>(Set.of(root));
 		if (!shared) {
 			basePaths.forEach(p -> paths.add(p.startsWith(outer) ? p.substring(outer.length()) : p));
 		}
@@ -162,7 +180,11 @@ final class ServletConnector implements Connector {
 		properties.put(PREFIX + "servlet.name", name);
 		properties.put(PREFIX + "servlet.asyncSupported", true);
 		properties.putAll(given);
-		if (path.isEmpty()) {
+		if (shared) {
+			// the context is the one of others, so only the pattern can keep the servlet to its paths
+			properties.put(PREFIX + "servlet.pattern", root + "/*");
+		}
+		if (path.isEmpty() || shared) {
 			return new Registration(null, context.registerService(Servlet.class, new RestServlet(requests), properties));
 		}
 		Hashtable<String, Object> helper = new Hashtable<>(given);

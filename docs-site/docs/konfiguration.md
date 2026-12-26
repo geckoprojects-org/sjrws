@@ -120,37 +120,41 @@ Gesetzt werden `X-Content-Type-Options: nosniff`, `Content-Security-Policy: defa
 |---|---|---|---|
 | `sjrws.netty.threads` | `1` | `1` bis `1024` | nur `server.netty` im Whiteboard: Anzahl der I/O-Threads |
 | `sjrws.session.shared` | `false` | `true`, `false` | nur `server.servlet` im Whiteboard: alle Anwendungen teilen sich einen Servlet-Kontext und die [Sessions](./osgi#sessions) |
-| `osgi.http.whiteboard.*` | keine | | nur `server.servlet` im Whiteboard: werden an die Servlets und Kontexte weitergereicht, zum Beispiel `osgi.http.whiteboard.target` |
+| `osgi.http.whiteboard.*` | keine | | nur `server.servlet` im Whiteboard: werden an die Servlets und Kontexte weitergereicht, zum Beispiel `osgi.http.whiteboard.target`. Der Filter in `osgi.http.whiteboard.target` wählt zugleich die `HttpServiceRuntime`, deren Adressen in `osgi.jakartars.endpoint` stehen |
 
 | Eigenschaft | Warum dieser Standard | Wann ändern, und was es kostet |
 |---|---|---|
 | `sjrws.netty.threads` | Einer reicht, weil die Requests in virtuellen Threads laufen und der I/O-Thread nur Daten weiterreicht | erhöhen, wenn dieser Thread bei sehr vielen Verbindungen einen Prozessorkern auslastet. Jeder weitere ist ein Plattform-Thread mit eigenem Stack |
 | `sjrws.session.shared` | Eigene Kontexte trennen die Sessions der Anwendungen, wie es die Spezifikation verlangt | nur, wenn mehrere Anwendungen eine Anmeldung per Session teilen müssen. Eine Schwachstelle in einer Anwendung betrifft dann die Sessions aller |
-| `osgi.http.whiteboard.*` | Ohne Angabe gilt das Servlet Whiteboard, das der Container anbietet | `osgi.http.whiteboard.target`, wenn es mehrere gibt. `osgi.http.whiteboard.context.select` legt alle Anwendungen in einen vorhandenen Kontext, sie teilen sich dann die Sessions wie mit `sjrws.session.shared` |
+| `osgi.http.whiteboard.*` | Ohne Angabe liegen die Servlets in jedem Servlet Whiteboard des Frameworks | `osgi.http.whiteboard.target`, wenn es mehrere gibt und die Anwendungen nur in einem erreichbar sein sollen. `osgi.http.whiteboard.context.select` legt alle Anwendungen in einen vorhandenen Kontext, sie teilen sich dann die Sessions wie mit `sjrws.session.shared` |
 
-Eine geänderte `osgi.http.whiteboard.*`-Eigenschaft startet den Server nicht neu, die schon angemeldeten Servlets behalten ihre alten Eigenschaften. Sie wirkt erst, wenn das Whiteboard neu startet oder sich zugleich eine `sjrws.*`-Eigenschaft ändert.
+Eine geänderte `osgi.http.whiteboard.*`-Eigenschaft wirkt wie jede Einstellung des Servers sofort: Die Servlets werden mit den neuen Eigenschaften neu angemeldet, laufende Requests bekommen `sjrws.shutdown.timeout`.
+
+Passt der Filter in `osgi.http.whiteboard.target` auf keinen `HttpServiceRuntime` mit einer Adresse, startet das Whiteboard nicht: Es gibt keinen `JakartarsServiceRuntime`, und im Log steht einmal eine `WARNING`. Sobald ein passender `HttpServiceRuntime` erscheint, startet es ohne weiteres Zutun. Ändern sich die Adressen der ausgewählten `HttpServiceRuntime`, kommt einer hinzu oder fällt einer weg, startet der Server des Whiteboards neu und veröffentlicht die neuen Adressen. Haben die ausgewählten `HttpServiceRuntime` verschiedene Kontextpfade, stehen nur die Adressen mit dem Pfad des ersten in `osgi.jakartars.endpoint`, dazu eine `WARNING`.
 
 ### Was in welcher Variante gilt
 
 | Eigenschaft | eigener Server im Whiteboard | Servlet Whiteboard und `RestServlet` | `SeBootstrap` |
 |---|---|---|---|
 | `sjrws.host`, `sjrws.port` | ja | nein, der Container entscheidet | über `host(...)` und `port(...)` |
-| `sjrws.context.path` | ja | im Servlet Whiteboard ja, hinter dem Pfad des Containers. `RestServlet`: das Mapping des Servlets | über `rootPath(...)` |
+| `sjrws.context.path` | ja | im Servlet Whiteboard ja, hinter dem Pfad des Containers. `RestServlet`: das Mapping des Servlets | über `rootPath(...)`, als `property` ohne Wirkung |
 | `sjrws.allowed.hosts` | ja | nur, wenn gesetzt | ja |
 | `sjrws.max.entity.size`, `sjrws.max.requests`, `sjrws.max.suspended`, `sjrws.suspend.timeout`, `sjrws.security.headers` | ja | ja | ja |
 | `sjrws.max.header.size`, `sjrws.max.connections`, `sjrws.request.timeout` | ja | nein, der Container entscheidet | ja |
 | `sjrws.idle.timeout` | ja | nur der Abstand der Kommentarzeilen in Event-Streams | ja |
-| `sjrws.shutdown.timeout` | ja | ja | nein, `stop()` wartet eine Sekunde |
-| `sjrws.tls.*` | ja | nein, der Container entscheidet. Nicht setzen | über `protocol("HTTPS")` und `sslContext(...)` |
+| `sjrws.shutdown.timeout` | ja | ja | ja, so lange wartet `stop()` auf laufende Requests |
+| `sjrws.tls.*` | ja | nein, der Container entscheidet. Im Servlet Whiteboard abgelehnt: Das Whiteboard startet nicht und nennt die Eigenschaften in einer `WARNING` | über `protocol("HTTPS")`, `sslContext(...)` und `sslClientAuthentication(...)`. `sjrws.tls.*` wird mit einer `IllegalArgumentException` abgelehnt |
 | `sjrws.netty.threads` | ja, mit `server.netty` | | nein |
 
-In einem Servlet-Container entscheidet der Container über Adresse, Verbindungen, Zeitlimits, die Größe der Header und TLS. Seine Threads warten bei erreichtem `sjrws.max.requests` nicht eine Sekunde, sondern bekommen sofort 503, es sei denn, der Container bearbeitet Requests in virtuellen Threads. Im Servlet Whiteboard von OSGi meldet `server.servlet` ein Servlet mit dem Muster `/*` im Standard-Kontext an, das Requests ohne passende Anwendung mit 404 beantwortet, und je Anwendung einen eigenen Kontext. Die Namen der Servlets und Kontexte beginnen mit `sjrws.` und sind je Whiteboard eindeutig.
+In einem Servlet-Container entscheidet der Container über Adresse, Verbindungen, Zeitlimits, die Größe der Header und TLS. Seine Threads warten bei erreichtem `sjrws.max.requests` nicht eine Sekunde, sondern bekommen sofort 503, es sei denn, der Container bearbeitet Requests in virtuellen Threads. Im Servlet Whiteboard von OSGi meldet `server.servlet` ein Servlet mit dem Muster `/*` im Standard-Kontext an, das Requests ohne passende Anwendung mit 404 beantwortet, und je Anwendung einen eigenen Kontext. Mit `sjrws.context.path` liegt auch dieses Servlet in einem eigenen Kontext unter diesem Pfad: SJRWS belegt dann nur Pfade darunter, und Servlets anderer im selben Container, auch eines mit dem Muster `/*`, behalten alle übrigen. Ohne `sjrws.context.path` konkurriert es mit einem solchen Servlet um `/*`, und nach den Regeln des Servlet Whiteboards gewinnt der Service mit dem höheren Ranking, bei gleichem der ältere. Die Namen der Servlets und Kontexte beginnen mit `sjrws.` und sind je Whiteboard eindeutig.
 
 ### Wartende Requests und Event-Streams
 
 Ein Request mit `@Suspended AsyncResponse`, eine Methode, die eine `CompletionStage` zurückgibt, und ein Event-Stream (SSE) brauchen keinen Thread, solange sie warten. Sie zählen deshalb nicht zu `sjrws.max.requests`, sobald ihre Methode zurückgekehrt ist. Wenige Clients, die lange warten, halten so die übrigen Requests nicht auf. Damit beliebig viele von ihnen nicht den Speicher füllen, haben sie mit `sjrws.max.suspended` eine eigene Grenze. Ist sie erreicht, wird die Methode nicht aufgerufen, der Client bekommt 503 mit `Retry-After: 1`, und im Log steht das einmal als `WARNING`. Gleichzeitig offen sind also höchstens `sjrws.max.requests` + `sjrws.max.suspended` Requests.
 
 Eine Anwendung, die eine `AsyncResponse` nie fortsetzt oder eine `CompletionStage` nie abschließt, würde Request und Verbindung für immer halten. Nach `sjrws.suspend.timeout` Sekunden bekommt der Client deshalb 503, und im Log steht eine `WARNING` mit der Methode. Ein `TimeoutHandler` wird wie bei jedem Zeitlimit gefragt. Setzt die Anwendung mit `AsyncResponse.setTimeout` ein eigenes Zeitlimit, gilt nur dieses, auch `setTimeout(0, …)` für keines. Für Event-Streams gibt es kein Zeitlimit.
+
+Schreibt eine Anwendung ihren Event-Stream selbst, indem sie eine `AsyncResponse` mit einem `StreamingOutput` und dem Typ `text/event-stream` fortsetzt, erreicht jedes `flush()` den Client sofort. Ein solcher Stream endet nicht von selbst. Wird sein Service abgemeldet, seine Anwendung entfernt oder der Server gestoppt, scheitert deshalb das nächste `write` oder `flush` mit einer `IOException`, so wie ein `SseEventSink` dann geschlossen wird. Ein Stream, der gerade nichts schreibt, bemerkt es erst mit dem nächsten Schreiben. Ein `StreamingOutput` mit anderem Typ gilt als gewöhnliche Antwort und bekommt `sjrws.shutdown.timeout`.
 
 Schließt der Client die Verbindung, während sein Request wartet, wird der Request beendet: `ConnectionCallback` und `CompletionCallback` werden aufgerufen, `resume` liefert danach `false`, und alles, was der Request hielt, wird freigegeben. Ein Event-Stream wird geschlossen, `SseEventSink.isClosed()` liefert `true`. Sofort bemerkt das nur `server.netty`. Der Server des JDK, Jetty und die üblichen Servlet-Container lesen eine Verbindung nicht, während ihr Request bearbeitet wird, und erfahren es erst beim Schreiben. Dort endet ein wartender Request spätestens mit seinem Zeitlimit, und in einen Event-Stream ohne Events schreibt SJRWS alle `sjrws.idle.timeout` Sekunden eine Kommentarzeile, die Clients ignorieren. Schlägt das fehl, ist der Stream beendet.
 
@@ -164,7 +168,7 @@ SeBootstrap.Configuration configuration = SeBootstrap.Configuration.builder()
 SeBootstrap.start(App.class, configuration);
 ```
 
-Adresse, Port, Pfad und TLS kommen aus den Methoden der Jakarta-API. Als `property` gelesen werden `sjrws.max.entity.size`, `sjrws.max.header.size`, `sjrws.max.requests`, `sjrws.max.suspended`, `sjrws.suspend.timeout`, `sjrws.max.connections`, `sjrws.request.timeout`, `sjrws.idle.timeout`, `sjrws.allowed.hosts` und `sjrws.security.headers`. Andere Namen haben hier keine Wirkung. Ohne Angabe ist der Port `8080`, mit `protocol("HTTPS")` ist er `8443`.
+Adresse, Port, Pfad und TLS kommen aus den Methoden der Jakarta-API. Als `property` gelesen werden `sjrws.max.entity.size`, `sjrws.max.header.size`, `sjrws.max.requests`, `sjrws.max.suspended`, `sjrws.suspend.timeout`, `sjrws.max.connections`, `sjrws.request.timeout`, `sjrws.idle.timeout`, `sjrws.shutdown.timeout`, `sjrws.allowed.hosts` und `sjrws.security.headers`. Andere Namen haben hier keine Wirkung, auch `sjrws.host`, `sjrws.port`, `sjrws.context.path` und `sjrws.netty.threads` nicht. Eine `sjrws.tls.*`-Eigenschaft wird abgelehnt, damit niemand TLS für eingeschaltet hält: TLS schaltet hier nur `protocol("HTTPS")` ein, mit `sslContext(...)` und `sslClientAuthentication(...)`. Ohne Angabe ist der Port `8080`, mit `protocol("HTTPS")` ist er `8443`.
 
 Ein `RestServlet` in einem Servlet-Container liest dieselben Namen aus seinen Init-Parametern und aus `Application.getProperties()`, siehe [Erste Schritte](./start#servlet-container).
 
@@ -322,7 +326,8 @@ Was SJRWS an Services liest:
 | `osgi.jakartars.client.select` | Extensions | Filter für die Clients, an die die Extension gebunden wird, siehe [Clients](./osgi-client) |
 | `service.ranking` | alle | entscheidet bei gleichem Namen, bei mehreren `ServerTransport` und bei der Reihenfolge |
 | `service.scope` | Resources und Extensions | `prototype`: eine Instanz je Request |
-| `osgi.http.endpoint` | `HttpServiceRuntime` | Adressen des Servlet-Containers. Daraus entsteht `osgi.jakartars.endpoint`. Ohne eine Adresse mit `://` gibt es keinen Transport |
+| `osgi.http.endpoint` | `HttpServiceRuntime` | Adressen des Servlet-Containers. Daraus entsteht `osgi.jakartars.endpoint`. Hat kein ausgewählter `HttpServiceRuntime` eine Adresse mit `://`, gibt es keinen `JakartarsServiceRuntime` |
+| alle Eigenschaften | `HttpServiceRuntime` | der Filter in `osgi.http.whiteboard.target` der Konfiguration wird mit ihnen verglichen, zum Beispiel `(id=demowb)` |
 
 Was SJRWS veröffentlicht:
 
@@ -334,6 +339,7 @@ Was SJRWS veröffentlicht:
 | `osgi.jakartars.client.name` | `Client`, `ClientBuilder` | Name des Clients, `.default` für den Standard-Client |
 | `osgi.jakartars.client.factorypid` | `ClientBuilder` des Standard-Clients | `org.eclipse.osgitech.sjrws.client` |
 | `osgi.jakartars.name` | Features der Bundles `json.b`, `json.nano`, `inject` | `sjrws.json.b`, `sjrws.json.nano`, `sjrws.inject`. Sie gelten für alle Anwendungen, die JSON-Features auch für alle Clients, mit `service.ranking` `-1000`. Eine eigene Extension mit höherem Ranking hat damit Vorrang |
+| `sjrws.servlet.runtimes.changecount` | `ServerTransport` von `server.servlet` | steigt, wenn ein `HttpServiceRuntime` kommt, geht oder seine Eigenschaften ändert. Das Whiteboard prüft dann, ob sich seine Adressen geändert haben |
 | `osgi.http.whiteboard.servlet.pattern`, `.servlet.name`, `.servlet.asyncSupported`, `.context.name`, `.context.path`, `.context.select` | Servlets und Kontexte von `server.servlet` | Muster `/*`, Namen der Form `sjrws.<Bundle-ID>.<Nummer>`, dazu die `osgi.http.whiteboard.*` aus der Konfiguration |
 
 In der Konfiguration einer Anwendung steht unter `osgi.jakartars.application.serviceProperties` die Map mit den Service Properties ihres Service, wie es Kapitel 151 verlangt.

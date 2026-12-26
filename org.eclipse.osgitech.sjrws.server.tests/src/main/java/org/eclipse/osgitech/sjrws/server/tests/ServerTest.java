@@ -32,6 +32,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -391,5 +393,55 @@ public class ServerTest {
 			}
 			assertFalse(file.exists());
 		}
+	}
+
+	/** A request which waits until the test lets it go. */
+	@Path("slow")
+	public static class Slow {
+
+		static final CountDownLatch ENTERED = new CountDownLatch(1);
+		static final CountDownLatch RELEASE = new CountDownLatch(1);
+
+		@GET
+		public String get() throws InterruptedException {
+			ENTERED.countDown();
+			RELEASE.await(20, TimeUnit.SECONDS);
+			return "done";
+		}
+	}
+
+	public static class SlowApp extends Application {
+		@Override
+		public Set<Class<?>> getClasses() {
+			return Set.of(Slow.class);
+		}
+	}
+
+	/** The time which running requests get is a setting here as everywhere else. */
+	@Test
+	void stopWaitsAsLongAsConfigured() throws Exception {
+		SeBootstrap.Instance slow = SeBootstrap
+				.start(SlowApp.class, SeBootstrap.Configuration.builder().port(0).property("sjrws.shutdown.timeout", 20).build())
+				.toCompletableFuture().get(5, TimeUnit.SECONDS);
+		CompletableFuture<String> response = CompletableFuture
+				.supplyAsync(() -> client.target(slow.configuration().baseUri()).path("slow").request().get(String.class));
+		assertTrue(Slow.ENTERED.await(5, TimeUnit.SECONDS));
+		CompletableFuture<SeBootstrap.Instance.StopResult> stop = slow.stop().toCompletableFuture();
+		// longer than a server waits which ignores the setting
+		assertThrows(TimeoutException.class, () -> stop.get(1500, TimeUnit.MILLISECONDS));
+		Slow.RELEASE.countDown();
+		assertEquals("done", response.get(5, TimeUnit.SECONDS));
+		stop.get(5, TimeUnit.SECONDS);
+	}
+
+	/** Nobody may believe that TLS is on when it is not: here only the protocol switches it on. */
+	@Test
+	void tlsPropertiesOfTheWhiteboardAreRejected() {
+		SeBootstrap.Configuration configuration = SeBootstrap.Configuration.builder().port(0)
+				.property("sjrws.tls.keystore", "/nowhere").build();
+		ExecutionException failure = assertThrows(ExecutionException.class,
+				() -> SeBootstrap.start(App.class, configuration).toCompletableFuture().get(5, TimeUnit.SECONDS));
+		assertTrue(failure.getCause() instanceof IllegalArgumentException, () -> String.valueOf(failure.getCause()));
+		assertTrue(failure.getCause().getMessage().contains("sjrws.tls.keystore"), failure.getCause().getMessage());
 	}
 }

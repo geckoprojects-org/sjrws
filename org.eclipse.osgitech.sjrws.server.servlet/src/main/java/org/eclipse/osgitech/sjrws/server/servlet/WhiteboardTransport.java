@@ -14,11 +14,18 @@ import java.lang.System.Logger.Level;
 import java.net.URI;
 import java.util.Hashtable;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
+import org.eclipse.osgitech.sjrws.server.ApplicationHandler;
 import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
+import org.eclipse.osgitech.sjrws.server.transport.UnavailableException;
 import org.eclipse.osgitech.sjrws.spi.Settings;
 import org.osgi.framework.BundleContext;
+import org.osgi.framework.Filter;
+import org.osgi.framework.FrameworkUtil;
+import org.osgi.framework.InvalidSyntaxException;
 
 /** Adds servlets to the Servlet Whiteboard, chapter 140. Host, port and TLS are those of its server. */
 final class WhiteboardTransport extends ServletTransport {
@@ -26,33 +33,93 @@ final class WhiteboardTransport extends ServletTransport {
 	private static final Logger LOG = System.getLogger(WhiteboardTransport.class.getName());
 
 	static final String PREFIX = "osgi.http.whiteboard.";
+	private static final String TARGET = PREFIX + "target";
+	private static final String CONTEXT_PATH = "sjrws.context.path";
 
 	private final BundleContext context;
-	private final List<URI> endpoints;
+	private final WhiteboardTransports runtimes;
 
-	WhiteboardTransport(BundleContext context, List<URI> endpoints) {
+	WhiteboardTransport(BundleContext context, WhiteboardTransports runtimes) {
 		this.context = context;
-		this.endpoints = endpoints;
+		this.runtimes = runtimes;
 	}
 
+	/**
+	 * @throws UnavailableException if the options ask for TLS, which only the container can offer, or
+	 *                              if no HTTP runtime is selected by them
+	 */
 	@Override
-	public Connector start(RequestHandler handler, ServerOptions options) {
+	public Connector start(RequestHandler handler, ServerOptions options) throws UnavailableException {
+		Map<String, Object> all = options.properties();
+		List<String> tls = all.keySet().stream().filter(n -> n.startsWith(ServerOptions.TLS)).sorted().toList();
+		if (options.tls() != null || !tls.isEmpty()) {
+			// nobody may believe that these settings protect the applications
+			throw new UnavailableException("The configuration contains " + (tls.isEmpty() ? ServerOptions.TLS + "*" : String.join(", ", tls))
+					+ ", but in a Servlet Whiteboard only the servlet container decides about TLS and client certificates. "
+					+ "So no application is started and there is no JakartarsServiceRuntime. Remove these properties and "
+					+ "configure TLS in the container, for Apache Felix HTTP with org.apache.felix.https.*");
+		}
 		// the target or the context can be selected in the configuration of the REST whiteboard
 		Hashtable<String, Object> properties = new Hashtable<>();
-		options.properties().forEach((name, value) -> {
+		all.forEach((name, value) -> {
 			if (name.startsWith(PREFIX)) {
 				properties.put(name, value);
 			}
 		});
-		boolean shared = new Settings(options.properties(), "sjrws.").flag("session.shared", false);
+		Filter target = target(all.get(TARGET));
+		Supplier<List<URI>> current = () -> samePath(runtimes.endpoints(target), false);
+		List<URI> endpoints = samePath(runtimes.endpoints(target), true);
+		if (endpoints.isEmpty()) {
+			throw new UnavailableException(target == null
+					? "No HTTP runtime has published an address in osgi.http.endpoint yet. So no application can be reached "
+							+ "and there is no JakartarsServiceRuntime, until one does. Check that the servlet container is started"
+					: "No HTTP runtime with an address in osgi.http.endpoint matches the filter in " + TARGET
+							+ " of the configuration. So no application can be reached and there is no JakartarsServiceRuntime, "
+							+ "until such a runtime appears. Compare the filter with the service properties of the "
+							+ "HttpServiceRuntime services, or remove it to use every HTTP runtime");
+		}
+		boolean shared = new Settings(all, "sjrws.").flag("session.shared", false);
 		boolean given = properties.containsKey(PREFIX + "context.select");
 		if (shared) {
 			LOG.log(Level.INFO, "All applications share their sessions, because sjrws.session.shared is set");
 		} else if (given) {
 			LOG.log(Level.INFO, "All applications share the sessions of the context which is selected by {0}context.select", PREFIX);
 		}
-		ServletConnector result = new ServletConnector(context, handler, options, endpoints, properties, shared || given);
-		result.setApplications(List.of(""));
+		Object path = all.get(CONTEXT_PATH);
+		ServletConnector result = new ServletConnector(context, handler, options, endpoints, current, properties,
+				path == null ? "" : ApplicationHandler.normalizeBase(path.toString()), shared || given);
+		result.setApplications(List.of());
+		return result;
+	}
+
+	private static Filter target(Object value) throws UnavailableException {
+		if (value == null) {
+			return null;
+		}
+		try {
+			return FrameworkUtil.createFilter(value.toString());
+		} catch (InvalidSyntaxException e) {
+			throw new UnavailableException("The value of " + TARGET + " in the configuration is not a valid filter. So no "
+					+ "HTTP runtime is selected, no application can be reached and there is no JakartarsServiceRuntime. "
+					+ "Correct it, for example (id=myHttp)");
+		}
+	}
+
+	/**
+	 * The applications have one base path, so they can only be reached where the container has the
+	 * same path in front of them. The addresses with the path of the first one are those.
+	 */
+	private static List<URI> samePath(List<URI> endpoints, boolean report) {
+		if (endpoints.isEmpty()) {
+			return endpoints;
+		}
+		String path = ApplicationHandler.normalizeBase(endpoints.get(0).getPath());
+		List<URI> result = endpoints.stream().filter(e -> ApplicationHandler.normalizeBase(e.getPath()).equals(path)).toList();
+		if (report && result.size() < endpoints.size()) {
+			LOG.log(Level.WARNING, "The selected HTTP runtimes have different context paths. The applications can only be reached "
+					+ "under one of them, so only the addresses with the path of the first runtime are published in "
+					+ "osgi.jakartars.endpoint. Select one runtime with {0}, or give all the same path", TARGET);
+		}
 		return result;
 	}
 }

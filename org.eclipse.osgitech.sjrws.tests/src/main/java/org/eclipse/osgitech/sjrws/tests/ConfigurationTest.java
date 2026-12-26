@@ -36,6 +36,7 @@ import org.eclipse.osgitech.sjrws.tests.Resources.Stubborn;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
@@ -48,6 +49,7 @@ import org.osgi.test.junit5.service.ServiceExtension;
 import jakarta.ws.rs.ext.WriterInterceptor;
 
 /** The server follows its configuration while the framework is running. */
+@Timeout(60)
 @ExtendWith({ BundleContextExtension.class, ServiceExtension.class })
 class ConfigurationTest {
 
@@ -69,10 +71,9 @@ class ConfigurationTest {
 
 	@AfterEach
 	void close() throws IOException, InterruptedException {
-		configure(Map.of("sjrws.port", 0));
+		// the next test needs the server, and not the one of this test which is still being replaced
+		whiteboard.configure(configurations, Map.of());
 		whiteboard.close();
-		// the next test needs the server
-		new WhiteboardFixture(context).close();
 	}
 
 	private void configure(Map<String, Object> properties) throws IOException {

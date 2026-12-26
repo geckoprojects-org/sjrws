@@ -108,6 +108,11 @@ final class Server {
 		return transport == other;
 	}
 
+	/** Whether the server it was added to has other addresses now, so that it has to be started again. */
+	boolean isStale() {
+		return connector.isStale();
+	}
+
 	/** The path in front of the paths of all applications. */
 	String context() {
 		List<URI> given = connector.endpoints();

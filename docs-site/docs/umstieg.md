@@ -48,9 +48,11 @@ Die alten PIDs haben keine Wirkung, und keine `jersey.*`-Eigenschaft wird ausgew
 | `jersey.jakartars.whiteboard.name` | `Jersey REST` | entfällt, siehe unten | |
 | `osgi.http.whiteboard.target` | keine | gleicher Name | keine |
 
-Adresse und Port gehören wie bisher dem Servlet-Container, zum Beispiel `org.osgi.service.http.port` von Apache Felix HTTP. `sjrws.host`, `sjrws.port` und `sjrws.tls.*` haben im Servlet Whiteboard keine Wirkung.
+Adresse und Port gehören wie bisher dem Servlet-Container, zum Beispiel `org.osgi.service.http.port` von Apache Felix HTTP. `sjrws.host` und `sjrws.port` haben im Servlet Whiteboard keine Wirkung. `sjrws.tls.*` darf dort nicht gesetzt sein, sonst startet das Whiteboard nicht: TLS und Client-Zertifikate bleiben Sache des Containers, zum Beispiel `org.apache.felix.https.*`.
 
-- Bisher entstand je Konfiguration der Factory und je passendem `HttpServiceRuntime` ein REST Whiteboard. SJRWS hat eine Konfiguration und ein Whiteboard. Bei mehreren Servlet Whiteboards wählt `osgi.http.whiteboard.target` das gewünschte.
+- Bisher entstand je Konfiguration der Factory und je passendem `HttpServiceRuntime` ein REST Whiteboard. SJRWS hat eine Konfiguration und ein Whiteboard. Bei mehreren Servlet Whiteboards wählt `osgi.http.whiteboard.target` das gewünschte. Passt der Filter auf mehrere oder fehlt er, sind die Anwendungen in allen passenden erreichbar, und ein `JakartarsServiceRuntime` nennt die Adressen aller in `osgi.jakartars.endpoint`.
+- Liegen eigene Servlets im selben Container, etwa eines mit dem Muster `/*`, braucht SJRWS einen eigenen `sjrws.context.path`, zum Beispiel `/rest` wie bisher. Dann belegt es nur die Pfade darunter.
+- Eigene Event-Streams aus `AsyncResponse` und `StreamingOutput` mit dem Typ `text/event-stream` laufen weiter wie bisher. Wird ihr Service abgemeldet oder das Whiteboard gestoppt, scheitert das nächste `write` oder `flush` mit einer `IOException`.
 - `osgi.http.whiteboard.target` wird an die Servlets und Kontexte weitergereicht, die SJRWS anmeldet. Der Filter bleibt derselbe, zum Beispiel `(id=demowb)`.
 - Jede Anwendung bekommt einen eigenen Servlet-Kontext und eigene [Sessions](./osgi#sessions).
 

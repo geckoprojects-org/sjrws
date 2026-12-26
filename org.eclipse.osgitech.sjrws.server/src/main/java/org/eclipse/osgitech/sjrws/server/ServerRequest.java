@@ -110,6 +110,9 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 	/** Whether an asynchronous result is not available yet. */
 	volatile boolean awaiting;
 
+	/** Whether the request has to end, because something it uses is gone. Read by an event stream which the application writes. */
+	volatile boolean ended;
+
 	/** Where the root resource comes from. */
 	volatile InstanceProvider instances;
 

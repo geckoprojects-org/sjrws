@@ -11,6 +11,7 @@ package org.eclipse.osgitech.sjrws.server;
 
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.System.Logger;
@@ -677,6 +678,7 @@ public final class ApplicationHandler {
 	}
 
 	private void disconnect(ServerRequest request) {
+		request.ended = true;
 		if (request.eventSink != null) {
 			request.eventSink.close();
 		} else if (request.asyncResponse != null) {
@@ -1058,9 +1060,52 @@ public final class ApplicationHandler {
 			entity = NOTHING;
 		}
 		OutputStream out = context.getEntityStream();
+		if (stream.streaming && MediaType.SERVER_SENT_EVENTS_TYPE.isCompatible(mediaType)) {
+			out = new OwnEventStream(out, request);
+		}
 		MessageBodies.write(providers, request.chain().writerInterceptors(), entity, entity.getClass(), response.getEntityType(),
 				response.getEntityAnnotations(), mediaType, response.getMetadata(), out, request.properties);
 		out.close();
+	}
+
+	/**
+	 * An event stream which the application writes itself with a {@link StreamingOutput}. It never
+	 * ends by itself, and nothing but a failing write can tell the application to stop. So it fails
+	 * as soon as its request has to end, like the event streams of {@link EventSink} are closed then.
+	 */
+	private static final class OwnEventStream extends FilterOutputStream {
+
+		private final ServerRequest request;
+
+		OwnEventStream(OutputStream out, ServerRequest request) {
+			super(out);
+			this.request = request;
+		}
+
+		private void check() throws IOException {
+			if (request.ended) {
+				throw new IOException("The event stream was ended, because its application or a service it uses was removed "
+						+ "or the server stops. The client can connect again");
+			}
+		}
+
+		@Override
+		public void write(int b) throws IOException {
+			check();
+			out.write(b);
+		}
+
+		@Override
+		public void write(byte[] bytes, int offset, int length) throws IOException {
+			check();
+			out.write(bytes, offset, length);
+		}
+
+		@Override
+		public void flush() throws IOException {
+			check();
+			out.flush();
+		}
 	}
 
 	private MediaType responseType(ServerRequest request, ResponseImpl response) {
