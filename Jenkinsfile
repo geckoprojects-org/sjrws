@@ -7,7 +7,7 @@
 //                     to be released there by hand: https://central.sonatype.com/publishing
 //
 // Needed on this Jenkins, the same as for org.gecko.messaging:
-//   OpenJDK25             JDK tool
+//   OpenJDK25             JDK tool, Maven comes with ci/mvn.sh
 //   dim-nexus             credential, username/password of the DIM Nexus
 //   central-portal-token  credential, username/password of a user token of the Central Portal
 //   GNUPG_PASSPHRASE      environment of the node, only for releases
@@ -17,7 +17,7 @@ def publish(String goals) {
             usernamePassword(credentialsId: 'dim-nexus', usernameVariable: 'NEXUS_USERNAME', passwordVariable: 'NEXUS_PASSWORD'),
             usernamePassword(credentialsId: 'central-portal-token', usernameVariable: 'CS_USERNAME', passwordVariable: 'CS_PASSWORD')]) {
         // single quotes in the callers: the shell reads the secrets, not Groovy
-        sh "mvn \$MAVEN_ARGS_CI ${goals}"
+        sh "ci/mvn.sh \$MAVEN_ARGS_CI ${goals}"
     }
 }
 
@@ -59,7 +59,7 @@ pipeline {
                 not { anyOf { branch 'snapshot'; branch 'main' } }
             }
             steps {
-                sh 'mvn $MAVEN_ARGS_CI verify'
+                sh 'ci/mvn.sh $MAVEN_ARGS_CI verify'
             }
         }
 
@@ -90,7 +90,7 @@ pipeline {
                         error("The signing passphrase is missing: GNUPG_PASSPHRASE in the environment of node '${env.NODE_NAME}'")
                     }
                     // 1.2.3-SNAPSHOT becomes 1.2.3, only in this workspace
-                    sh 'mvn $MAVEN_ARGS_CI versions:set -DremoveSnapshot -DprocessAllModules -DgenerateBackupPoms=false'
+                    sh 'ci/mvn.sh $MAVEN_ARGS_CI versions:set -DremoveSnapshot -DprocessAllModules -DgenerateBackupPoms=false'
                     publish('deploy -Ppublish -DskipTests')
                     publish('deploy -Ppublish,central -DskipTests')
                 }
