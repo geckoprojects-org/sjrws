@@ -254,7 +254,7 @@ final class InvocationImpl implements Invocation {
 				close(body.content());
 				content = InputStream.nullInputStream();
 			} else {
-				content = content(response.body(), events, lease, body.streamed() ? body.content() : null, start);
+				content = content(response.body(), events, eventStream(received), lease, body.streamed() ? body.content() : null, start);
 			}
 			if (contradicting(received.get(HttpHeaders.CONTENT_LENGTH))) {
 				close(content);
@@ -274,9 +274,11 @@ final class InvocationImpl implements Invocation {
 	/**
 	 * @param events whether the entity is an event stream. Nobody knows when it ends, so it gets no timeout
 	 *               and does not keep the extensions
+	 * @param silent whether the server says that it sends events. Between them little or nothing comes, so the
+	 *               data rate is not judged. The read timeout still ends a stream that is silent for too long
 	 * @param sent   the entity of the request if another thread writes it, otherwise {@code null}
 	 */
-	private InputStream content(InputStream in, boolean events, Lease lease, InputStream sent, long start) {
+	private InputStream content(InputStream in, boolean events, boolean silent, Lease lease, InputStream sent, long start) {
 		Connections connections = client.connections();
 		Duration read = events ? Duration.ZERO : connections.options().readTimeout();
 		Duration total = events ? Duration.ZERO : connections.totalTimeout();
@@ -284,13 +286,24 @@ final class InvocationImpl implements Invocation {
 			return in;
 		}
 		boolean held = !events && lease.retain();
-		long rate = events ? 0 : connections.minDataRate();
+		long rate = events || silent ? 0 : connections.minDataRate();
 		return new ResponseStream(in, connections.timeouts(), read, total, rate, start, () -> {
 			close(sent);
 			if (held) {
 				lease.release();
 			}
 		});
+	}
+
+	/** Whether the response is announced as an event stream, also if the application reads it as a plain stream. */
+	private static boolean eventStream(Headers<Object> received) {
+		List<Object> types = received.get(HttpHeaders.CONTENT_TYPE);
+		if (types == null || types.size() != 1) {
+			return false;
+		}
+		String type = types.get(0).toString().trim();
+		int end = type.indexOf(';');
+		return MediaType.SERVER_SENT_EVENTS.equalsIgnoreCase((end < 0 ? type : type.substring(0, end)).trim());
 	}
 
 	/** Whether the headers say that there is no entity. */

@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -37,6 +38,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -370,6 +372,58 @@ public class HostileServerTest {
 		ProcessingException e = assertThrows(ProcessingException.class, () -> request.get(String.class));
 		assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(5));
 		assertTrue(e.getMessage().contains("sjrws.client.max.entity.size"), e.getMessage());
+	}
+
+	@Test
+	void eventStreamReadAsAStreamMayBeNearlySilent() throws Exception {
+		CountDownLatch silence = new CountDownLatch(1);
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n");
+			// far below every data rate, but never as silent as the read timeout
+			for (int i = 0; i < 12; i++) {
+				send(socket, "d\r\n: keepalive\n\n\r\n");
+				Thread.sleep(100);
+			}
+			silence.await(30, TimeUnit.SECONDS);
+		};
+		Invocation.Builder request = request(builder().readTimeout(500, TimeUnit.MILLISECONDS));
+		try (Response response = request.get(); InputStream in = response.readEntity(InputStream.class)) {
+			assertEquals(12 * 13, in.readNBytes(12 * 13).length);
+			// the read timeout counts between two reads, so a stream that became silent is noticed
+			long start = System.nanoTime();
+			assertThrows(IOException.class, in::read);
+			assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(5));
+		} finally {
+			silence.countDown();
+		}
+	}
+
+	@Test
+	void closingAStreamFromAnotherThreadEndsTheRead() throws Exception {
+		CountDownLatch end = new CountDownLatch(1);
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n9\r\n: start\n\n\r\n");
+			end.await(30, TimeUnit.SECONDS);
+		};
+		Invocation.Builder request = request(builder().readTimeout(0, TimeUnit.MILLISECONDS));
+		try (Response response = request.get()) {
+			InputStream in = response.readEntity(InputStream.class);
+			assertEquals(9, in.readNBytes(9).length);
+			CompletableFuture<Object> read = CompletableFuture.supplyAsync(() -> {
+				try {
+					return in.read();
+				} catch (IOException e) {
+					return e;
+				}
+			});
+			// the reader waits, and nothing more will come
+			assertThrows(TimeoutException.class, () -> read.get(300, TimeUnit.MILLISECONDS));
+			in.close();
+			Object result = read.get(5, TimeUnit.SECONDS);
+			assertTrue(result instanceof IOException || Integer.valueOf(-1).equals(result), String.valueOf(result));
+		} finally {
+			end.countDown();
+		}
 	}
 
 	@Test
