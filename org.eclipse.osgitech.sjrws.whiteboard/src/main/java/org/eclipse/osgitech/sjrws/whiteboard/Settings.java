@@ -49,11 +49,14 @@ record Settings(Map<String, Object> runtimeProperties, ServerOptions options, St
 		return same(runtimeProperties, other.runtimeProperties);
 	}
 
-	/** The server only reads these, all others are for the runtime service or the framework. */
+	/**
+	 * The server and its transport only read these, all others are for the runtime service or the
+	 * framework. A transport in a Servlet Whiteboard passes the properties of that one on to its servlets.
+	 */
 	private static Map<String, Object> own(Map<String, Object> properties) {
 		Map<String, Object> result = new HashMap<>();
 		properties.forEach((name, value) -> {
-			if (name.startsWith("sjrws.")) {
+			if (name.startsWith("sjrws.") || name.startsWith("osgi.http.whiteboard.")) {
 				result.put(name, value);
 			}
 		});
