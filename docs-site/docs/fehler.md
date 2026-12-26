@@ -17,9 +17,11 @@ it is locked, because it would run without the extension "auth" ...
 
 ## Gesperrte Anwendungen
 
-Lässt sich ein `ContainerRequestFilter`, `DynamicFeature` oder `Feature` nicht einrichten, sperrt SJRWS die Anwendungen, für die es bestimmt ist. Sonst wäre eine Anwendung ohne ihre Anmeldung erreichbar. Sie antwortet mit 404, bis die Extension repariert oder entfernt ist. Andere Anwendungen laufen weiter.
+Kann ein `ContainerRequestFilter`, `DynamicFeature` oder `Feature` nicht benutzt werden, sperrt SJRWS die Anwendungen, für die es bestimmt ist. Der Grund spielt keine Rolle: Die Extension lässt sich nicht einrichten, ihr Service ist nicht zu bekommen, oder ein anderer Service mit höherem Ranking hat denselben `osgi.jakartars.name`. Sonst wäre eine Anwendung ohne ihre Anmeldung erreichbar. Sie antwortet mit 404, bis die Extension repariert oder entfernt ist. Andere Anwendungen laufen weiter.
 
 Andere Extensions, zum Beispiel ein `MessageBodyWriter`, fallen einzeln aus.
+
+Scheitert das Einrichten einer Anwendung, sucht SJRWS den Service, an dem es liegt, und meldet genau diesen. Dazu richtet es die Anwendung probeweise mit immer mehr ihrer Services ein. Extensions und die Anwendung selbst werden dabei mehrfach aufgerufen, aber nur im Fehlerfall. Die anderen Anwendungen und die Standardanwendung laufen ohne den fehlerhaften Service weiter. Er wird erneut versucht, wenn sich eine Extension oder einer der beteiligten Services ändert.
 
 Fehlt ein Filter ganz, weil sein Bundle nicht installiert ist, kann SJRWS das nicht wissen. Deshalb sollte eine Anwendung ihre Filter verlangen:
 

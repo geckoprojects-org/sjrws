@@ -29,10 +29,16 @@ Die API-Pakete `org.osgi.service.jakartars.*` bringen `whiteboard` und `client` 
 
 Startet der Server nicht, zeigt `scr:info org.eclipse.osgitech.sjrws.whiteboard.Whiteboard` in der Gogo-Shell, ob die Konfiguration oder ein Transport fehlt. Ist eine geänderte Konfiguration ungültig, läuft der Server mit der vorherigen weiter, und der Grund steht im Log.
 
+Ist der Port belegt, steht das einmal als `ERROR` im Log. Bis der Server läuft, gibt es keinen `JakartarsServiceRuntime`. SJRWS versucht es von selbst wieder, erst nach einer Sekunde, dann in wachsenden Abständen bis höchstens 30 Sekunden. Oft hält nur der vorherige Prozess den Port noch kurz. Sonst hilft es, das andere Programm zu beenden oder `sjrws.port` zu ändern.
+
 | Eigenschaft | Bedeutung |
 |---|---|
 | `sjrws.context.path` | Pfad vor allen Anwendungen |
 | alle anderen eigenen Namen | werden am `JakartarsServiceRuntime` veröffentlicht, außer Passwörtern |
+
+Ändern sich nur Eigenschaften für den `JakartarsServiceRuntime`, läuft der Server weiter, und offene Verbindungen bleiben bestehen. Jede andere Änderung startet ihn neu.
+
+Der `JakartarsServiceRuntime` wird registriert, bevor die erste Anwendung erreichbar ist. Erst dann kennt das Whiteboard alle seine Eigenschaften, zum Beispiel `service.id`, mit denen ein Filter es in `osgi.jakartars.whiteboard.target` auswählen kann. Sein DTO ist in diesem Moment noch leer, die Anwendungen folgen mit dem nächsten `service.changecount`.
 
 Gibt es mehrere Transporte, gewinnt der mit dem höchsten `service.ranking`. Verschwindet er, übernimmt der nächste.
 
@@ -51,6 +57,12 @@ public class Hello {
 ```
 
 Eine Resource mit `ServiceScope.PROTOTYPE` lebt genau einen Request lang und darf Request-Parameter als Felder haben. Ein Singleton wird von allen Requests geteilt, bei ihm wird nur `@Context` gesetzt.
+
+Filter in `osgi.jakartars.application.select`, `osgi.jakartars.extension.select` und `osgi.jakartars.whiteboard.target` beachten bei den Namen der Eigenschaften keine Groß- und Kleinschreibung, wie überall in OSGi.
+
+### Die Standardanwendung
+
+Resources ohne `osgi.jakartars.application.select` gehören zur Anwendung `.default` unter `/`. Ein eigener `Application`-Service mit dem Namen `.default` ersetzt sie. Das gilt auch, wenn dieser Service selbst nicht benutzt werden kann, etwa weil er fehlerhaft oder gesperrt ist: Seine Resources landen dann nicht stillschweigend in der eingebauten Anwendung, sondern sind nicht erreichbar, und der Grund steht im DTO. Die Spezifikation legt diesen Fall nicht fest.
 
 ## Servlet Whiteboard
 

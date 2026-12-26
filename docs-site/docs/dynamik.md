@@ -5,10 +5,12 @@ In OSGi kann jeder Service jederzeit kommen und gehen. Darauf kann man sich verl
 1. Kehrt `unregister()` zurück, nimmt der Endpunkt keine neuen Requests für den Service mehr an.
 2. Laufende Requests werden zu Ende geführt. Das Abmelden wartet darauf, aber höchstens fünf Sekunden. Danach wird der Service freigegeben, sobald der letzte Request fertig ist.
 3. Offene Event-Streams (SSE) und ausgesetzte Antworten des Service werden beendet, sie halten das Abmelden nicht auf.
-4. Jeder geholte Service wird genau einmal zurückgegeben.
+4. Jeder geholte Service wird genau einmal zurückgegeben. Ein Service, der zu keiner Anwendung gehört, wird nur einmal geholt, um seine Klasse zu erfahren. Danach bleibt eine Komponente, die erst beim Holen aktiviert wird, in Ruhe.
 5. Verlangt ein Service eine Extension, läuft er nie ohne sie.
 6. Eine Änderung betrifft nur die Anwendungen, zu denen der Service gehört. Ein offener Event-Stream blockiert weder den Umbau noch andere Requests.
 7. Der Austausch ist atomar: Ein Request sieht entweder den alten oder den neuen Stand.
+
+Beim Stoppen des Whiteboards gilt eine gemeinsame Frist für alle Services: Der Server wartet `sjrws.shutdown.timeout` Sekunden auf laufende Requests, das Stoppen insgesamt höchstens doppelt so lange. Services, die ein Request dann noch benutzt, gibt das Framework zurück.
 
 ## Ruhiger Start
 
