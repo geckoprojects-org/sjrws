@@ -1,0 +1,554 @@
+/*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+package org.eclipse.osgitech.sjrws.client.tests;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.lang.annotation.Annotation;
+import java.lang.reflect.Type;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+
+import org.eclipse.osgitech.sjrws.client.ClientImpl;
+import org.eclipse.osgitech.sjrws.client.Connections;
+import org.eclipse.osgitech.sjrws.client.ExtensionSet;
+import org.eclipse.osgitech.sjrws.common.Config;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+
+import jakarta.ws.rs.InternalServerErrorException;
+import jakarta.ws.rs.ProcessingException;
+import jakarta.ws.rs.RuntimeType;
+import jakarta.ws.rs.client.Client;
+import jakarta.ws.rs.client.ClientBuilder;
+import jakarta.ws.rs.client.Entity;
+import jakarta.ws.rs.client.Invocation;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.MultivaluedMap;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.ext.MessageBodyReader;
+import jakarta.ws.rs.sse.SseEventSource;
+
+/**
+ * The client against a server which does not keep to the rules: it stalls, never ends, or answers
+ * what nobody asked for. Every transport has to pass, so the server speaks HTTP by hand.
+ */
+@Timeout(60)
+public class HostileServerTest {
+
+	/** What the server does with a request, the head ends with the empty line. */
+	private interface Handler {
+		void handle(Socket socket, String head) throws Exception;
+	}
+
+	private static final String OK = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\n\r\nok";
+
+	private final ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor();
+	private final List<String> heads = new CopyOnWriteArrayList<>();
+	private final Set<Socket> sockets = ConcurrentHashMap.newKeySet();
+	private ServerSocket server;
+	private Client client;
+	private volatile Handler handler = (socket, head) -> send(socket, OK);
+
+	@BeforeEach
+	void open() throws IOException {
+		server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+		threads.execute(() -> {
+			for (;;) {
+				Socket socket;
+				try {
+					socket = server.accept();
+				} catch (IOException e) {
+					return;
+				}
+				sockets.add(socket);
+				threads.execute(() -> serve(socket));
+			}
+		});
+	}
+
+	@AfterEach
+	void close() throws IOException {
+		if (client != null) {
+			client.close();
+		}
+		server.close();
+		for (Socket socket : sockets) {
+			socket.close();
+		}
+		threads.shutdownNow();
+	}
+
+	private void serve(Socket socket) {
+		try (socket) {
+			for (String head = head(socket.getInputStream()); head != null; head = head(socket.getInputStream())) {
+				heads.add(head);
+				handler.handle(socket, head);
+			}
+		} catch (Exception e) {
+			// the client went away
+		} finally {
+			sockets.remove(socket);
+		}
+	}
+
+	private static String head(InputStream in) throws IOException {
+		StringBuilder head = new StringBuilder();
+		for (int b = in.read(); b >= 0; b = in.read()) {
+			head.append((char) b);
+			if (b == '\n' && head.length() >= 4 && head.charAt(head.length() - 3) == '\n') {
+				return head.toString();
+			}
+		}
+		return null;
+	}
+
+	private static void send(Socket socket, String text) throws IOException {
+		socket.getOutputStream().write(text.getBytes(StandardCharsets.ISO_8859_1));
+		socket.getOutputStream().flush();
+	}
+
+	/** Sends until the client closes the connection. */
+	private static void flood(Socket socket) throws IOException {
+		byte[] block = new byte[64 * 1024];
+		OutputStream out = socket.getOutputStream();
+		for (;;) {
+			out.write(block);
+		}
+	}
+
+	/** @return the number of bytes of the request body */
+	private static long body(InputStream in, String head) throws IOException {
+		String lower = head.toLowerCase(Locale.ROOT);
+		int at = lower.indexOf("content-length:");
+		if (at >= 0) {
+			long length = Long.parseLong(lower.substring(at + 15, lower.indexOf('\r', at)).trim());
+			in.skipNBytes(length);
+			return length;
+		}
+		long total = 0;
+		for (;;) {
+			StringBuilder line = new StringBuilder();
+			for (int b = in.read(); b != '\n'; b = in.read()) {
+				if (b < 0) {
+					throw new IOException("The body is not complete");
+				}
+				line.append((char) b);
+			}
+			int size = Integer.parseInt(line.toString().trim(), 16);
+			in.skipNBytes(size + 2);
+			if (size == 0) {
+				return total;
+			}
+			total += size;
+		}
+	}
+
+	private String base() {
+		return "http://127.0.0.1:" + server.getLocalPort();
+	}
+
+	private ClientBuilder builder() {
+		return ClientBuilder.newBuilder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS);
+	}
+
+	private Invocation.Builder request(ClientBuilder builder) {
+		client = builder.build();
+		return client.target(base()).path("p").request();
+	}
+
+	private static void await(BooleanSupplier condition, String what) throws InterruptedException {
+		long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+		while (!condition.getAsBoolean()) {
+			assertTrue(System.nanoTime() < end, what);
+			Thread.sleep(10);
+		}
+	}
+
+	/** Otherwise the application could add a request line or headers of its own (CWE-113). */
+	@Test
+	void methodsAndHeaderNamesAreChecked() {
+		client = builder().build();
+		String[][] bad = { { "GET", "X-A\r\nX-Injected", "v" }, { "GET", "X A", "v" }, { "GET", "X-A:", "v" },
+				{ "GET / HTTP/1.1\r\nX-Injected: 1\r\nX-Rest:", "X-A", "v" }, { "GE T", "X-A", "v" }, { "", "X-A", "v" },
+				{ "GET", "X-A", "v\u0000w" }, { "GET", "X-A", "v\u560d\u560aX-Injected: 1" } };
+		for (String[] c : bad) {
+			ProcessingException e = assertThrows(ProcessingException.class,
+					() -> client.target(base()).path("p").request().header(c[1], c[2]).method(c[0]), String.join("|", c));
+			assertFalse(e.getMessage().contains("\n"), e.getMessage());
+		}
+		assertEquals(List.of(), heads, "nothing of it must reach the server");
+		assertEquals(200, client.target(base()).path("p").request().header("X-A", "v").method("M-SEARCH").getStatus());
+		assertTrue(heads.get(0).startsWith("M-SEARCH /p HTTP/1.1\r\n"), heads.get(0));
+	}
+
+	/** The server reads nothing for longer than a second, so the writer of the entity is blocked for a while. */
+	@Test
+	void stallingServerGetsTheWholeEntity() {
+		AtomicLong received = new AtomicLong(-1);
+		handler = (socket, head) -> {
+			Thread.sleep(1300);
+			received.set(body(socket.getInputStream(), head));
+			send(socket, OK);
+		};
+		byte[] data = new byte[8 * 1024 * 1024];
+		assertEquals("ok", request(builder()).post(Entity.entity(new ByteArrayInputStream(data), "application/octet-stream"),
+				String.class));
+		assertEquals(data.length, received.get());
+	}
+
+	/** An executor of the application is for the asynchronous calls only, the client must not need a second thread of it. */
+	@Test
+	void boundedExecutorOfTheApplication() throws Exception {
+		handler = (socket, head) -> {
+			body(socket.getInputStream(), head.contains("POST") ? head : "content-length: 0\r");
+			send(socket, OK);
+		};
+		ExecutorService one = Executors.newFixedThreadPool(1);
+		try {
+			client = builder().executorService(one).build();
+			Future<String> plain = client.target(base()).request().async().get(String.class);
+			assertEquals("ok", plain.get(10, TimeUnit.SECONDS));
+			Future<String> streamed = client.target(base()).request().async()
+					.post(Entity.entity(new ByteArrayInputStream(new byte[100_000]), "application/octet-stream"), String.class);
+			assertEquals("ok", streamed.get(10, TimeUnit.SECONDS));
+			client.close();
+			assertFalse(one.isShutdown(), "the executor belongs to the application");
+		} finally {
+			one.shutdownNow();
+		}
+	}
+
+	@Test
+	void failedRequestClosesTheEntity() throws Exception {
+		int unused;
+		try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+			unused = socket.getLocalPort();
+		}
+		AtomicBoolean closed = new AtomicBoolean();
+		InputStream endless = new InputStream() {
+
+			@Override
+			public int read() {
+				return 'x';
+			}
+
+			@Override
+			public void close() {
+				closed.set(true);
+			}
+		};
+		client = builder().build();
+		ProcessingException e = assertThrows(ProcessingException.class, () -> client.target("http://127.0.0.1:" + unused)
+				.request().post(Entity.entity(endless, "application/octet-stream")));
+		await(closed::get, "the entity has to be closed");
+		// what happened and what to do, without the internals of the transport
+		assertTrue(e.getMessage().contains("127.0.0.1:" + unused) && e.getMessage().contains("onnect"), e.getMessage());
+		assertTrue(e.getMessage().length() < 300 && !e.getMessage().contains("\n"), e.getMessage());
+		assertFalse(e.getMessage().contains("Exception"), e.getMessage());
+	}
+
+	@Test
+	void silentServerIsReportedAsTimeout() {
+		handler = (socket, head) -> Thread.sleep(20_000);
+		ProcessingException e = assertThrows(ProcessingException.class,
+				() -> request(builder().readTimeout(300, TimeUnit.MILLISECONDS)).get());
+		assertTrue(e.getMessage().contains("sjrws.client.read.timeout") && e.getMessage().contains("300"), e.getMessage());
+		assertTrue(e.getMessage().length() < 300 && !e.getMessage().contains("\n"), e.getMessage());
+	}
+
+	/** The application did not ask for the body of an error, so it must not fill the memory or take for ever. */
+	@Test
+	void endlessBodyOfAnError() {
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 500 Oops\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n");
+			flood(socket);
+		};
+		InternalServerErrorException e = assertThrows(InternalServerErrorException.class,
+				() -> request(builder()).get(String.class));
+		int length = e.getResponse().readEntity(String.class).length();
+		assertTrue(length > 0 && length <= 64 * 1024, () -> "kept " + length);
+	}
+
+	@Test
+	void slowBodyOfAnError() {
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 500 Oops\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n");
+			for (;;) {
+				send(socket, "a");
+				Thread.sleep(50);
+			}
+		};
+		long start = System.nanoTime();
+		InternalServerErrorException e = assertThrows(InternalServerErrorException.class,
+				() -> request(builder().readTimeout(400, TimeUnit.MILLISECONDS)).get(String.class));
+		assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(5));
+		assertTrue(e.getResponse().readEntity(String.class).startsWith("aa"));
+	}
+
+	/** What the client collects in memory has a limit, what the application reads itself has none. */
+	@Test
+	void endlessBody() throws Exception {
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n");
+			flood(socket);
+		};
+		Invocation.Builder request = request(builder().property("sjrws.client.max.entity.size", 100_000));
+		ProcessingException e = assertThrows(ProcessingException.class, () -> request.get(String.class));
+		assertTrue(e.getMessage().contains("sjrws.client.max.entity.size"), e.getMessage());
+		e = assertThrows(ProcessingException.class, () -> request.get(byte[].class));
+		assertTrue(e.getMessage().contains("sjrws.client.max.entity.size"), e.getMessage());
+		Response response = request.get();
+		e = assertThrows(ProcessingException.class, response::bufferEntity);
+		assertTrue(e.getMessage().contains("sjrws.client.max.entity.size"), e.getMessage());
+		try (InputStream in = request.get(InputStream.class)) {
+			assertEquals(300_000, in.readNBytes(300_000).length);
+		}
+	}
+
+	/** Each read is in time, but the whole takes for ever. */
+	@Test
+	void totalTimeoutEndsADrippingBody() {
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n");
+			for (;;) {
+				send(socket, "a");
+				Thread.sleep(50);
+			}
+		};
+		Invocation.Builder request = request(builder().property("sjrws.client.total.timeout", 500));
+		long start = System.nanoTime();
+		ProcessingException e = assertThrows(ProcessingException.class, () -> request.get(String.class));
+		assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(5));
+		assertTrue(e.getMessage().contains("sjrws.client.total.timeout"), e.getMessage());
+	}
+
+	private static final class Seen {
+
+		final List<Throwable> errors = new CopyOnWriteArrayList<>();
+		final CountDownLatch complete = new CountDownLatch(1);
+
+		SseEventSource listen(SseEventSource source) {
+			source.register(event -> {
+			}, errors::add, complete::countDown);
+			return source;
+		}
+	}
+
+	@Test
+	void eventSourceReportsAnEndlessError() throws Exception {
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 500 Oops\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n");
+			flood(socket);
+		};
+		client = builder().build();
+		Seen seen = new Seen();
+		try (SseEventSource source = seen.listen(SseEventSource.target(client.target(base())).build())) {
+			source.open();
+			assertTrue(seen.complete.await(10, TimeUnit.SECONDS));
+			assertEquals(1, seen.errors.size());
+			assertEquals(InternalServerErrorException.class, seen.errors.get(0).getClass());
+		}
+	}
+
+	/** The value of the server must neither end the source nor silence it for ever. */
+	@Test
+	void eventSourceSurvivesAnyRetryAfter() throws Exception {
+		handler = (socket, head) -> send(socket,
+				"HTTP/1.1 503 Busy\r\nRetry-After: " + (heads.size() == 1 ? "9223372036854775807" : "0") + "\r\nContent-Length: 0\r\n\r\n");
+		client = builder().build();
+		Seen seen = new Seen();
+		AtomicReference<Throwable> uncaught = new AtomicReference<>();
+		Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+		Thread.setDefaultUncaughtExceptionHandler((thread, failure) -> uncaught.set(failure));
+		try (SseEventSource source = seen.listen(SseEventSource.target(client.target(base())).build())) {
+			source.open();
+			assertFalse(seen.complete.await(300, TimeUnit.MILLISECONDS), "the source must go on");
+			assertTrue(source.isOpen());
+			assertEquals(null, uncaught.get());
+			long start = System.nanoTime();
+			assertTrue(source.close(5, TimeUnit.SECONDS));
+			assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(3));
+		} finally {
+			Thread.setDefaultUncaughtExceptionHandler(previous);
+		}
+	}
+
+	@Test
+	void eventSourceOfAClosedClientReportsIt() throws Exception {
+		client = builder().build();
+		SseEventSource source = SseEventSource.target(client.target(base())).build();
+		Seen seen = new Seen();
+		seen.listen(source);
+		client.close();
+		source.open();
+		assertTrue(seen.complete.await(10, TimeUnit.SECONDS));
+		assertEquals(1, seen.errors.size(), "told once, and not tried again");
+		assertEquals(IllegalStateException.class, seen.errors.get(0).getClass());
+		assertEquals(List.of(), heads);
+	}
+
+	@Test
+	void asynchronousInvokersOfAClosedClient() {
+		Invocation.Builder request = request(builder());
+		client.close();
+		assertThrows(IllegalStateException.class, request::async);
+		assertThrows(IllegalStateException.class, request::rx);
+	}
+
+	/** Responses which are never closed must not leave anything behind that runs for ever. */
+	@Test
+	void unclosedResponsesLeaveNoTasks() {
+		long before = ForkJoinPool.commonPool().getDelayedTaskCount();
+		Invocation.Builder request = request(builder().readTimeout(1, TimeUnit.SECONDS));
+		for (int i = 0; i < 50; i++) {
+			assertTrue(request.get().hasEntity());
+		}
+		client.close();
+		assertEquals(before, ForkJoinPool.commonPool().getDelayedTaskCount());
+	}
+
+	@Test
+	void closingTheClientEndsABlockedRead() throws Exception {
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 10\r\n\r\nab");
+			Thread.sleep(20_000);
+		};
+		InputStream in = request(builder()).get(InputStream.class);
+		assertEquals('a', in.read());
+		assertEquals('b', in.read());
+		Future<Integer> read = threads.submit(() -> {
+			try {
+				return in.read();
+			} catch (IOException e) {
+				return -2;
+			}
+		});
+		Thread.sleep(100);
+		client.close();
+		assertTrue(read.get(5, TimeUnit.SECONDS) < 0);
+	}
+
+	/** An answer nobody asked for must not become the answer to the next request (CWE-444). */
+	@Test
+	void secondResponseIsNotUsedForTheNextRequest() {
+		Set<Socket> known = ConcurrentHashMap.newKeySet();
+		String one = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 1\r\n\r\n";
+		handler = (socket, head) -> send(socket, known.add(socket) ? one + "A" + one + "B" : one + "C");
+		client = builder().build();
+		assertEquals("A", client.target(base()).path("one").request().get(String.class));
+		String second;
+		try {
+			second = client.target(base()).path("two").request().get(String.class);
+		} catch (ProcessingException e) {
+			second = "failed";
+		}
+		assertNotEquals("B", second);
+	}
+
+	@Test
+	void contradictingLengthsAreRejected() {
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 3\r\nContent-Length: 5\r\n\r\nabcdefgh");
+			socket.close();
+		};
+		assertThrows(ProcessingException.class, () -> request(builder()).get(String.class));
+	}
+
+	/** The application should close every response. If it does not, nothing must stay in use for ever. */
+	@Test
+	void droppedResponseReleasesWhatItHolds() throws Exception {
+		ExtensionSet set = new ExtensionSet(List.of());
+		Connections connections = new Connections(Map.of("sjrws.client.read.timeout", 200));
+		client = new ClientImpl(new Config(RuntimeType.CLIENT), connections, false, () -> set);
+		assertEquals(200, client.target(base()).request().get().getStatus());
+		AtomicBoolean released = new AtomicBoolean();
+		set.retire(() -> released.set(true));
+		await(() -> {
+			System.gc();
+			return released.get();
+		}, "the response is not reachable any more, so nobody can read it");
+	}
+
+	/** Only known to an extension which can be removed. */
+	public record Foo(String text) {
+	}
+
+	private static final class FooReader implements MessageBodyReader<Foo> {
+
+		@Override
+		public boolean isReadable(Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType) {
+			return type == Foo.class;
+		}
+
+		@Override
+		public Foo readFrom(Class<Foo> type, Type genericType, Annotation[] annotations, MediaType mediaType,
+				MultivaluedMap<String, String> headers, InputStream in) throws IOException {
+			return new Foo(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+		}
+	}
+
+	/** What happens in OSGi when an extension goes or the configuration changes between the headers and the entity. */
+	@Test
+	void responseKeepsWhatItsRequestUsed() {
+		ExtensionSet with = new ExtensionSet(List.of(new ExtensionSet.Extension(new FooReader(), List.of(MessageBodyReader.class))));
+		AtomicReference<ExtensionSet> current = new AtomicReference<>(with);
+		Connections connections = new Connections(Map.of());
+		client = new ClientImpl(new Config(RuntimeType.CLIENT), connections, true, current::get);
+
+		Response response = client.target(base()).request().get();
+		current.set(new ExtensionSet(List.of()));
+		AtomicBoolean released = new AtomicBoolean();
+		with.retire(() -> released.set(true));
+		assertFalse(released.get(), "the response is not read yet");
+		assertEquals(new Foo("ok"), response.readEntity(Foo.class));
+		assertTrue(released.get());
+
+		response = client.target(base()).request().get();
+		connections.retire();
+		assertEquals("ok", response.readEntity(String.class));
+		assertThrows(IllegalStateException.class, () -> client.target(base()).request().get(), "the connections are closed now");
+
+		Connections abandoned = new Connections(Map.of());
+		Client other = new ClientImpl(new Config(RuntimeType.CLIENT), abandoned, true, current::get);
+		Response unread = other.target(base()).request().get();
+		abandoned.retire();
+		unread.close();
+		assertThrows(IllegalStateException.class, () -> other.target(base()).request().get(), "closing releases as well");
+	}
+}
