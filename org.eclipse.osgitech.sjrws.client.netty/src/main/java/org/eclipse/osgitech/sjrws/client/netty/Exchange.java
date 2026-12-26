@@ -166,7 +166,7 @@ final class Exchange {
 				return false;
 			}
 			if (failure != null) {
-				throw new IOException(failure);
+				throw failure();
 			}
 		} finally {
 			lock.unlock();
@@ -188,7 +188,7 @@ final class Exchange {
 		try {
 			while (response == null) {
 				if (failure != null) {
-					throw new IOException(failure);
+					throw failure();
 				}
 				waitForChange(deadline);
 			}
@@ -198,6 +198,11 @@ final class Exchange {
 		} finally {
 			lock.unlock();
 		}
+	}
+
+	/** With the stack of the thread which waits, and with the same text instead of the name of the exception before it. */
+	private IOException failure() {
+		return new IOException(failure.getMessage(), failure);
 	}
 
 	private void signal() {
@@ -310,7 +315,7 @@ final class Exchange {
 					throw new IOException("The stream is closed");
 				}
 				if (failure != null) {
-					throw new IOException(failure);
+					throw failure();
 				}
 				if (!wanted) {
 					wanted = true;
