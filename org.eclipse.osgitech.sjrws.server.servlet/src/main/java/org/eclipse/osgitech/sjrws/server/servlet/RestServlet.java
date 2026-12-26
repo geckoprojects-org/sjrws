@@ -45,6 +45,10 @@ public class RestServlet extends HttpServlet {
 	private transient Application application;
 	private transient RequestLimiter requests;
 
+	/** Only if the servlet was created by the container, otherwise the creator ends the requests. */
+	private transient ApplicationHandler handler;
+	private transient int shutdownTimeout;
+
 	/** The application is an init parameter. */
 	public RestServlet() {
 		this((Application) null);
@@ -70,8 +74,26 @@ public class RestServlet extends HttpServlet {
 		Map<String, Object> properties = new HashMap<>(application.getProperties());
 		getServletConfig().getInitParameterNames().asIterator().forEachRemaining(n -> properties.put(n, getInitParameter(n)));
 		Router router = new Router(ServerOptions.of(properties).withoutHostDefaults());
-		router.setApplications(List.of(ApplicationHandler.of(application, getServletContext().getContextPath() + mapping())));
+		handler = ApplicationHandler.of(application, getServletContext().getContextPath() + mapping());
+		router.setApplications(List.of(handler));
+		shutdownTimeout = router.options().shutdownTimeout();
 		requests = new RequestLimiter(router, router.options());
+	}
+
+	/**
+	 * The container only waits for requests which are in the servlet. Event streams and suspended
+	 * requests would use the application after it was removed, so they are ended here.
+	 */
+	@Override
+	public void destroy() {
+		if (handler == null) {
+			return;
+		}
+		requests.awaitIdle(shutdownTimeout);
+		handler.disconnect(true);
+		handler = null;
+		// the container may initialize the servlet again
+		requests = null;
 	}
 
 	private Application createApplication() throws ServletException {
@@ -107,8 +129,14 @@ public class RestServlet extends HttpServlet {
 		if (request.getAttribute(ABORT) != null) {
 			throw new IOException("The response is not complete");
 		}
+		RequestLimiter current = requests;
+		if (current == null) {
+			// after destroy, which a correct container does not do
+			response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+			return;
+		}
 		ServletExchange exchange = new ServletExchange(request, response);
-		requests.handle(exchange);
+		current.handle(exchange);
 		exchange.returned();
 	}
 
