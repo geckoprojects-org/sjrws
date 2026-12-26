@@ -68,8 +68,9 @@ jobs:
       matrix:
         include:
           - { name: REST 4 JDK, module: rest, args: '-Ptck' }
-          - { name: REST 4 Jetty, module: rest, args: '-Ptck -Dtck.transport=jetty' }
-          - { name: REST 4 Netty, module: rest, args: '-Ptck -Dtck.transport=netty' }
+          - { name: REST 4 Jetty, module: rest, args: '-Ptck -Dtck.transport=jetty -Dtck.client=jetty' }
+          - { name: REST 4 Netty, module: rest, args: '-Ptck -Dtck.transport=netty -Dtck.client=netty' }
+          - { name: REST 4 Apache client, module: rest, args: '-Ptck -Dtck.client=apache' }
           - { name: REST 5 JDK, module: rest, args: '-Ptck,tck5' }
           - { name: OSGi, module: osgi, args: '-Ptck' }
     steps:

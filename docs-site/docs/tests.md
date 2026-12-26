@@ -31,7 +31,7 @@ Wegen der ausgeschlossenen Tests ist SJRWS nicht als konform zu Jakarta REST zer
 mvn verify                                  # Build, eigene Tests mit und ohne OSGi
 mvn verify -Ptck                            # dazu OSGi-TCK und Jakarta REST TCK 4
 mvn verify -Ptck,tck5                       # mit Jakarta REST 5
-mvn verify -Ptck -Dtck.transport=netty      # mit einem anderen Transport
+mvn verify -Ptck -Dtck.transport=netty -Dtck.client=apache   # mit anderen Transporten
 ```
 
 ## Unterschiede zum Whiteboard auf Basis von Jersey

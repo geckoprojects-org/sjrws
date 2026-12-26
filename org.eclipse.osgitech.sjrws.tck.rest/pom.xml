@@ -12,6 +12,7 @@
 	<properties>
 		<!-- jdk, jetty or netty -->
 		<tck.transport>jdk</tck.transport>
+		<tck.client>jdk</tck.client>
 		<maven.deploy.skip>true</maven.deploy.skip>
 		<maven.javadoc.skip>true</maven.javadoc.skip>
 		<tck.version>4.0.1</tck.version>
@@ -57,7 +58,7 @@
 		</dependency>
 		<dependency>
 			<groupId>org.geckoprojects.sjrws</groupId>
-			<artifactId>org.eclipse.osgitech.sjrws.client.jdk</artifactId>
+			<artifactId>org.eclipse.osgitech.sjrws.client.${tck.client}</artifactId>
 			<version>${project.version}</version>
 			<scope>test</scope>
 		</dependency>
