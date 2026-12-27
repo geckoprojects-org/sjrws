@@ -846,6 +846,53 @@ public class HostileServerTest {
 		assertTrue(gone.await(5, TimeUnit.SECONDS), "the connection of a closed source stays open");
 	}
 
+	private static void chunk(Socket socket, String text) throws IOException {
+		byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+		OutputStream out = socket.getOutputStream();
+		out.write((Integer.toHexString(bytes.length) + "\r\n").getBytes(StandardCharsets.ISO_8859_1));
+		out.write(bytes);
+		out.write("\r\n".getBytes(StandardCharsets.ISO_8859_1));
+		out.flush();
+	}
+
+	/**
+	 * The lines of an event stream end with LF, CR or both, and the pieces in which they arrive end
+	 * anywhere: in a line, between CR and LF, in a character. A line can be longer than any buffer.
+	 */
+	@Test
+	void eventSourceReadsLinesInAnyPieces() throws Exception {
+		String large = "\u00e4\u20ac".repeat(20_000);
+		// each piece is sent when the event before it has arrived, so they are not joined on the way
+		String[][] pieces = { { "data: one\n\n" }, { "data: t", "wo\r\n\r\n" }, { "data: three\r", "\n\r", "\n" },
+				{ "data: four\r\rdata: five\n\n" }, { ": comment\nevent: named\nid: 7\nda", "ta: six\nda", "ta: 6\n", "\n" },
+				{ "data: " + large.substring(0, 15_001), large.substring(15_001) + "\n\n" }, { "data\n\n" }, { "data: last\r\n", "\r\n" } };
+		List<String> expected = List.of("one", "two", "three", "four", "five", "named/7/six\n6", large, "", "last");
+		Semaphore received = new Semaphore(0);
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n");
+			for (String[] event : pieces) {
+				for (String piece : event) {
+					chunk(socket, piece);
+					// long enough that the piece is usually read alone, and no event depends on it
+					Thread.sleep(2);
+				}
+				received.acquire(event[0].contains("five") ? 2 : 1);
+			}
+			awaitEnd(socket);
+		};
+		client = builder().readTimeout(0, TimeUnit.MILLISECONDS).build();
+		List<String> events = new CopyOnWriteArrayList<>();
+		try (SseEventSource source = SseEventSource.target(client.target(base())).build()) {
+			source.register(event -> {
+				events.add((event.getName() == null ? "" : event.getName() + "/" + event.getId() + "/") + event.readData());
+				received.release();
+			});
+			source.open();
+			await(() -> events.size() == expected.size(), "not all events arrived: " + events.size());
+			assertEquals(expected, events);
+		}
+	}
+
 	/** Nothing else ends a stream nobody reads to its end, so the connection must not stay with the server. */
 	@Test
 	void closingAnOpenStreamClosesItsConnection() throws Exception {
