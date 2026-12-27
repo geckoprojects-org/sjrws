@@ -52,6 +52,9 @@ final class AsyncResponseImpl implements AsyncResponse {
 	private TimeoutHandler timeoutHandler;
 	private Future<?> timeout;
 
+	/** The timeout of the server, {@code null} if there is none or the application has set its own. */
+	private SuspendTimer.Entry serverTimeout;
+
 	/** Counts the timeouts which were set, to ignore those which are no longer valid. */
 	private int timeoutGeneration;
 
@@ -65,8 +68,20 @@ final class AsyncResponseImpl implements AsyncResponse {
 	AsyncResponseImpl(ServerRequest request, int timeoutSeconds) {
 		this.request = request;
 		if (timeoutSeconds > 0) {
-			setTimeout(timeoutSeconds, TimeUnit.SECONDS);
+			int generation = timeoutGeneration;
+			serverTimeout = request.server.suspendTimer().add(() -> timedOut(generation));
 			defaultTimeout = timeoutSeconds;
+		}
+	}
+
+	/** Called with the lock. */
+	private void cancelTimeout() {
+		if (timeout != null) {
+			timeout.cancel(false);
+		}
+		if (serverTimeout != null) {
+			request.server.suspendTimer().cancel(serverTimeout);
+			serverTimeout = null;
 		}
 	}
 
@@ -80,9 +95,7 @@ final class AsyncResponseImpl implements AsyncResponse {
 			return false;
 		}
 		state = newState;
-		if (timeout != null) {
-			timeout.cancel(false);
-		}
+		cancelTimeout();
 		return true;
 	}
 
@@ -154,9 +167,7 @@ final class AsyncResponseImpl implements AsyncResponse {
 		if (state != State.SUSPENDED) {
 			return false;
 		}
-		if (timeout != null) {
-			timeout.cancel(false);
-		}
+		cancelTimeout();
 		int generation = ++timeoutGeneration;
 		defaultTimeout = 0;
 		// the scheduler of the common pool only starts the thread, so it is never blocked

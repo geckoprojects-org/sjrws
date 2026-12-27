@@ -53,6 +53,13 @@ class FakeExchange implements Exchange {
 		headers.putSingle("Host", "localhost");
 	}
 
+	/** The body of the request with its Content-Length. */
+	FakeExchange body(String text) {
+		body = text.getBytes(StandardCharsets.UTF_8);
+		headers.putSingle("Content-Length", Integer.toString(body.length));
+		return this;
+	}
+
 	FakeExchange header(String name, String value) {
 		headers.add(name, value);
 		return this;

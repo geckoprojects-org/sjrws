@@ -22,8 +22,10 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -33,9 +35,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.Future;
-import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
@@ -47,6 +46,7 @@ import org.eclipse.osgitech.sjrws.common.Injector.Plan;
 import org.eclipse.osgitech.sjrws.common.Injector.Use;
 import org.eclipse.osgitech.sjrws.common.Injector.Value;
 import org.eclipse.osgitech.sjrws.common.InvalidComponentException;
+import org.eclipse.osgitech.sjrws.common.MediaTypes;
 import org.eclipse.osgitech.sjrws.common.MessageBodies;
 import org.eclipse.osgitech.sjrws.common.ProviderRegistry;
 import org.eclipse.osgitech.sjrws.common.ResponseImpl;
@@ -115,6 +115,10 @@ public final class ApplicationHandler {
 	/** Header with which a user can refer to an entry in the log of the server. */
 	static final String ERROR_ID = "X-Error-Id";
 
+	/** So many different origins, Accept and Content-Type headers of clients are remembered, each up to the length below. */
+	private static final int MAX_REMEMBERED = 32;
+	private static final int MAX_REMEMBERED_LENGTH = 128;
+
 	/** A filter or interceptor with the criteria for its use. */
 	private record Bound<T>(T instance, int priority, List<Class<? extends Annotation>> nameBindings, boolean preMatching) {
 	}
@@ -177,6 +181,10 @@ public final class ApplicationHandler {
 	private final Map<Class<?>, Plan<?>> plans = new ConcurrentHashMap<>();
 	private final Map<Class<?>, Plan<?>> foreignPlans = new ConcurrentHashMap<>();
 	private final Map<Class<?>, ContextValueProvider<?>> contextValueProviders = new ConcurrentHashMap<>();
+	/** What clients send again and again, see {@link #baseUri}, {@link #accepted} and {@link #contentType}. */
+	private final Map<String, URI> baseUris = new ConcurrentHashMap<>();
+	private final Map<String, List<MediaType>> accepts = new ConcurrentHashMap<>();
+	private final Map<String, MediaType> contentTypes = new ConcurrentHashMap<>();
 	private final List<Bound<ContainerRequestFilter>> requestFilters;
 	private final List<Bound<ContainerResponseFilter>> responseFilters;
 	private final List<Bound<ReaderInterceptor>> readerInterceptors;
@@ -451,6 +459,70 @@ public final class ApplicationHandler {
 
 	public String basePath() {
 		return basePath;
+	}
+
+	/**
+	 * The base URI for requests to an origin, parsed once and not for every request.
+	 *
+	 * @param origin scheme and authority, the authority is the Host header of a client
+	 * @throws IllegalArgumentException if the origin is not valid
+	 */
+	URI baseUri(String origin) {
+		URI base = baseUris.get(origin);
+		if (base == null) {
+			base = URI.create(origin + basePath + '/');
+			remember(baseUris, origin, base);
+		}
+		return base;
+	}
+
+	/** For tests: the number of texts of clients which are remembered. */
+	int remembered() {
+		return baseUris.size() + accepts.size() + contentTypes.size();
+	}
+
+	/** The texts come from clients, so only a few short ones are remembered (CWE-770). */
+	private static <T> void remember(Map<String, T> known, String text, T parsed) {
+		if (text.length() > MAX_REMEMBERED_LENGTH) {
+			return;
+		}
+		if (known.size() >= MAX_REMEMBERED) {
+			// rare enough, and simpler than to find out which ones are not needed any more
+			known.clear();
+		}
+		known.put(text, parsed);
+	}
+
+	/**
+	 * The media types of an Accept header, most preferred first. Clients send few different ones, so they are
+	 * parsed and sorted once.
+	 *
+	 * @throws IllegalArgumentException if the header is not valid
+	 */
+	List<MediaType> accepted(String header) {
+		List<MediaType> types = accepts.get(header);
+		if (types == null) {
+			List<MediaType> parsed = MediaTypes.parseAccept(header);
+			types = parsed == MediaTypes.ANY ? parsed : Collections.unmodifiableList(parsed);
+			if (types.size() <= ServerRequest.MAX_ACCEPT) {
+				remember(accepts, header, types);
+			}
+		}
+		return types;
+	}
+
+	/**
+	 * The media type of a Content-Type header.
+	 *
+	 * @throws IllegalArgumentException if the header is not valid
+	 */
+	MediaType contentType(String header) {
+		MediaType type = contentTypes.get(header);
+		if (type == null) {
+			type = MediaTypes.parse(header);
+			remember(contentTypes, header, type);
+		}
+		return type;
 	}
 
 	public Application application() {
@@ -836,22 +908,21 @@ public final class ApplicationHandler {
 	}
 
 	private void await(ServerRequest request, CompletionStage<?> stage) {
-		Future<?> timeout = null;
+		SuspendTimer timer = request.server.suspendTimer();
+		SuspendTimer.Entry timeout = null;
 		if (!done(stage)) {
 			request.exchange.suspend();
 			request.awaiting = true;
 			watch(request);
-			int seconds = request.options.suspendTimeout();
-			if (seconds > 0) {
-				// the scheduler of the common pool only starts the thread, so it is never blocked
-				timeout = ForkJoinPool.commonPool().schedule(() -> Thread.startVirtualThread(() -> overdue(request, seconds)),
-						seconds, TimeUnit.SECONDS);
+			if (timer != null) {
+				int seconds = request.options.suspendTimeout();
+				timeout = timer.add(() -> overdue(request, seconds));
 			}
 		}
-		Future<?> pending = timeout;
+		SuspendTimer.Entry pending = timeout;
 		stage.whenComplete((value, failure) -> {
 			if (pending != null) {
-				pending.cancel(false);
+				timer.cancel(pending);
 			}
 			complete(request, value,
 					failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure);
