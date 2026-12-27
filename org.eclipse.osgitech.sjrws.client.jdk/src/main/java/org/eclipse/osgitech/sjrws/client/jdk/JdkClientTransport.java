@@ -9,6 +9,7 @@
  */
 package org.eclipse.osgitech.sjrws.client.jdk;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.ProxySelector;
@@ -50,6 +51,15 @@ public final class JdkClientTransport implements ClientTransport {
 			request.headers().forEach((name, values) -> values.forEach(v -> builder.header(name, v)));
 			if (request.body() == null) {
 				withoutBody(builder, request.method());
+			} else if (request.body() instanceof ByteArrayInputStream) {
+				// it is in memory whatever its size, and reading it as a stream would copy it and need a thread
+				try (InputStream body = request.body()) {
+					byte[] content = body.readAllBytes();
+					if (request.length() >= 0 && content.length != request.length()) {
+						throw new IOException("The body does not have the length " + request.length() + ". The request was not sent");
+					}
+					builder.method(request.method(), content.length == 0 ? BodyPublishers.noBody() : BodyPublishers.ofByteArray(content));
+				}
 			} else if (request.length() >= 0 && request.length() <= MAX_DIRECT) {
 				// a small entity which is complete: without the buffer and the thread that a stream needs
 				try (InputStream body = request.body()) {

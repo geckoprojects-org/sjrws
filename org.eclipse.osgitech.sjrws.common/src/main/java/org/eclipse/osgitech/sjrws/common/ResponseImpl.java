@@ -92,8 +92,11 @@ public final class ResponseImpl extends Response {
 	/** Fails as soon as more is read than the client may collect. */
 	private final class Limited extends FilterInputStream {
 
-		/** Bytes. Up to this an entity is read into an array of its announced length. */
-		private static final int SMALL = 16 * 1024;
+		/**
+		 * Bytes. Up to this an entity is read into an array of its announced length. The array is there before
+		 * the bytes are, so a server which only announces them must not get much memory for it (CWE-770).
+		 */
+		private static final int DIRECT = 256 * 1024;
 
 		private long rest = maxBuffered;
 		/** Negative if the server did not say it. */
@@ -116,16 +119,21 @@ public final class ResponseImpl extends Response {
 		}
 
 		/**
-		 * The usual way to read a small entity. The method of the JDK takes 16 KB for each of them,
-		 * however small it is, and the announced length tells how much is needed.
+		 * The usual way to read an entity. The method of the JDK collects pieces of 16 KB and copies them
+		 * into the result, which is twice the memory, and it takes 16 KB for the smallest entity. The
+		 * announced length tells how much is needed.
 		 */
 		@Override
 		public byte[] readAllBytes() throws IOException {
-			if (length < 0 || length >= SMALL) {
+			if (length < 0 || length > DIRECT) {
 				return super.readAllBytes();
 			}
-			byte[] announced = readNBytes((int) length);
-			int next = announced.length < length ? -1 : read();
+			byte[] announced = new byte[(int) length];
+			int n = readNBytes(announced, 0, announced.length);
+			if (n < announced.length) {
+				return Arrays.copyOf(announced, n);
+			}
+			int next = read();
 			if (next < 0) {
 				return announced;
 			}

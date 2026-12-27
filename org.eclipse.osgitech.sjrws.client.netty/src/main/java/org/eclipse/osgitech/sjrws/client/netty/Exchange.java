@@ -9,6 +9,7 @@
  */
 package org.eclipse.osgitech.sjrws.client.netty;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.SocketTimeoutException;
@@ -141,11 +142,21 @@ final class Exchange {
 	/** A failure while reading the body closes the connection, so that the request does not look complete. */
 	private void upload(TransportRequest request, ChannelFuture head, Deadline deadline) throws IOException, InterruptedException {
 		ChannelFuture written = head;
-		byte[] buffer = new byte[BUFFER_SIZE];
+		// an entity which is in memory is one piece: nothing is copied, and nothing is waited for in between
+		boolean whole = request.body() instanceof ByteArrayInputStream;
+		byte[] buffer = whole ? null : new byte[BUFFER_SIZE];
 		long rest = request.length();
 		// each write is awaited, so the buffer can be used again
 		while (await(written, deadline)) {
-			int n = rest == 0 ? -1 : request.body().read(buffer);
+			int n;
+			if (rest == 0) {
+				n = -1;
+			} else if (whole) {
+				buffer = request.body().readAllBytes();
+				n = buffer.length == 0 ? -1 : buffer.length;
+			} else {
+				n = request.body().read(buffer);
+			}
 			if (n < 0 && rest > 0 || rest >= 0 && n > rest) {
 				throw new IOException("The body does not have the length " + request.length());
 			}
