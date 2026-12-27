@@ -18,6 +18,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# All jobs start at the same time. After a change of a pom.xml none of them finds its cache, they all download
+# everything at once, and Maven Central answers some of that with 429: more attempts than the default of 3.
+env:
+  MAVEN_ARGS: -Daether.connector.http.retryHandler.count=10
+
 jobs:
   build:
     runs-on: ubuntu-latest

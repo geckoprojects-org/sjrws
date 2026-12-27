@@ -12,7 +12,9 @@ package org.eclipse.osgitech.sjrws.client.jdk;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.net.ProxySelector;
+import java.net.SocketTimeoutException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublisher;
@@ -74,8 +76,29 @@ public final class JdkClientTransport implements ClientTransport {
 				builder.method(request.method(),
 						request.length() < 0 ? body : BodyPublishers.fromPublisher(body, request.length()));
 			}
-			HttpResponse<InputStream> response = http.send(builder.build(), BodyHandlers.ofInputStream());
+			HttpResponse<InputStream> response;
+			try {
+				response = http.send(builder.build(), BodyHandlers.ofInputStream());
+			} catch (IOException e) {
+				// the entity may be read by this thread: its reader can notice the interrupt before the HTTP client
+				if (Thread.interrupted() || interruptedWhileReading(e)) {
+					InterruptedException interrupted = new InterruptedException("The request was interrupted");
+					interrupted.initCause(e);
+					throw interrupted;
+				}
+				throw e;
+			}
 			return new TransportResponse(response.statusCode(), response.headers().map(), response.body());
+		}
+
+		/** A timeout is an interrupted I/O as well, but nobody has interrupted the caller then. */
+		private static boolean interruptedWhileReading(Throwable failure) {
+			for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+				if (cause instanceof InterruptedIOException && !(cause instanceof SocketTimeoutException)) {
+					return true;
+				}
+			}
+			return false;
 		}
 
 		/** The generic method would send Content-Length: 0 for all of them. */
