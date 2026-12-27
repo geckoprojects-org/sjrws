@@ -11,6 +11,7 @@ package org.eclipse.osgitech.sjrws.client.tests;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -21,6 +22,7 @@ import java.io.FileInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -36,11 +38,13 @@ import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -84,6 +88,8 @@ public class TransportTest {
 	private final AtomicBoolean incomplete = new AtomicBoolean();
 	private final CountDownLatch entered = new CountDownLatch(1);
 	private final CountDownLatch release = new CountDownLatch(1);
+	/** Counts the requests which have arrived and get no response before the end of the test. */
+	private final Semaphore waiting = new Semaphore(0);
 	private HttpServer server;
 	private ClientTransport.Connector connector;
 
@@ -117,6 +123,7 @@ public class TransportTest {
 		try (exchange) {
 			switch (path) {
 			case "/slow" -> {
+				waiting.release();
 				await(release);
 				exchange.sendResponseHeaders(200, -1);
 			}
@@ -362,6 +369,117 @@ public class TransportTest {
 		}
 	}
 
+	/** An entity which does not come: reading it waits until it is closed or the reader is interrupted. */
+	private static final class Stalled extends InputStream {
+
+		final CountDownLatch reading = new CountDownLatch(1);
+		final CountDownLatch closed = new CountDownLatch(1);
+
+		@Override
+		public int read() throws IOException {
+			reading.countDown();
+			try {
+				if (!closed.await(20, TimeUnit.SECONDS)) {
+					throw new IOException("Nobody closed the entity");
+				}
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				throw new InterruptedIOException();
+			}
+			throw new IOException("Closed");
+		}
+
+		@Override
+		public void close() {
+			closed.countDown();
+		}
+	}
+
+	/** @return what the request ended with, {@code null} if it has not ended */
+	private Throwable interrupted(boolean virtual, InputStream body, Callable<Boolean> waits) throws Exception {
+		AtomicReference<Throwable> result = new AtomicReference<>();
+		Runnable task = () -> {
+			try {
+				send("POST", "/slow", body, -1);
+			} catch (IOException | InterruptedException e) {
+				result.set(e);
+			}
+		};
+		Thread thread = virtual ? Thread.ofVirtual().start(task) : Thread.ofPlatform().start(task);
+		assertTrue(waits.call(), "the request did not get as far as it should");
+		thread.interrupt();
+		thread.join(5000);
+		return result.get();
+	}
+
+	/** Not only the wait for the response ends, also the ones before it, for every kind of thread. */
+	@Test
+	void interruptWhileTheEntityIsSent() throws Exception {
+		for (boolean virtual : new boolean[] { true, false }) {
+			Stalled stalled = new Stalled();
+			Throwable result = interrupted(virtual, stalled, () -> stalled.reading.await(10, TimeUnit.SECONDS));
+			assertTrue(result instanceof InterruptedException, () -> "the entity does not come, " + virtual + ": " + result);
+			// the server does not read, so at some point nothing more can be sent
+			InputStream endless = new InputStream() {
+
+				@Override
+				public int read() {
+					return 1;
+				}
+			};
+			Throwable second = interrupted(virtual, endless, () -> waiting.tryAcquire(10, TimeUnit.SECONDS));
+			assertTrue(second instanceof InterruptedException, () -> "the server does not read, " + virtual + ": " + second);
+		}
+		assertEquals(200, get("/").status());
+	}
+
+	/** The time also runs while the client waits for the entity it has to send, where another thread can end that wait. */
+	@Test
+	void timeoutWhileTheEntityDoesNotCome() throws Exception {
+		assumeTrue(Set.of("apache", "jetty").contains(transport().name()), "The other transports read the entity with the "
+				+ "thread of the caller, which cannot watch the time then");
+		connect(SHORT, null, TlsOptions.defaults());
+		Stalled stalled = new Stalled();
+		long start = System.nanoTime();
+		IOException e = assertThrows(IOException.class, () -> send("POST", "/", stalled, -1));
+		assertTrue(e instanceof SocketTimeoutException || e.getClass().getSimpleName().contains("Timeout"), e::toString);
+		assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(10), "the timeout came too late");
+		assertTrue(stalled.closed.await(10, TimeUnit.SECONDS), "the entity has to be closed");
+		assertEquals(200, get("/").status());
+	}
+
+	/**
+	 * A transport without threads of its own lets the caller do the exchange: it waits for the response
+	 * anyway, and every other thread would have to be started and woken for each call.
+	 */
+	@Test
+	void transportWithoutThreadsUsesTheCaller() throws Exception {
+		assumeTrue(transport().name().equals("apache"), "The other transports have threads which do the exchange for all callers");
+		for (boolean virtual : new boolean[] { true, false }) {
+			AtomicReference<Thread> reader = new AtomicReference<>();
+			AtomicReference<Throwable> failure = new AtomicReference<>();
+			InputStream body = new ByteArrayInputStream(new byte[100]) {
+
+				@Override
+				public synchronized int read(byte[] bytes, int offset, int length) {
+					reader.set(Thread.currentThread());
+					return super.read(bytes, offset, length);
+				}
+			};
+			Runnable task = () -> {
+				try {
+					assertEquals(100, read(send("POST", "/", body, 100)).length);
+				} catch (IOException | InterruptedException | RuntimeException | AssertionError e) {
+					failure.set(e);
+				}
+			};
+			Thread thread = virtual ? Thread.ofVirtual().start(task) : Thread.ofPlatform().start(task);
+			thread.join(10_000);
+			assertEquals(null, failure.get());
+			assertSame(thread, reader.get(), "virtual: " + virtual);
+		}
+	}
+
 	/** The server must not take the part it got for the whole. */
 	@Test
 	void failingBodyAbortsTheRequest() throws Exception {
@@ -462,6 +580,23 @@ public class TransportTest {
 		throw new AssertionError("Still running: " + left);
 	}
 
+	/** A platform thread which waits for a socket is not woken by everything that wakes a virtual one. */
+	@Test
+	void closeEndsTheRequestOfAPlatformThread() throws Exception {
+		AtomicReference<Throwable> result = new AtomicReference<>();
+		Thread thread = Thread.ofPlatform().start(() -> {
+			try {
+				get("/slow");
+			} catch (IOException | InterruptedException e) {
+				result.set(e);
+			}
+		});
+		assertTrue(waiting.tryAcquire(10, TimeUnit.SECONDS), "the request did not arrive");
+		connector.close();
+		thread.join(5000);
+		assertTrue(result.get() instanceof IOException, () -> String.valueOf(result.get()));
+	}
+
 	/** A proxy gets the whole address. The server of the JDK accepts it like a path. */
 	@Test
 	void proxy() throws Exception {
@@ -534,6 +669,20 @@ public class TransportTest {
 		startTls(other, null);
 		connectTls(null, trust(other));
 		assertThrows(IOException.class, () -> get("/"), "must check the name");
+	}
+
+	/** The secure connection is another layer above the socket, and an interrupt has to get through it. */
+	@Test
+	void interruptCancelsTheRequestOverTls() throws Exception {
+		File good = keyStore("good", "localhost");
+		startTls(good, null);
+		connectTls(null, trust(good));
+		assertEquals(200, get("/").status());
+		for (boolean virtual : new boolean[] { true, false }) {
+			Throwable result = interrupted(virtual, null, () -> waiting.tryAcquire(10, TimeUnit.SECONDS));
+			assertTrue(result instanceof InterruptedException, () -> virtual + ": " + result);
+		}
+		assertEquals(200, get("/").status());
 	}
 
 	@Test

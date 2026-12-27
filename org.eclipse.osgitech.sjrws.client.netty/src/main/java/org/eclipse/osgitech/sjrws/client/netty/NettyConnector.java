@@ -11,6 +11,7 @@ package org.eclipse.osgitech.sjrws.client.netty;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -103,6 +104,14 @@ final class NettyConnector implements Connector {
 				}
 			}
 			return new Exchange(connect(address, deadline)).send(request, address, absolute, deadline);
+		} catch (InterruptedIOException e) {
+			// the caller reads the entity, and an entity which waits reports an interrupt like this
+			if (Thread.interrupted()) {
+				InterruptedException interrupted = new InterruptedException();
+				interrupted.initCause(e);
+				throw interrupted;
+			}
+			throw e;
 		}
 	}
 

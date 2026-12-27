@@ -295,7 +295,7 @@ Der Client braucht genau wie der Server einen Transport. Jeder ist ein eigenes B
 | Modul | Name | Wann | Weitere Bibliotheken |
 |---|---|---|---|
 | `client.jdk` | `jdk` | der Normalfall, auch HTTP/2 | keine |
-| `client.apache` | `apache` | braucht keinen eigenen I/O-Thread | Apache HttpClient 5 (in OSGi enthalten) und SLF4J |
+| `client.apache` | `apache` | braucht keinen eigenen Thread, der Aufrufer sendet und liest selbst | Apache HttpClient 5 (in OSGi enthalten) und SLF4J |
 | `client.jetty` | `jetty` | Jetty ist schon vorhanden | Jetty Client, in OSGi dazu die Bundles `jetty-compression-common` und `jetty-compression-gzip` |
 | `client.netty` | `netty` | Netty ist schon vorhanden | Netty |
 
@@ -306,15 +306,17 @@ Was ein einzelner Aufruf den Aufrufer kostet, hängt vor allem vom Transport ab:
 | Transport | Prozessorzeit je `GET` mit kleiner Antwort | je `POST` mit 1 KiB hin und zurück | Median der Dauer (`GET` / `POST`) | Threadwechsel je Aufruf |
 |---|---|---|---|---|
 | `jdk` | 119 µs | 133 µs | 80 / 94 µs | 9 |
-| `apache` | 101 µs | 140 µs | 75 / 88 µs | 6 |
+| `apache` | 101 µs | 140 µs | 75 / 88 µs | 1, aus einem virtuellen Thread 4 |
 | `jetty` | 84 µs | 101 µs | 68 / 80 µs | 7 |
-| `netty` | 40 µs | 41 µs | 56 / 47 µs | 4 bis 6 |
+| `netty` | 40 µs | 41 µs | 56 / 47 µs | 3 |
 | zum Vergleich `java.net.http.HttpClient` ohne SJRWS | 92 bis 109 µs | 121 bis 123 µs | 74 bis 81 / 88 bis 91 µs | 9 |
 | zum Vergleich `HttpURLConnection` ohne SJRWS | 19 µs | 21 µs | 38 / 39 µs | 1 |
 
-Der Aufwand von `jdk` steckt also im HTTP-Client des JDK selbst: Er verteilt jeden Aufruf auf seinen Selektor-Thread und mehrere Aufgaben in weiteren Threads, und SJRWS fügt dem rund ein Zehntel hinzu. Wo viele einzelne Aufrufe nacheinander laufen und die Prozessorzeit zählt, braucht `netty` etwa ein Drittel davon. `apache` startet je Aufruf einen virtuellen Thread, damit ein unterbrochener Aufrufer den Aufruf abbrechen kann, und liegt deshalb nicht bei `HttpURLConnection`. Mit 16 gleichzeitigen Aufrufern liegen `jdk`, `apache` und `jetty` nah beieinander (34, 28 und 26 µs je `GET`), `netty` braucht 14 µs.
+Der Aufwand von `jdk` steckt also im HTTP-Client des JDK selbst: Er verteilt jeden Aufruf auf seinen Selektor-Thread und mehrere Aufgaben in weiteren Threads, und SJRWS fügt dem rund ein Zehntel hinzu. Wo viele einzelne Aufrufe nacheinander laufen und die Prozessorzeit zählt, braucht `netty` etwa ein Drittel davon. Bei `apache` erledigt der Thread des Aufrufers den Aufruf selbst, wie bei `HttpURLConnection`: Er schläft je Aufruf einmal, bis die Antwort da ist, und kein anderer Thread muss dafür geweckt werden. Unterbrechen lässt er sich trotzdem, die Verbindung wird dann geschlossen, und das Lesezeitlimit überwacht ein virtueller Thread für alle Aufrufe gemeinsam. Ruft ein virtueller Thread auf, sind es vier Wechsel, weil das JDK dessen Warten auf einen Socket über eigene Threads abwickelt. `netty` wartet nur auf die Antwort und nicht darauf, dass der Request geschrieben ist. Die Threadwechsel von `apache` und `netty` sind am 27.12.2026 nach diesen beiden Änderungen gezählt, ihre Zeiten in der Tabelle stammen noch von davor. Mit 16 gleichzeitigen Aufrufern liegen `jdk`, `apache` und `jetty` nah beieinander (34, 28 und 26 µs je `GET`), `netty` braucht 14 µs.
 
 Die Transporte unterscheiden sich, wenn ein fremder Server einen Upload früh ablehnt und die Verbindung zurücksetzt: `apache` und `netty` liefern den Status der Antwort trotzdem, `jdk` und `jetty` melden dann oft nur einen I/O-Fehler, weil ihre Bibliotheken die Antwort verwerfen, sobald das Senden scheitert. Gegen Server von SJRWS tritt das innerhalb der Grenzen oben nicht auf. Wo große Uploads an fremde Server gehen und der Status wichtig ist, ist `apache` oder `netty` die bessere Wahl.
+
+Liefert die Anwendung eine Entity als Stream und kommt diese nicht, beendet das Lesezeitlimit den Aufruf bei `apache` und `jetty`. `jdk` und `netty` lesen die Entity im Thread des Aufrufers und warten, bis sie kommt oder der Aufrufer unterbrochen wird.
 
 Schickt ein Server nach seiner Antwort weitere Daten, schließen alle Transporte die Verbindung, statt die Daten für die nächste Antwort zu halten. `apache` bemerkt das bei TLS nur, wenn die Daten zusammen mit der Antwort angekommen sind.
 
