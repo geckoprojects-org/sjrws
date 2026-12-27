@@ -278,6 +278,10 @@ Ein Server kann mehr schicken, als in den Speicher passt, oder nie fertig werden
 
 Eine Response hält ihre Verbindung, bis ihr Body gelesen oder sie geschlossen ist. Deshalb gehört jede Response in ein `try`-with-resources. Vergisst die Anwendung das, räumt der Client die Verbindung auf, sobald der Garbage Collector die Response verworfen hat, spätestens bei `Client.close()`.
 
+Aufrufe nacheinander benutzen dieselbe Verbindung. Dafür muss die Antwort bis zu ihrem Ende gelesen sein, und ein Parser hört nach dem Wert auf, etwa nach der letzten Klammer eines JSON-Dokuments. Der Client liest deshalb nach dem Wert selbst bis zum Ende der Entity, höchstens 8 KiB; kommt mehr, wird die Verbindung wie bisher geschlossen. Wird eine Response ungelesen geschlossen, nimmt er den Rest mit, wenn die Entity eine `Content-Length` bis 8 KiB hat und schon angekommen ist. Er wartet dabei nicht: Was noch unterwegs ist, kostet die Verbindung. Der Transport `jetty` schließt die Verbindung einer ungelesen geschlossenen Response immer. Wer nur den Status braucht, liest die Entity trotzdem oder lässt den Server keine senden.
+
+Für das Ende einer Entity wartet der Client auf den Server. Ein Server, der das Ende einer Antwort ohne `Content-Length` getrennt von ihr schreibt und `TCP_NODELAY` nicht setzt, hält es um rund 40 ms zurück; das trifft jeden Client, der eine Antwort ganz liest. Die Server von SJRWS setzen `TCP_NODELAY`.
+
 Für Entities, die als Stream gesendet werden (`InputStream`, `StreamingOutput`, `File`), benutzt der Client eigene virtuelle Threads. Ein mit `executorService(...)` übergebener Executor wird nur für die asynchronen Aufrufe der Anwendung benutzt, er darf also beliebig klein sein.
 
 Schlägt ein Request fehl, sagt die Meldung der `ProcessingException` bei jedem Transport dasselbe: was passiert ist, ob der Request den Server erreicht haben kann und was zu prüfen ist. Die Exception des HTTP-Clients ist die Ursache (`getCause()`). Die Meldungen und was zu tun ist, stehen unter [Betrieb](./betrieb#meldungen-des-clients).
@@ -296,6 +300,19 @@ Der Client braucht genau wie der Server einen Transport. Jeder ist ein eigenes B
 | `client.netty` | `netty` | Netty ist schon vorhanden | Netty |
 
 Alle außer `jdk` sprechen nur HTTP/1.1. `jdk` spricht HTTP/2 nur mit TLS.
+
+Was ein einzelner Aufruf den Aufrufer kostet, hängt vor allem vom Transport ab: davon, wie oft die Arbeit für einen Aufruf den Thread wechselt. Gemessen am 27.12.2026 auf einem Notebook (Java 25, ein Aufrufer, Aufrufe nacheinander an einen Server auf demselben Gerät, Median aus drei Läufen); die Verhältnisse zählen, nicht die absoluten Werte:
+
+| Transport | Prozessorzeit je `GET` mit kleiner Antwort | je `POST` mit 1 KiB hin und zurück | Median der Dauer (`GET` / `POST`) | Threadwechsel je Aufruf |
+|---|---|---|---|---|
+| `jdk` | 119 µs | 133 µs | 80 / 94 µs | 9 |
+| `apache` | 101 µs | 140 µs | 75 / 88 µs | 6 |
+| `jetty` | 84 µs | 101 µs | 68 / 80 µs | 7 |
+| `netty` | 40 µs | 41 µs | 56 / 47 µs | 4 bis 6 |
+| zum Vergleich `java.net.http.HttpClient` ohne SJRWS | 92 bis 109 µs | 121 bis 123 µs | 74 bis 81 / 88 bis 91 µs | 9 |
+| zum Vergleich `HttpURLConnection` ohne SJRWS | 19 µs | 21 µs | 38 / 39 µs | 1 |
+
+Der Aufwand von `jdk` steckt also im HTTP-Client des JDK selbst: Er verteilt jeden Aufruf auf seinen Selektor-Thread und mehrere Aufgaben in weiteren Threads, und SJRWS fügt dem rund ein Zehntel hinzu. Wo viele einzelne Aufrufe nacheinander laufen und die Prozessorzeit zählt, braucht `netty` etwa ein Drittel davon. `apache` startet je Aufruf einen virtuellen Thread, damit ein unterbrochener Aufrufer den Aufruf abbrechen kann, und liegt deshalb nicht bei `HttpURLConnection`. Mit 16 gleichzeitigen Aufrufern liegen `jdk`, `apache` und `jetty` nah beieinander (34, 28 und 26 µs je `GET`), `netty` braucht 14 µs.
 
 Die Transporte unterscheiden sich, wenn ein fremder Server einen Upload früh ablehnt und die Verbindung zurücksetzt: `apache` und `netty` liefern den Status der Antwort trotzdem, `jdk` und `jetty` melden dann oft nur einen I/O-Fehler, weil ihre Bibliotheken die Antwort verwerfen, sobald das Senden scheitert. Gegen Server von SJRWS tritt das innerhalb der Grenzen oben nicht auf. Wo große Uploads an fremde Server gehen und der Status wichtig ist, ist `apache` oder `netty` die bessere Wahl.
 
