@@ -342,7 +342,8 @@ class ClientTest {
 		broken.unregister();
 		whiteboard.register(ClientRequestFilter.class, new Abort("2"), with(EXTENSION, "osgi.jakartars.name", "b"));
 		assertNotNull(service(Client.class, "x"));
-		assertNull(failed("x"));
+		// the client is registered first, its state follows
+		await(() -> failed("x") == null);
 	}
 
 	@Test
