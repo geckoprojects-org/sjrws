@@ -15,12 +15,15 @@ import java.io.FilterInputStream;
 import java.io.InputStream;
 import java.util.concurrent.atomic.AtomicLong;
 
+import javax.net.ssl.SSLSocket;
+
 import org.apache.hc.client5.http.impl.io.DefaultHttpResponseParserFactory;
 import org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection;
 import org.apache.hc.core5.http.ClassicHttpRequest;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.HttpException;
 import org.apache.hc.core5.http.config.Http1Config;
+import org.apache.hc.core5.http.impl.io.SocketHolder;
 import org.apache.hc.core5.http.io.HttpMessageParser;
 import org.apache.hc.core5.http.io.HttpMessageParserFactory;
 import org.apache.hc.core5.http.io.SessionInputBuffer;
@@ -93,6 +96,45 @@ final class CheckedConnection extends DefaultManagedHttpClientConnection {
 		}
 	}
 
+	/** Bound while only that is read which has arrived, so that nothing waits for the server. */
+	static final ScopedValue<Boolean> ARRIVED = ScopedValue.newInstance();
+
+	/** The streams of a socket, whose input fails instead of waiting while {@link #ARRIVED} is bound. */
+	private static final class Streams extends SocketHolder {
+
+		Streams(Socket socket) {
+			super(socket);
+		}
+
+		Streams(SSLSocket secured, Socket socket) {
+			super(secured, socket);
+		}
+
+		@Override
+		protected InputStream getInputStream(Socket socket) throws IOException {
+			return new FilterInputStream(super.getInputStream(socket)) {
+
+				private void check() throws IOException {
+					if (ARRIVED.isBound() && in.available() <= 0) {
+						throw new IOException("Nothing has arrived");
+					}
+				}
+
+				@Override
+				public int read() throws IOException {
+					check();
+					return in.read();
+				}
+
+				@Override
+				public int read(byte[] buffer, int offset, int length) throws IOException {
+					check();
+					return in.read(buffer, offset, length);
+				}
+			};
+		}
+	}
+
 	private final Probe probe;
 
 	/** Why the body of the current request could not be sent, {@code null} if it was or is being sent. */
@@ -112,6 +154,16 @@ final class CheckedConnection extends DefaultManagedHttpClientConnection {
 			result.bind(socket);
 		}
 		return result;
+	}
+
+	@Override
+	public void bind(Socket socket) throws IOException {
+		super.bind(new Streams(socket));
+	}
+
+	@Override
+	public void bind(SSLSocket secured, Socket socket) throws IOException {
+		super.bind(new Streams(secured, socket));
 	}
 
 	@Override
