@@ -12,6 +12,10 @@ In OSGi kann jeder Service jederzeit kommen und gehen. Darauf kann man sich verl
 
 Beim Stoppen des Whiteboards gilt eine gemeinsame Frist für alle Services: Der Server wartet `sjrws.shutdown.timeout` Sekunden auf laufende Requests, das Stoppen insgesamt höchstens doppelt so lange. Services, die ein Request dann noch benutzt, gibt das Framework zurück.
 
+### Im Servlet Whiteboard
+
+Mit `server.servlet` hat jede Anwendung ein eigenes Servlet im Container, außer mit `sjrws.session.shared`. Kommt oder geht eine Resource oder Extension, bleibt das Servlet, und es gilt alles oben Gesagte. Wird aber eine ganze Anwendung abgemeldet, meldet SJRWS ihr Servlet ab, und zwischen der Zuordnung eines Requests und seinem Aufruf liegt im Container ein Moment: Ein Request an genau diese Anwendung, der in diesen Moment fällt, bekommt von Apache Felix HTTP den Status 500 statt 404. Im Test mit acht Aufrufern und 25 abgemeldeten Anwendungen traf es in jedem fünften Lauf ein bis zwei von rund 1500 Requests. Andere Anwendungen sind nicht betroffen, und der Request galt einer Anwendung, die es nicht mehr gibt. Die Antwort trägt keinen Header `X-Error-Id`, daran ist sie von einem Fehler der Anwendung zu unterscheiden.
+
 ## Ruhiger Start
 
 Beim Start melden sich viele Services kurz nacheinander an. Das Whiteboard sammelt Änderungen, während es arbeitet, und verarbeitet sie gemeinsam. Der `JakartarsServiceRuntime` ändert sich nur, wenn sich wirklich etwas geändert hat.
