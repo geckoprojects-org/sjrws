@@ -20,13 +20,17 @@ import java.io.InputStream;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.net.URI;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.eclipse.osgitech.sjrws.tests.Resources.EmptyApplication;
@@ -95,6 +99,16 @@ class ReloadTest {
 				}
 			};
 			Thread.startVirtualThread(() -> response.resume(Response.ok(stream, "text/event-stream").build()));
+		}
+	}
+
+	/** A resource which comes and goes while others of its application stay. */
+	@Path("other")
+	public static class Other {
+
+		@GET
+		public String get() {
+			return "other";
 		}
 	}
 
@@ -315,6 +329,90 @@ class ReloadTest {
 		assertEquals("main", whiteboard.get("main/hello").body());
 		Listener again = listen("main/feed");
 		assertTrue(again.reading);
+	}
+
+	/** Registers or unregisters something and waits until the whiteboard has processed exactly that. */
+	private long change(List<Long> millis, Runnable action) {
+		long before = whiteboard.changeCount();
+		long start = System.nanoTime();
+		action.run();
+		while (whiteboard.changeCount() == before) {
+			assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(10), "the whiteboard did not process a change");
+			Thread.onSpinWait();
+		}
+		millis.add(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
+		return whiteboard.changeCount() - before;
+	}
+
+	/**
+	 * Resources, extensions and applications come and go while callers send requests all the time. A request
+	 * sees the old or the new state and nothing in between: none fails, none is refused, a resource which was
+	 * not changed always answers, and each change of a service is one change of the whiteboard.
+	 */
+	@Test
+	void noRequestIsLostWhileServicesComeAndGo() throws Exception {
+		String select = "(osgi.jakartars.name=main)";
+		for (String name : List.of("main", "stable")) {
+			whiteboard.add(Application.class, new EmptyApplication(),
+					with(Map.of(), "osgi.jakartars.application.base", "/" + name, "osgi.jakartars.name", name));
+			whiteboard.add(Hello.class, new Hello(name),
+					with(RESOURCE, "osgi.jakartars.application.select", "(osgi.jakartars.name=" + name + ")"));
+		}
+		Map<String, Integer> outcomes = new ConcurrentHashMap<>();
+		AtomicBoolean done = new AtomicBoolean();
+		List<Thread> callers = new ArrayList<>();
+		for (int i = 0; i < 8; i++) {
+			callers.add(Thread.startVirtualThread(() -> {
+				while (!done.get()) {
+					for (String path : List.of("main/hello", "stable/hello", "main/other", "extra/hello")) {
+						String outcome;
+						try {
+							HttpResponse<String> response = whiteboard.getAsync(path).get(20, TimeUnit.SECONDS);
+							outcome = response.statusCode() == 200 ? response.body() : String.valueOf(response.statusCode());
+						} catch (Exception e) {
+							outcome = String.valueOf(e.getCause() == null ? e : e.getCause());
+						}
+						outcomes.merge(path + " " + outcome, 1, Integer::sum);
+					}
+				}
+			}));
+		}
+		List<Long> millis = new ArrayList<>();
+		List<Long> counts = new ArrayList<>();
+		long first = whiteboard.changeCount();
+		int rounds = 25;
+		for (int round = 0; round < rounds; round++) {
+			ServiceRegistration<?>[] registration = new ServiceRegistration<?>[1];
+			counts.add(change(millis, () -> registration[0] = whiteboard.register(ContainerResponseFilter.class, new Marker(),
+					with(WhiteboardFixture.EXTENSION, "osgi.jakartars.application.select", select, "osgi.jakartars.name", "marker"))));
+			counts.add(change(millis, registration[0]::unregister));
+			counts.add(change(millis, () -> registration[0] = whiteboard.register(Other.class, new Other(),
+					with(RESOURCE, "osgi.jakartars.application.select", select))));
+			counts.add(change(millis, registration[0]::unregister));
+			counts.add(change(millis, () -> registration[0] = whiteboard.register(Application.class, new EmptyApplication(),
+					with(Map.of(), "osgi.jakartars.application.base", "/extra", "osgi.jakartars.name", "extra"))));
+			ServiceRegistration<?>[] hello = new ServiceRegistration<?>[1];
+			counts.add(change(millis, () -> hello[0] = whiteboard.register(Hello.class, new Hello("extra"),
+					with(RESOURCE, "osgi.jakartars.application.select", "(osgi.jakartars.name=extra)"))));
+			counts.add(change(millis, hello[0]::unregister));
+			counts.add(change(millis, registration[0]::unregister));
+		}
+		done.set(true);
+		for (Thread caller : callers) {
+			caller.join(TimeUnit.SECONDS.toMillis(30));
+		}
+		String summary = outcomes + ", milliseconds for a change: " + millis.stream().mapToLong(Long::longValue).summaryStatistics();
+		Set<String> allowed = Set.of("main/hello main", "stable/hello stable", "main/other other", "main/other 404",
+				"extra/hello extra", "extra/hello 404");
+		assertEquals(Set.of(), outcomes.keySet().stream().filter(o -> !allowed.contains(o)).collect(Collectors.toSet()), summary);
+		assertEquals(allowed, outcomes.keySet(), "every state has to be seen by the callers: " + summary);
+		assertTrue(millis.stream().allMatch(m -> m < TimeUnit.SECONDS.toMillis(CHANGE_SECONDS)), summary);
+		// nothing which is processed later than the change it belongs to
+		Thread.sleep(300);
+		assertEquals(rounds * 8L, whiteboard.changeCount() - first, () -> "changes of the whiteboard for each change of a service: " + counts);
+		RuntimeDTO runtime = whiteboard.runtime().getRuntimeDTO();
+		assertEquals(0, runtime.failedApplicationDTOs.length + runtime.failedExtensionDTOs.length + runtime.failedResourceDTOs.length);
+		System.out.println("noRequestIsLostWhileServicesComeAndGo: " + summary);
 	}
 
 	/**

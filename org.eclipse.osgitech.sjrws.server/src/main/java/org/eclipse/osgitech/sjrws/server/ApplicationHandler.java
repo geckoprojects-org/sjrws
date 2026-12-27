@@ -1045,7 +1045,8 @@ public final class ApplicationHandler {
 			return ResponseImpl.of(Response.noContent().build());
 		}
 		if (result instanceof Response response) {
-			return ResponseImpl.of(response);
+			// filters and the server add to it, and the application may return the same object again
+			return ResponseImpl.detached(response);
 		}
 		Object entity = result;
 		if (!(result instanceof GenericEntity<?>) && request.resourceMethod != null) {
@@ -1066,7 +1067,7 @@ public final class ApplicationHandler {
 		if (failure instanceof WebApplicationException e) {
 			own = e.getResponse();
 			if (own.hasEntity()) {
-				return ResponseImpl.of(own);
+				return ResponseImpl.detached(own);
 			}
 		}
 		Response response = map(failure);
@@ -1076,7 +1077,7 @@ public final class ApplicationHandler {
 		if (response != null && response.getStatus() >= 500 && failure.getCause() != null) {
 			LOG.log(Level.WARNING, "A request failed with status " + response.getStatus(), failure);
 		}
-		return response == null ? null : ResponseImpl.of(response);
+		return response == null ? null : ResponseImpl.detached(response);
 	}
 
 	@SuppressWarnings("unchecked")

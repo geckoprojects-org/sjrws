@@ -20,6 +20,7 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
 import java.net.URI;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.Locale;
@@ -203,6 +204,28 @@ public final class ResponseImpl extends Response {
 		Headers<Object> headers = new Headers<>();
 		headers.putAll(response.getMetadata());
 		return new ResponseImpl(response.getStatusInfo(), headers, response.getEntity(), null);
+	}
+
+	/**
+	 * A response with the content of the given one, which can be changed without changing that: an application
+	 * may return the same object for many requests, also at the same time.
+	 */
+	public static ResponseImpl detached(Response response) {
+		Headers<Object> headers = new Headers<>();
+		response.getMetadata().forEach((name, values) -> headers.put(name, new ArrayList<>(values)));
+		if (!(response instanceof ResponseImpl impl)) {
+			return new ResponseImpl(response.getStatusInfo(), headers, response.getEntity(), null);
+		}
+		ResponseImpl result = new ResponseImpl(impl.status, headers, null, impl.annotations);
+		result.entity = impl.entity;
+		result.entityType = impl.entityType;
+		result.stream = impl.stream;
+		result.reader = impl.reader;
+		result.buffer = impl.buffer;
+		result.maxBuffered = impl.maxBuffered;
+		result.consumed = impl.consumed;
+		result.closed = impl.closed;
+		return result;
 	}
 
 	public void setStatus(StatusType status) {
