@@ -11,6 +11,7 @@ package org.eclipse.osgitech.sjrws.server;
 
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.System.Logger;
@@ -21,8 +22,10 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -38,12 +41,12 @@ import java.util.stream.Stream;
 import org.eclipse.osgitech.sjrws.common.Config;
 import org.eclipse.osgitech.sjrws.common.Config.Registration;
 import org.eclipse.osgitech.sjrws.common.ContextLookup;
-import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.common.Injector;
 import org.eclipse.osgitech.sjrws.common.Injector.Plan;
 import org.eclipse.osgitech.sjrws.common.Injector.Use;
 import org.eclipse.osgitech.sjrws.common.Injector.Value;
 import org.eclipse.osgitech.sjrws.common.InvalidComponentException;
+import org.eclipse.osgitech.sjrws.common.MediaTypes;
 import org.eclipse.osgitech.sjrws.common.MessageBodies;
 import org.eclipse.osgitech.sjrws.common.ProviderRegistry;
 import org.eclipse.osgitech.sjrws.common.ResponseImpl;
@@ -58,7 +61,6 @@ import org.eclipse.osgitech.sjrws.spi.InjectionProvider;
 import jakarta.ws.rs.ApplicationPath;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Encoded;
-import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.RuntimeType;
 import jakarta.ws.rs.WebApplicationException;
@@ -103,11 +105,19 @@ public final class ApplicationHandler {
 	private static final Type PARTS = new GenericType<List<EntityPart>>() {
 	}.getType();
 
+	/** Replaces the entity of the answer to a HEAD request. */
+	private static final StreamingOutput NOTHING = out -> {
+	};
+
 	/** Standard property which disables the search for features with the {@link ServiceLoader}. */
 	private static final String LOAD_SERVICES = "jakarta.ws.rs.loadServices";
 
 	/** Header with which a user can refer to an entry in the log of the server. */
 	static final String ERROR_ID = "X-Error-Id";
+
+	/** So many different origins, Accept and Content-Type headers of clients are remembered, each up to the length below. */
+	private static final int MAX_REMEMBERED = 32;
+	private static final int MAX_REMEMBERED_LENGTH = 128;
 
 	/** A filter or interceptor with the criteria for its use. */
 	private record Bound<T>(T instance, int priority, List<Class<? extends Annotation>> nameBindings, boolean preMatching) {
@@ -117,7 +127,7 @@ public final class ApplicationHandler {
 
 		@Override
 		public <T> T getResource(Class<T> type) {
-			return plan(type).create(ContextLookup.CURRENT.get());
+			return create(type, Parameters.request(ContextLookup.CURRENT.get()));
 		}
 
 		@Override
@@ -145,7 +155,18 @@ public final class ApplicationHandler {
 	private Runnable onIdle;
 	private volatile boolean disconnected;
 
+	/** What {@link #handle} did with a request. */
+	enum Result {
+		/** The response is sent or will be sent. */
+		HANDLED,
+		/** This handler was replaced a moment ago, so that the caller has to use the new one. */
+		RETIRED,
+		/** The request target is not valid, the caller has to reject the request. */
+		INVALID
+	}
+
 	private final String basePath;
+	private final String templateBase;
 	private final Application application;
 	private final Config config;
 	private final Injector injector;
@@ -160,6 +181,10 @@ public final class ApplicationHandler {
 	private final Map<Class<?>, Plan<?>> plans = new ConcurrentHashMap<>();
 	private final Map<Class<?>, Plan<?>> foreignPlans = new ConcurrentHashMap<>();
 	private final Map<Class<?>, ContextValueProvider<?>> contextValueProviders = new ConcurrentHashMap<>();
+	/** What clients send again and again, see {@link #baseUri}, {@link #accepted} and {@link #contentType}. */
+	private final Map<String, URI> baseUris = new ConcurrentHashMap<>();
+	private final Map<String, List<MediaType>> accepts = new ConcurrentHashMap<>();
+	private final Map<String, MediaType> contentTypes = new ConcurrentHashMap<>();
 	private final List<Bound<ContainerRequestFilter>> requestFilters;
 	private final List<Bound<ContainerResponseFilter>> responseFilters;
 	private final List<Bound<ReaderInterceptor>> readerInterceptors;
@@ -175,20 +200,34 @@ public final class ApplicationHandler {
 	 * @param resources           root resource classes
 	 * @param asyncReturnAdapters additional asynchronous return types
 	 */
-	@SuppressWarnings("rawtypes")
 	public ApplicationHandler(String basePath, Application application, Config config, Collection<ResourceClass> resources,
 			List<AsyncReturnAdapter> asyncReturnAdapters) {
+		this(basePath, basePath, application, config, resources, asyncReturnAdapters);
+	}
+
+	/**
+	 * @param basePath            encoded path of the application without trailing slash, "" for the root
+	 * @param templateBase        the part of the base path which belongs to the application itself and not to
+	 *                            the server, it starts {@code UriInfo.getMatchedResourceTemplate()}
+	 * @param config              registered components, the features are applied here
+	 * @param resources           root resource classes
+	 * @param asyncReturnAdapters additional asynchronous return types
+	 */
+	@SuppressWarnings("rawtypes")
+	public ApplicationHandler(String basePath, String templateBase, Application application, Config config,
+			Collection<ResourceClass> resources, List<AsyncReturnAdapter> asyncReturnAdapters) {
 		this.basePath = basePath;
+		this.templateBase = templateBase;
 		this.application = application;
 		this.config = config;
 		this.resources = List.copyOf(resources);
 		this.asyncReturnAdapters = Stream.concat(Stream.of(AsyncReturnAdapter.COMPLETION_STAGE), asyncReturnAdapters.stream())
 				.toList();
-		injector = new Injector(this::lookup, injectionProvider(config));
+		injector = new Injector(this::lookup, injectionProvider(config), true);
 		injector.inject(application);
 		config.configureFeatures(injector);
 		providers = new ProviderRegistry(config, injector);
-		applicationBindings = Set.copyOf(Types.nameBindings(application.getClass().getAnnotations()));
+		applicationBindings = Set.copyOf(ResourceClass.hierarchyBindings(application.getClass()));
 		requestFilters = bound(config, ContainerRequestFilter.class, false);
 		responseFilters = bound(config, ContainerResponseFilter.class, true);
 		readerInterceptors = bound(config, ReaderInterceptor.class, false);
@@ -234,7 +273,8 @@ public final class ApplicationHandler {
 				}
 			}
 		}
-		return new ApplicationHandler(contextPath + applicationPath(application.getClass()), application, config, resources, List.of());
+		String applicationPath = applicationPath(application.getClass());
+		return new ApplicationHandler(contextPath + applicationPath, applicationPath, application, config, resources, List.of());
 	}
 
 	/** Adds the classes and singletons of an application to its configuration and resources. */
@@ -421,6 +461,70 @@ public final class ApplicationHandler {
 		return basePath;
 	}
 
+	/**
+	 * The base URI for requests to an origin, parsed once and not for every request.
+	 *
+	 * @param origin scheme and authority, the authority is the Host header of a client
+	 * @throws IllegalArgumentException if the origin is not valid
+	 */
+	URI baseUri(String origin) {
+		URI base = baseUris.get(origin);
+		if (base == null) {
+			base = URI.create(origin + basePath + '/');
+			remember(baseUris, origin, base);
+		}
+		return base;
+	}
+
+	/** For tests: the number of texts of clients which are remembered. */
+	int remembered() {
+		return baseUris.size() + accepts.size() + contentTypes.size();
+	}
+
+	/** The texts come from clients, so only a few short ones are remembered (CWE-770). */
+	private static <T> void remember(Map<String, T> known, String text, T parsed) {
+		if (text.length() > MAX_REMEMBERED_LENGTH) {
+			return;
+		}
+		if (known.size() >= MAX_REMEMBERED) {
+			// rare enough, and simpler than to find out which ones are not needed any more
+			known.clear();
+		}
+		known.put(text, parsed);
+	}
+
+	/**
+	 * The media types of an Accept header, most preferred first. Clients send few different ones, so they are
+	 * parsed and sorted once.
+	 *
+	 * @throws IllegalArgumentException if the header is not valid
+	 */
+	List<MediaType> accepted(String header) {
+		List<MediaType> types = accepts.get(header);
+		if (types == null) {
+			List<MediaType> parsed = MediaTypes.parseAccept(header);
+			types = parsed == MediaTypes.ANY ? parsed : Collections.unmodifiableList(parsed);
+			if (types.size() <= ServerRequest.MAX_ACCEPT) {
+				remember(accepts, header, types);
+			}
+		}
+		return types;
+	}
+
+	/**
+	 * The media type of a Content-Type header.
+	 *
+	 * @throws IllegalArgumentException if the header is not valid
+	 */
+	MediaType contentType(String header) {
+		MediaType type = contentTypes.get(header);
+		if (type == null) {
+			type = MediaTypes.parse(header);
+			remember(contentTypes, header, type);
+		}
+		return type;
+	}
+
 	public Application application() {
 		return application;
 	}
@@ -471,6 +575,16 @@ public final class ApplicationHandler {
 				t -> injector.plan(t, parameters.resolver(t.isAnnotationPresent(Encoded.class)), Use.REQUEST));
 	}
 
+	/** Creates an instance which lives as long as the request. */
+	<T> T create(Class<T> type, ServerRequest request) {
+		Plan<T> plan = plan(type);
+		T instance = plan.create(request);
+		if (plan.hasPreDestroy()) {
+			request.onRelease(() -> plan.destroy(instance));
+		}
+		return instance;
+	}
+
 	ResourceClass subResource(Class<?> type) {
 		return subResources.computeIfAbsent(type, t -> {
 			ResourceClass resource = ResourceClass.of(t, null);
@@ -491,7 +605,7 @@ public final class ApplicationHandler {
 	Object instance(ServerRequest request, ResourceClass resource) {
 		InstanceProvider instances = resource.instances();
 		if (instances == null) {
-			return plan(resource.type()).create(request);
+			return create(resource.type(), request);
 		}
 		Object instance = instances.get();
 		if (instance == null) {
@@ -503,15 +617,20 @@ public final class ApplicationHandler {
 		if (!instances.isShared()) {
 			injectForeign(instance, request);
 		} else if (resource.injected != instance) {
-			injector.inject(instance);
-			resource.injected = instance;
+			// the first requests can arrive at the same time, and nobody may see a half injected instance
+			synchronized (resource) {
+				if (resource.injected != instance) {
+					injector.inject(instance);
+					resource.injected = instance;
+				}
+			}
 		}
 		return instance;
 	}
 
 	Object locate(ServerRequest request, ResourceMethod locator, Object instance) {
 		Object result = invoke(request, locator, instance);
-		return result instanceof Class<?> type ? plan(type).create(request) : result;
+		return result instanceof Class<?> type ? create(type, request) : result;
 	}
 
 	private static Object invoke(ServerRequest request, ResourceMethod method, Object instance) {
@@ -524,7 +643,8 @@ public final class ApplicationHandler {
 		} catch (InvocationTargetException e) {
 			throw sneaky(e.getCause());
 		} catch (IllegalAccessException e) {
-			throw new InternalServerErrorException(e);
+			// not a WebApplicationException, so that it is logged with an error id
+			throw new IllegalStateException("The resource method cannot be called", e);
 		}
 	}
 
@@ -545,7 +665,7 @@ public final class ApplicationHandler {
 		}
 		try {
 			return MessageBodies.read(providers, request.chain().readerInterceptors(), type, genericType, annotations, mediaType,
-					request.getHeaders(), request.getEntityStream(), request.properties);
+					request.getHeaders(), request.getEntityStream(), request.properties, request::onRelease);
 		} catch (NoContentException e) {
 			throw new BadRequestException("The entity is empty", e);
 		} catch (IOException e) {
@@ -572,7 +692,13 @@ public final class ApplicationHandler {
 			idle = --running == 0 ? onIdle : null;
 		}
 		if (idle != null) {
-			idle.run();
+			try {
+				idle.run();
+			} catch (RuntimeException e) {
+				// the request which happened to be the last one is not the cause
+				LOG.log(Level.ERROR, "The retired application could not be cleaned up, so something it used may stay "
+						+ "in use. The cause is named below", e);
+			}
 		}
 	}
 
@@ -582,16 +708,24 @@ public final class ApplicationHandler {
 	 * @param idle called once when no request is running any more
 	 */
 	public void retire(Runnable idle) {
+		Runnable end = () -> {
+			try {
+				// the providers and singletons which this handler created from classes
+				injector.destroy();
+			} finally {
+				idle.run();
+			}
+		};
 		synchronized (this) {
 			if (onIdle != null) {
 				throw new IllegalStateException("The application is already retired");
 			}
-			onIdle = idle;
+			onIdle = end;
 			if (running > 0) {
 				return;
 			}
 		}
-		idle.run();
+		end.run();
 	}
 
 	/**
@@ -616,6 +750,7 @@ public final class ApplicationHandler {
 	}
 
 	private void disconnect(ServerRequest request) {
+		request.ended = true;
 		if (request.eventSink != null) {
 			request.eventSink.close();
 		} else if (request.asyncResponse != null) {
@@ -625,22 +760,29 @@ public final class ApplicationHandler {
 		}
 	}
 
-	/** @return false if this handler was replaced a moment ago, so that the caller has to use the new one */
-	boolean handle(Exchange exchange, String path, ServerOptions options) throws IOException {
+	/**
+	 * Ends the event streams and the requests which wait for their response without a thread, because
+	 * their server stops. Unlike {@link #disconnect} it does not affect later requests.
+	 */
+	void endSuspended() {
+		for (ServerRequest request : active) {
+			// a slow client must not block the caller
+			Thread.startVirtualThread(() -> disconnect(request));
+		}
+	}
+
+	Result handle(Exchange exchange, String path, Router server) {
 		if (!enter()) {
-			return false;
+			return Result.RETIRED;
 		}
 		ServerRequest request;
 		try {
-			request = new ServerRequest(this, exchange, path, options);
+			request = new ServerRequest(this, exchange, path, server.options());
+			request.server = server;
 		} catch (BadRequestException e) {
-			try {
-				exchange.commit(400, new Headers<>(), 0).close();
-				exchange.close();
-			} finally {
-				leave();
-			}
-			return true;
+			// rejected by the caller like every other request which is not valid
+			leave();
+			return Result.INVALID;
 		} catch (RuntimeException e) {
 			leave();
 			throw e;
@@ -651,7 +793,7 @@ public final class ApplicationHandler {
 		} finally {
 			finished(request);
 		}
-		return true;
+		return Result.HANDLED;
 	}
 
 	/** A request ends when the response is complete and the resource method has returned, in any order. */
@@ -671,8 +813,9 @@ public final class ApplicationHandler {
 			if (!filter(request, preMatchingFilters)) {
 				return;
 			}
+			request.phase = ServerRequest.Phase.MATCHING;
 			Response options = matcher.match(request);
-			request.uriInfo().prependTemplate(applicationPath(application.getClass()));
+			request.uriInfo().prependTemplate(templateBase);
 			request.phase = ServerRequest.Phase.MATCHED;
 			ResourceMethod method = request.resourceMethod;
 			if (!filter(request, request.chain().requestFilters())) {
@@ -682,14 +825,22 @@ public final class ApplicationHandler {
 				complete(request, options, null);
 				return;
 			}
+			boolean suspended = method.kind == Kind.SUSPENDED || method.kind == Kind.EVENT_STREAM;
+			if ((suspended || method.asyncReturn != null) && !countSuspended(request)) {
+				return;
+			}
 			if (method.kind == Kind.SUSPENDED) {
-				request.asyncResponse = new AsyncResponseImpl(request);
+				request.asyncResponse = new AsyncResponseImpl(request, request.options.suspendTimeout());
 			} else if (method.kind == Kind.EVENT_STREAM) {
 				request.eventSink = new EventSink(request);
 			}
-			if (method.kind == Kind.SUSPENDED || method.kind == Kind.EVENT_STREAM) {
+			if (suspended) {
 				// before the method, because the response can be complete before it returns
 				request.exchange.suspend();
+				boolean noticed = watch(request);
+				if (!noticed && request.eventSink != null) {
+					request.eventSink.probe(request.options.idleTimeout());
+				}
 			}
 			Object result = invoke(request, method, request.resource);
 			if (method.kind == Kind.SUSPENDED) {
@@ -706,24 +857,100 @@ public final class ApplicationHandler {
 				disconnect(request);
 			}
 		} catch (Throwable e) {
-			if (request.asyncResponse != null) {
-				request.asyncResponse.resume(e);
-			} else {
-				complete(request, null, e);
-				if (request.eventSink != null) {
-					request.eventSink.close();
-				}
+			boolean reported = request.asyncResponse != null ? request.asyncResponse.resume(e) : complete(request, null, e);
+			if (!reported) {
+				// the client already has its response, so the log is the only place where this can be seen
+				LOG.log(Level.WARNING, "The method " + (request.resourceMethod == null ? "of a request" : request.resourceMethod.method())
+						+ " failed after its response was sent. The client does not learn about it. The cause is named below", e);
+			}
+			if (request.asyncResponse == null && request.eventSink != null) {
+				request.eventSink.close();
 			}
 		}
 	}
 
+	/**
+	 * A request which can outlast its thread needs one of the places for them.
+	 *
+	 * @return false if there is none, the request is answered
+	 */
+	private boolean countSuspended(ServerRequest request) {
+		Router server = request.server;
+		if (server.suspend()) {
+			request.onRelease(server::resumed);
+			return true;
+		}
+		complete(request, Response.status(Status.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, 1).build(), null);
+		return false;
+	}
+
+	/** @return whether the transport tells if the client is gone */
+	private boolean watch(ServerRequest request) {
+		return request.exchange.onDisconnect(() -> Thread.startVirtualThread(() -> clientGone(request)));
+	}
+
+	/** Nobody waits for the response any more, so the request must not keep anything. */
+	private void clientGone(ServerRequest request) {
+		if (request.eventSink != null) {
+			request.eventSink.disconnected();
+			return;
+		}
+		if (!request.responded.compareAndSet(false, true)) {
+			// the response is being sent, which fails by itself
+			return;
+		}
+		if (request.asyncResponse != null) {
+			request.asyncResponse.clientGone();
+		}
+		// the callbacks may use what was injected with @Context
+		ScopedValue.where(ContextLookup.CURRENT, request)
+				.run(() -> release(request, new IOException("The client closed the connection"), true));
+	}
+
 	private void await(ServerRequest request, CompletionStage<?> stage) {
-		if (!stage.toCompletableFuture().isDone()) {
+		SuspendTimer timer = request.server.suspendTimer();
+		SuspendTimer.Entry timeout = null;
+		if (!done(stage)) {
 			request.exchange.suspend();
 			request.awaiting = true;
+			watch(request);
+			if (timer != null) {
+				int seconds = request.options.suspendTimeout();
+				timeout = timer.add(() -> overdue(request, seconds));
+			}
 		}
-		stage.whenComplete((value, failure) -> complete(request, value,
-				failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure));
+		SuspendTimer.Entry pending = timeout;
+		stage.whenComplete((value, failure) -> {
+			if (pending != null) {
+				timer.cancel(pending);
+			}
+			complete(request, value,
+					failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure);
+		});
+	}
+
+	/** The result of an asynchronous method did not arrive in time. */
+	private void overdue(ServerRequest request, int seconds) {
+		if (!request.responded.get()) {
+			// before the response, whose client may act on it at once
+			LOG.log(Level.WARNING, suspendedTooLong(request, seconds) + " Complete every result which the method returns, "
+					+ "or change " + ServerOptions.SUSPEND_TIMEOUT);
+			complete(request, Response.status(Status.SERVICE_UNAVAILABLE).build(), null);
+		}
+	}
+
+	static String suspendedTooLong(ServerRequest request, int seconds) {
+		return "A request to " + request.resourceMethod.method() + " got no response within " + seconds
+				+ " seconds and is answered with the status 503.";
+	}
+
+	private static boolean done(CompletionStage<?> stage) {
+		try {
+			return stage.toCompletableFuture().isDone();
+		} catch (UnsupportedOperationException e) {
+			// an own implementation need not support this, then the result is simply awaited
+			return false;
+		}
 	}
 
 	/** @return false if a filter aborted the request */
@@ -738,15 +965,20 @@ public final class ApplicationHandler {
 		return true;
 	}
 
-	/** Sends the response, exactly once for a request. Can be called by any thread. */
-	void complete(ServerRequest request, Object result, Throwable failure) {
+	/**
+	 * Sends the response, exactly once for a request. Can be called by any thread.
+	 *
+	 * @return false if the response was already sent, so that the result or failure is dropped
+	 */
+	boolean complete(ServerRequest request, Object result, Throwable failure) {
 		if (!request.responded.compareAndSet(false, true)) {
 			if (failure != null) {
 				LOG.log(Level.DEBUG, "Failure after the response was sent", failure);
 			}
-			return;
+			return false;
 		}
 		ScopedValue.where(ContextLookup.CURRENT, request).run(() -> respond(request, result, failure));
+		return true;
 	}
 
 	private void respond(ServerRequest request, Object result, Throwable failure) {
@@ -857,8 +1089,9 @@ public final class ApplicationHandler {
 			return response == null ? Response.noContent().build() : response;
 		} catch (RuntimeException e) {
 			e.addSuppressed(failure);
-			LOG.log(Level.ERROR, "The exception mapper " + mapper.getClass().getName() + " failed", e);
-			return Response.serverError().build();
+			String id = UUID.randomUUID().toString();
+			LOG.log(Level.ERROR, "Unexpected error " + id + ": the exception mapper " + mapper.getClass().getName() + " failed", e);
+			return Response.serverError().header(ERROR_ID, id).build();
 		}
 	}
 
@@ -892,10 +1125,58 @@ public final class ApplicationHandler {
 		}
 		MediaType mediaType = response.getMediaType();
 		stream.streaming = entity instanceof StreamingOutput;
+		if (stream.head && stream.streaming) {
+			// nobody gets what it would write, and it can be endless. Interceptors still see the headers
+			stream.skipped = true;
+			entity = NOTHING;
+		}
 		OutputStream out = context.getEntityStream();
+		if (stream.streaming && MediaType.SERVER_SENT_EVENTS_TYPE.isCompatible(mediaType)) {
+			out = new OwnEventStream(out, request);
+		}
 		MessageBodies.write(providers, request.chain().writerInterceptors(), entity, entity.getClass(), response.getEntityType(),
 				response.getEntityAnnotations(), mediaType, response.getMetadata(), out, request.properties);
 		out.close();
+	}
+
+	/**
+	 * An event stream which the application writes itself with a {@link StreamingOutput}. It never
+	 * ends by itself, and nothing but a failing write can tell the application to stop. So it fails
+	 * as soon as its request has to end, like the event streams of {@link EventSink} are closed then.
+	 */
+	private static final class OwnEventStream extends FilterOutputStream {
+
+		private final ServerRequest request;
+
+		OwnEventStream(OutputStream out, ServerRequest request) {
+			super(out);
+			this.request = request;
+		}
+
+		private void check() throws IOException {
+			if (request.ended) {
+				throw new IOException("The event stream was ended, because its application or a service it uses was removed "
+						+ "or the server stops. The client can connect again");
+			}
+		}
+
+		@Override
+		public void write(int b) throws IOException {
+			check();
+			out.write(b);
+		}
+
+		@Override
+		public void write(byte[] bytes, int offset, int length) throws IOException {
+			check();
+			out.write(bytes, offset, length);
+		}
+
+		@Override
+		public void flush() throws IOException {
+			check();
+			out.flush();
+		}
 	}
 
 	private MediaType responseType(ServerRequest request, ResponseImpl response) {
@@ -918,10 +1199,10 @@ public final class ApplicationHandler {
 		return RequestMatcher.responseType(request.getAcceptableMediaTypes(), produced);
 	}
 
-	/** Sends the headers of an event stream. */
+	/** Sends the headers of an event stream. Returns {@code null} if another response was already sent. */
 	OutputStream openEventStream(ServerRequest request) throws IOException {
 		if (!request.responded.compareAndSet(false, true)) {
-			throw new IOException("The response was already sent");
+			return null;
 		}
 		ResponseImpl response = ResponseImpl.of(Response.ok().type(MediaType.SERVER_SENT_EVENTS_TYPE).build());
 		CommitStream stream = new CommitStream(request, response);
@@ -939,16 +1220,25 @@ public final class ApplicationHandler {
 		if (!request.released.compareAndSet(false, true)) {
 			return;
 		}
-		if (abort && request.asyncResponse != null) {
-			request.asyncResponse.disconnected();
-		}
-		for (CompletionCallback callback : request.completionCallbacks) {
-			try {
-				callback.onComplete(unmapped);
-			} catch (RuntimeException e) {
-				LOG.log(Level.WARNING, "A completion callback failed", e);
+		try {
+			if (abort && request.asyncResponse != null) {
+				request.asyncResponse.disconnected();
 			}
+			for (CompletionCallback callback : request.completionCallbacks) {
+				try {
+					callback.onComplete(unmapped);
+				} catch (RuntimeException e) {
+					LOG.log(Level.WARNING, "A completion callback failed. The request is completed nevertheless, "
+							+ "but the callback may not have cleaned up. Correct the callback", e);
+				}
+			}
+		} finally {
+			// whatever the callbacks do, the exchange must end and the request must be counted as finished
+			end(request, abort);
 		}
+	}
+
+	private void end(ServerRequest request, boolean abort) {
 		try {
 			if (abort) {
 				request.exchange.abort();

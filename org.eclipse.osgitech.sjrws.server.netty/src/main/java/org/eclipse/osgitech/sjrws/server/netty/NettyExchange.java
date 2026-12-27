@@ -14,6 +14,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 
+import javax.net.ssl.SSLSession;
+
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
@@ -31,6 +33,7 @@ import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpUtil;
 import io.netty.handler.codec.http.HttpVersion;
 import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.handler.ssl.SslHandler;
 
 import jakarta.ws.rs.core.MultivaluedMap;
 
@@ -42,7 +45,9 @@ final class NettyExchange implements Exchange {
 	private final RequestBody body;
 	private final ServerOptions options;
 	private final Headers<String> headers = new Headers<>();
-	private final boolean keepAlive;
+	/** HTTP/1.0 has no chunks. */
+	private final boolean chunks;
+	private boolean keepAlive;
 	private ResponseBody responseBody;
 	private OutputStream out;
 
@@ -53,7 +58,9 @@ final class NettyExchange implements Exchange {
 		this.request = request;
 		this.body = body;
 		this.options = options;
-		this.keepAlive = HttpUtil.isKeepAlive(request);
+		this.chunks = request.protocolVersion().isKeepAliveDefault();
+		// an old client only gets what it surely understands, also if it asks for more
+		this.keepAlive = chunks && HttpUtil.isKeepAlive(request);
 		request.headers().forEach(h -> headers.add(h.getKey(), h.getValue()));
 		if (HttpUtil.is100ContinueExpected(request)) {
 			body.expectContinue();
@@ -107,8 +114,25 @@ final class NettyExchange implements Exchange {
 	}
 
 	@Override
+	public SSLSession sslSession() {
+		SslHandler tls = context.pipeline().get(SslHandler.class);
+		return tls == null ? null : tls.engine().getSession();
+	}
+
+	@Override
 	public <T> T unwrap(Class<T> type) {
 		return type == Channel.class ? type.cast(context.channel()) : type.isInstance(request) ? type.cast(request) : null;
+	}
+
+	@Override
+	public boolean onDisconnect(Runnable listener) {
+		connection.watch(context, body, listener);
+		return true;
+	}
+
+	@Override
+	public boolean lingers() {
+		return true;
 	}
 
 	@Override
@@ -117,16 +141,29 @@ final class NettyExchange implements Exchange {
 		responseHeaders.forEach((name, values) -> response.headers().add(name, values));
 		if (length > 0) {
 			response.headers().set(HttpHeaderNames.CONTENT_LENGTH, length);
-		} else if (length < 0) {
-			response.headers().set(HttpHeaderNames.TRANSFER_ENCODING, HttpHeaderValues.CHUNKED);
-		} else if (status >= 200 && status != 204 && status != 304 && !responseHeaders.containsKey("Content-Length")) {
+		} else if (length == -1) {
+			if (chunks) {
+				response.headers().set(HttpHeaderNames.TRANSFER_ENCODING, HttpHeaderValues.CHUNKED);
+			} else {
+				// the end of the connection is the end of the body
+				keepAlive = false;
+			}
+		} else if (length == 0) {
 			response.headers().set(HttpHeaderNames.CONTENT_LENGTH, 0);
+		}
+		// the handler asks for the end of the connection, or the client may or may not send the body it announced
+		if (response.headers().containsValue(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE, true)
+				|| body.isContinueExpected()) {
+			keepAlive = false;
 		}
 		if (!keepAlive) {
 			response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE);
 		}
+		if (!response.headers().contains(HttpHeaderNames.DATE)) {
+			response.headers().set(HttpHeaderNames.DATE, HttpDate.now());
+		}
 		context.write(response);
-		if (length == 0) {
+		if (length == 0 || length == NO_BODY) {
 			out = OutputStream.nullOutputStream();
 		} else {
 			responseBody = new ResponseBody(context, options.requestTimeout());
@@ -146,11 +183,14 @@ final class NettyExchange implements Exchange {
 			return;
 		}
 		context.writeAndFlush(LastHttpContent.EMPTY_LAST_CONTENT).addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
-		if (body.finish() && keepAlive) {
+		boolean finished = body.finish();
+		if (finished && keepAlive) {
 			connection.completed(context);
-		} else {
+		} else if (finished) {
 			// after everything which was written before
-			context.writeAndFlush(Unpooled.EMPTY_BUFFER).addListener(ChannelFutureListener.CLOSE);
+			connection.closeAfter(context, context.writeAndFlush(Unpooled.EMPTY_BUFFER));
+		} else {
+			connection.linger(context, context.writeAndFlush(Unpooled.EMPTY_BUFFER), body.deadline());
 		}
 	}
 

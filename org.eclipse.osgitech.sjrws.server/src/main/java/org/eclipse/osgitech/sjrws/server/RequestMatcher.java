@@ -44,6 +44,10 @@ final class RequestMatcher {
 				.thenComparingInt(Combination::distance);
 	}
 
+	/** The most specific path first, and with the same path the methods before the locator. */
+	private static final Comparator<MethodMatch> BEST_FIRST = Comparator.comparing((MethodMatch m) -> m.method().pattern())
+			.thenComparing(m -> m.method().httpMethod() == null);
+
 	private final ApplicationHandler application;
 	private final List<ResourceClass> roots;
 
@@ -59,7 +63,7 @@ final class RequestMatcher {
 		List<ClassMatch> classes = new ArrayList<>(2);
 		PathPattern best = null;
 		for (ResourceClass root : roots) {
-			if (best != null && !root.pattern().sameAs(best)) {
+			if (best != null && !root.pattern().sameAs(best) || !root.pattern().canMatch(path)) {
 				continue;
 			}
 			Matcher matcher = root.pattern().matcher(path);
@@ -132,6 +136,9 @@ final class RequestMatcher {
 		}
 		for (ClassMatch owner : classes) {
 			for (ResourceMethod method : owner.type().subResourceMethods()) {
+				if (!method.pattern().canMatch(tail)) {
+					continue;
+				}
 				Matcher matcher = method.pattern().matcher(tail);
 				if (matcher.matches()) {
 					result.add(new MethodMatch(owner, method, matcher));
@@ -141,7 +148,9 @@ final class RequestMatcher {
 		if (result.isEmpty()) {
 			throw new NotFoundException();
 		}
-		result.sort(Comparator.comparing((MethodMatch m) -> m.method().pattern()).thenComparing(m -> m.method().httpMethod() == null));
+		if (result.size() > 1) {
+			result.sort(BEST_FIRST);
+		}
 		List<MethodMatch> best = null;
 		for (int i = 0; i < result.size();) {
 			MethodMatch first = result.get(i);
@@ -154,8 +163,10 @@ final class RequestMatcher {
 				same.add(result.get(i));
 			}
 			// a less specific path is used if it is the only one which supports the HTTP method
-			if (same.stream().anyMatch(m -> supports(m, httpMethod))) {
-				return same;
+			for (MethodMatch match : same) {
+				if (supports(match, httpMethod)) {
+					return same;
+				}
 			}
 			best = best == null ? same : best;
 		}
@@ -245,13 +256,19 @@ final class RequestMatcher {
 
 	private static Combination combine(List<MediaType> accepted, List<MediaType> produced) {
 		Combination best = null;
+		// once for each produced type and not for each pair, the client decides how long its list is
+		boolean[] excluded = new boolean[produced.size()];
+		for (int i = 0; i < excluded.length; i++) {
+			excluded[i] = excluded(accepted, produced.get(i));
+		}
 		for (MediaType a : accepted) {
 			double q = MediaTypes.quality(a, "q");
 			if (q == 0) {
 				continue;
 			}
-			for (MediaType p : produced) {
-				if (!MediaTypes.compatible(a, p) || excluded(accepted, p)) {
+			for (int i = 0; i < excluded.length; i++) {
+				MediaType p = produced.get(i);
+				if (excluded[i] || !MediaTypes.compatible(a, p)) {
 					continue;
 				}
 				MediaType specific = MediaTypes.specificity(p) >= MediaTypes.specificity(a) ? p : a;

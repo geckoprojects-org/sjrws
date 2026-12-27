@@ -21,7 +21,6 @@ import java.nio.file.Path;
 
 import jakarta.json.JsonValue;
 import jakarta.json.bind.Jsonb;
-import jakarta.json.bind.JsonbBuilder;
 import jakarta.json.bind.JsonbException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.Produces;
@@ -42,18 +41,15 @@ import jakarta.ws.rs.ext.Providers;
 @Produces({ MediaType.APPLICATION_JSON, "application/*+json" })
 final class JsonBindingProvider implements MessageBodyReader<Object>, MessageBodyWriter<Object> {
 
-	/** Created when it is needed first, expensive and thread safe. */
-	private static final class Default {
-		static final Jsonb INSTANCE = JsonbBuilder.create();
-	}
-
 	private final RuntimeType runtime;
+	private final Implementations implementations;
 
 	@Context
 	private Providers providers;
 
-	JsonBindingProvider(RuntimeType runtime) {
+	JsonBindingProvider(RuntimeType runtime, Implementations implementations) {
 		this.runtime = runtime;
+		this.implementations = implementations;
 	}
 
 	private static boolean isObject(Class<?> type) {
@@ -77,7 +73,7 @@ final class JsonBindingProvider implements MessageBodyReader<Object>, MessageBod
 	private Jsonb jsonb(Class<?> type, MediaType mediaType) {
 		ContextResolver<Jsonb> resolver = providers.getContextResolver(Jsonb.class, mediaType);
 		Jsonb jsonb = resolver == null ? null : resolver.getContext(type);
-		return jsonb == null ? Default.INSTANCE : jsonb;
+		return jsonb == null ? implementations.jsonb() : jsonb;
 	}
 
 	@Override
@@ -89,10 +85,16 @@ final class JsonBindingProvider implements MessageBodyReader<Object>, MessageBod
 			throw new NoContentException("The JSON entity is empty");
 		}
 		content.unread(first);
+		// not inside the try: a missing implementation is not the fault of the sender
+		Jsonb jsonb = jsonb(type, mediaType);
 		try {
-			return jsonb(type, mediaType).fromJson(content, generic);
+			return jsonb.fromJson(content, generic);
 		} catch (RuntimeException e) {
 			// also other ones than JsonbException, for example if it is nested too deeply
+			IOException io = Failures.io(e);
+			if (io != null) {
+				throw io;
+			}
 			throw Failures.invalid(runtime, "The entity is not valid JSON or does not match the expected type", e);
 		}
 	}

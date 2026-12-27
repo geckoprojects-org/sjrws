@@ -33,6 +33,7 @@ import org.eclipse.jetty.client.ProxyAuthenticationProtocolHandler;
 import org.eclipse.jetty.client.RedirectProtocolHandler;
 import org.eclipse.jetty.client.Request;
 import org.eclipse.jetty.client.Response;
+import org.eclipse.jetty.client.Result;
 import org.eclipse.jetty.client.WWWAuthenticationProtocolHandler;
 import org.eclipse.jetty.client.transport.HttpClientTransportOverHTTP;
 import org.eclipse.jetty.http.HttpCookieStore;
@@ -126,6 +127,10 @@ public final class JettyClientTransport implements ClientTransport {
 
 		@Override
 		public int read(byte[] bytes, int offset, int length) throws IOException {
+			if (length == 0) {
+				// Jetty would wait for the next piece, readNBytes asks like this after its last byte
+				return 0;
+			}
 			int result = super.read(bytes, offset, length);
 			ended |= result < 0;
 			return result;
@@ -153,6 +158,20 @@ public final class JettyClientTransport implements ClientTransport {
 		}
 	}
 
+	/**
+	 * A response which is complete counts, also if the request could not be sent completely after it: a
+	 * server which does not want the body answers and closes the connection, which fails the upload.
+	 * Jetty would report that failure instead of the response.
+	 */
+	private static final class Responses extends InputStreamResponseListener {
+
+		@Override
+		public void onComplete(Result result) {
+			boolean answered = result.getResponseFailure() == null && result.getRequestFailure() != null;
+			super.onComplete(answered ? new Result(result.getRequest(), result.getResponse()) : result);
+		}
+	}
+
 	private record JettyConnector(HttpClient http, ClientOptions options) implements Connector {
 
 		@Override
@@ -162,7 +181,7 @@ public final class JettyClientTransport implements ClientTransport {
 			if (given.body() != null) {
 				request.body(new Content(given.body(), given.length()));
 			}
-			InputStreamResponseListener listener = new InputStreamResponseListener();
+			InputStreamResponseListener listener = new Responses();
 			request.send(listener);
 			long timeout = options.readTimeout().isZero() ? Long.MAX_VALUE : options.readTimeout().toMillis();
 			try {

@@ -1,0 +1,137 @@
+# 2026-12-26T19:42:47+01:00 aarch64 4 cores, openjdk version "25.0.5.1" 2026-11-17
+# other services of the device were running during the measurement, CPUWeight=20
+##### round 1, 512 MB, 2 processors, default options
+== sjrws: 512M, CPUQuota 200%, cores 2,3 | 19:42:47 temp=47C load=0.11
+reachable after 1601 ms
+start: rssKB=130184 heapKB=6989 metaKB=18806 threads=21 peak=21 classes=3579 changes=1 uptime=1667
+/perf/hello/x?q=1, 32 connections: 2891 requests/s, p50 7.7 ms, p99 48.3 ms, 503: 0, errors: 0
+/perf/hello/x?q=1, 200 connections: 7506 requests/s, p50 18.8 ms, p99 127.9 ms, 503: 0, errors: 0
+/perf/slow, 60 connections: 300 requests/s, p50 200.8 ms, p99 212.0 ms, 503: 0, errors: 0
+end: rssKB=176212 heapKB=6629 metaKB=21677 threads=21 peak=21 classes=3603 changes=1 uptime=25844
+cgroup: peakKB=162940 cpu_ms=41161 | 19:43:13 temp=50C load=0.97
+== jersey: 512M, CPUQuota 200%, cores 2,3 | 19:43:43 temp=47C load=0.59
+reachable after 3038 ms
+start: rssKB=162756 heapKB=12107 metaKB=29337 threads=26 peak=27 classes=5126 changes=2 uptime=3135
+/rest/perf/hello/x?q=1, 32 connections: 1043 requests/s, p50 24.4 ms, p99 166.6 ms, 503: 0, errors: 0
+/rest/perf/hello/x?q=1, 200 connections: 1070 requests/s, p50 65.9 ms, p99 1097.7 ms, 503: 0, errors: 0
+/rest/perf/slow, 60 connections: 292 requests/s, p50 202.9 ms, p99 242.4 ms, 503: 0, errors: 0
+end: rssKB=263044 heapKB=12776 metaKB=34190 threads=217 peak=217 classes=5150 changes=2 uptime=27585
+cgroup: peakKB=257940 cpu_ms=49042 | 19:44:11 temp=51C load=7.96
+##### round 1, 128 MB, 1 processor, small options
+== sjrws: 128M, CPUQuota 100%, cores 3 | 19:44:41 temp=47C load=4.82
+reachable after 1578 ms
+start: rssKB=117828 heapKB=6933 metaKB=15906 threads=19 peak=19 classes=3566 changes=1 uptime=1630
+/perf/hello/x?q=1, 32 connections: 4146 requests/s, p50 7.2 ms, p99 13.0 ms, 503: 0, errors: 0
+/perf/hello/x?q=1, 200 connections: 3998 requests/s, p50 45.5 ms, p99 82.7 ms, 503: 0, errors: 0
+/perf/slow, 60 connections: 300 requests/s, p50 203.4 ms, p99 215.7 ms, 503: 0, errors: 0
+end: rssKB=134012 heapKB=6214 metaKB=17154 threads=19 peak=19 classes=3570 changes=1 uptime=25722
+cgroup: peakKB=113808 cpu_ms=21032 | 19:45:07 temp=50C load=3.73
+== jersey: 128M, CPUQuota 100%, cores 3 | 19:45:37 temp=47C load=2.33
+reachable after 2879 ms
+start: rssKB=147704 heapKB=12093 metaKB=24946 threads=24 peak=25 classes=5124 changes=2 uptime=2958
+/rest/perf/hello/x?q=1, 32 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 261901
+/rest/perf/hello/x?q=1, 200 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 156475
+/rest/perf/slow, 60 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 77824
+./bench.sh: line 46:  8632 Killed                     systemd-run --user --scope --quiet --unit="$server_unit" -p MemoryMax="$memory" -p MemorySwapMax=0 -p CPUQuota="$quota" -p CPUWeight="$weight" taskset -c "$cpus" java $options -Dperf.storage="$PWD/felix-$stack" -Dorg.apache.felix.http.host=127.0.0.1 -cp 'classes:classes/*' Launcher "$stack" "$pid" "$stack.port=$port" > "server-$stack.log" 2>&1
+end: the server is gone
+cgroup: peakKB=0 cpu_ms=450526 | 19:46:04 temp=54C load=2.21
+##### round 1, 96 MB, half a processor, small options
+== sjrws: 96M, CPUQuota 50%, cores 3 | 19:46:34 temp=48C load=1.34
+reachable after 3055 ms
+start: rssKB=119640 heapKB=6921 metaKB=15880 threads=19 peak=19 classes=3561 changes=1 uptime=3155
+/perf/hello/x?q=1, 32 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 259556
+/perf/hello/x?q=1, 200 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 137787
+/perf/slow, 60 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 79806
+./bench.sh: line 46:  9202 Killed                     systemd-run --user --scope --quiet --unit="$server_unit" -p MemoryMax="$memory" -p MemorySwapMax=0 -p CPUQuota="$quota" -p CPUWeight="$weight" taskset -c "$cpus" java $options -Dperf.storage="$PWD/felix-$stack" -Dorg.apache.felix.http.host=127.0.0.1 -cp 'classes:classes/*' Launcher "$stack" "$pid" "$stack.port=$port" > "server-$stack.log" 2>&1
+end: the server is gone
+cgroup: peakKB=0 cpu_ms=500665 | 19:47:00 temp=55C load=1.45
+##### round 2, 512 MB, 2 processors, default options
+== sjrws: 512M, CPUQuota 200%, cores 2,3 | 19:47:30 temp=48C load=0.88
+reachable after 1509 ms
+start: rssKB=130180 heapKB=7063 metaKB=18596 threads=21 peak=21 classes=3581 changes=1 uptime=1571
+/perf/hello/x?q=1, 32 connections: 3893 requests/s, p50 6.2 ms, p99 35.6 ms, 503: 0, errors: 0
+/perf/hello/x?q=1, 200 connections: 8330 requests/s, p50 18.3 ms, p99 87.0 ms, 503: 0, errors: 0
+/perf/slow, 60 connections: 300 requests/s, p50 200.7 ms, p99 207.2 ms, 503: 0, errors: 0
+end: rssKB=177892 heapKB=6629 metaKB=21543 threads=21 peak=21 classes=3606 changes=1 uptime=25707
+cgroup: peakKB=156128 cpu_ms=40844 | 19:47:56 temp=51C load=1.97
+== jersey: 512M, CPUQuota 200%, cores 2,3 | 19:48:26 temp=49C load=1.19
+reachable after 2935 ms
+start: rssKB=158916 heapKB=12104 metaKB=29326 threads=26 peak=27 classes=5129 changes=2 uptime=3026
+/rest/perf/hello/x?q=1, 32 connections: 1213 requests/s, p50 16.2 ms, p99 160.8 ms, 503: 0, errors: 0
+/rest/perf/hello/x?q=1, 200 connections: 1079 requests/s, p50 138.2 ms, p99 1116.8 ms, 503: 0, errors: 0
+/rest/perf/slow, 60 connections: 291 requests/s, p50 202.1 ms, p99 252.6 ms, 503: 0, errors: 0
+end: rssKB=261808 heapKB=12763 metaKB=34120 threads=217 peak=217 classes=5156 changes=2 uptime=27518
+cgroup: peakKB=256136 cpu_ms=49030 | 19:48:54 temp=54C load=8.20
+##### round 2, 128 MB, 1 processor, small options
+== sjrws: 128M, CPUQuota 100%, cores 3 | 19:49:24 temp=49C load=5.05
+reachable after 1582 ms
+start: rssKB=117828 heapKB=6921 metaKB=15931 threads=19 peak=19 classes=3566 changes=1 uptime=1641
+/perf/hello/x?q=1, 32 connections: 4197 requests/s, p50 7.1 ms, p99 12.6 ms, 503: 0, errors: 0
+/perf/hello/x?q=1, 200 connections: 3828 requests/s, p50 45.2 ms, p99 125.4 ms, 503: 0, errors: 0
+/perf/slow, 60 connections: 300 requests/s, p50 202.2 ms, p99 208.9 ms, 503: 0, errors: 0
+end: rssKB=132620 heapKB=6202 metaKB=17149 threads=19 peak=19 classes=3570 changes=1 uptime=25778
+cgroup: peakKB=112356 cpu_ms=21069 | 19:49:50 temp=52C load=3.87
+== jersey: 128M, CPUQuota 100%, cores 3 | 19:50:20 temp=48C load=2.34
+reachable after 2871 ms
+start: rssKB=145760 heapKB=12123 metaKB=25083 threads=24 peak=25 classes=5153 changes=2 uptime=2948
+/rest/perf/hello/x?q=1, 32 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 256893
+/rest/perf/hello/x?q=1, 200 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 144606
+/rest/perf/slow, 60 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 77729
+./bench.sh: line 46: 11572 Killed                     systemd-run --user --scope --quiet --unit="$server_unit" -p MemoryMax="$memory" -p MemorySwapMax=0 -p CPUQuota="$quota" -p CPUWeight="$weight" taskset -c "$cpus" java $options -Dperf.storage="$PWD/felix-$stack" -Dorg.apache.felix.http.host=127.0.0.1 -cp 'classes:classes/*' Launcher "$stack" "$pid" "$stack.port=$port" > "server-$stack.log" 2>&1
+end: the server is gone
+cgroup: peakKB=0 cpu_ms=721685 | 19:50:46 temp=55C load=2.26
+##### round 2, 96 MB, half a processor, small options
+== sjrws: 96M, CPUQuota 50%, cores 3 | 19:51:16 temp=49C load=1.37
+reachable after 3069 ms
+start: rssKB=117936 heapKB=6976 metaKB=15918 threads=19 peak=19 classes=3568 changes=1 uptime=3220
+/perf/hello/x?q=1, 32 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 246188
+/perf/hello/x?q=1, 200 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 146201
+/perf/slow, 60 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 80661
+./bench.sh: line 46: 12153 Killed                     systemd-run --user --scope --quiet --unit="$server_unit" -p MemoryMax="$memory" -p MemorySwapMax=0 -p CPUQuota="$quota" -p CPUWeight="$weight" taskset -c "$cpus" java $options -Dperf.storage="$PWD/felix-$stack" -Dorg.apache.felix.http.host=127.0.0.1 -cp 'classes:classes/*' Launcher "$stack" "$pid" "$stack.port=$port" > "server-$stack.log" 2>&1
+end: the server is gone
+cgroup: peakKB=0 cpu_ms=770969 | 19:51:42 temp=54C load=1.78
+##### round 3, 512 MB, 2 processors, default options
+== sjrws: 512M, CPUQuota 200%, cores 2,3 | 19:52:12 temp=48C load=1.08
+reachable after 1519 ms
+start: rssKB=132532 heapKB=7071 metaKB=18903 threads=21 peak=21 classes=3581 changes=1 uptime=1578
+/perf/hello/x?q=1, 32 connections: 4194 requests/s, p50 5.7 ms, p99 31.4 ms, 503: 0, errors: 0
+/perf/hello/x?q=1, 200 connections: 11490 requests/s, p50 12.1 ms, p99 86.7 ms, 503: 0, errors: 0
+/perf/slow, 60 connections: 300 requests/s, p50 200.7 ms, p99 207.1 ms, 503: 0, errors: 0
+end: rssKB=179588 heapKB=6633 metaKB=21762 threads=21 peak=21 classes=3606 changes=1 uptime=25623
+cgroup: peakKB=157964 cpu_ms=39980 | 19:52:38 temp=53C load=2.46
+== jersey: 512M, CPUQuota 200%, cores 2,3 | 19:53:08 temp=50C load=1.49
+reachable after 2882 ms
+start: rssKB=162520 heapKB=12144 metaKB=29386 threads=26 peak=27 classes=5153 changes=2 uptime=2974
+/rest/perf/hello/x?q=1, 32 connections: 1227 requests/s, p50 16.4 ms, p99 159.6 ms, 503: 0, errors: 0
+/rest/perf/hello/x?q=1, 200 connections: 1231 requests/s, p50 65.1 ms, p99 1372.3 ms, 503: 0, errors: 0
+/rest/perf/slow, 60 connections: 290 requests/s, p50 202.4 ms, p99 243.0 ms, 503: 0, errors: 0
+end: rssKB=256020 heapKB=12813 metaKB=34270 threads=217 peak=217 classes=5178 changes=2 uptime=27304
+cgroup: peakKB=249576 cpu_ms=48050 | 19:53:35 temp=54C load=7.46
+##### round 3, 128 MB, 1 processor, small options
+== sjrws: 128M, CPUQuota 100%, cores 3 | 19:54:06 temp=49C load=4.52
+reachable after 1560 ms
+start: rssKB=117812 heapKB=6951 metaKB=15903 threads=19 peak=19 classes=3566 changes=1 uptime=1617
+/perf/hello/x?q=1, 32 connections: 4367 requests/s, p50 6.8 ms, p99 12.1 ms, 503: 0, errors: 0
+/perf/hello/x?q=1, 200 connections: 4132 requests/s, p50 43.4 ms, p99 76.5 ms, 503: 0, errors: 0
+/perf/slow, 60 connections: 300 requests/s, p50 202.6 ms, p99 212.7 ms, 503: 0, errors: 0
+end: rssKB=132172 heapKB=6188 metaKB=17122 threads=19 peak=19 classes=3570 changes=1 uptime=25704
+cgroup: peakKB=111904 cpu_ms=21005 | 19:54:32 temp=51C load=3.81
+== jersey: 128M, CPUQuota 100%, cores 3 | 19:55:02 temp=49C load=2.38
+reachable after 2856 ms
+start: rssKB=147668 heapKB=12098 metaKB=24960 threads=24 peak=25 classes=5127 changes=2 uptime=2939
+/rest/perf/hello/x?q=1, 32 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 259188
+/rest/perf/hello/x?q=1, 200 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 154092
+/rest/perf/slow, 60 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 80441
+./bench.sh: line 46: 14535 Killed                     systemd-run --user --scope --quiet --unit="$server_unit" -p MemoryMax="$memory" -p MemorySwapMax=0 -p CPUQuota="$quota" -p CPUWeight="$weight" taskset -c "$cpus" java $options -Dperf.storage="$PWD/felix-$stack" -Dorg.apache.felix.http.host=127.0.0.1 -cp 'classes:classes/*' Launcher "$stack" "$pid" "$stack.port=$port" > "server-$stack.log" 2>&1
+end: the server is gone
+cgroup: peakKB=0 cpu_ms=991283 | 19:55:28 temp=55C load=2.74
+##### round 3, 96 MB, half a processor, small options
+== sjrws: 96M, CPUQuota 50%, cores 3 | 19:55:58 temp=50C load=1.66
+reachable after 3337 ms
+start: rssKB=117888 heapKB=6969 metaKB=15931 threads=19 peak=19 classes=3568 changes=1 uptime=3489
+/perf/hello/x?q=1, 32 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 268580
+/perf/hello/x?q=1, 200 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 158579
+/perf/slow, 60 connections: 0 requests/s, p50 -1.0 ms, p99 -1.0 ms, 503: 0, errors: 78425
+./bench.sh: line 46: 15035 Killed                     systemd-run --user --scope --quiet --unit="$server_unit" -p MemoryMax="$memory" -p MemorySwapMax=0 -p CPUQuota="$quota" -p CPUWeight="$weight" taskset -c "$cpus" java $options -Dperf.storage="$PWD/felix-$stack" -Dorg.apache.felix.http.host=127.0.0.1 -cp 'classes:classes/*' Launcher "$stack" "$pid" "$stack.port=$port" > "server-$stack.log" 2>&1
+end: the server is gone
+cgroup: peakKB=0 cpu_ms=1040740 | 19:56:24 temp=55C load=1.78

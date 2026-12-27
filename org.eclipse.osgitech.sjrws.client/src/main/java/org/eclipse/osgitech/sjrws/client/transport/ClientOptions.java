@@ -25,7 +25,8 @@ import org.eclipse.osgitech.sjrws.spi.TlsOptions;
  * @param readTimeout    how long to wait for data, zero for no limit
  * @param proxy          HTTP proxy or {@code null}
  * @param tls            settings for HTTPS, never {@code null}
- * @param executor       for tasks of the transport, uses virtual threads by default
+ * @param executor       for tasks of the transport, uses virtual threads of the client. Never the executor
+ *                       of the application, which can be too small for the transport
  * @param properties     all properties, for settings which only one transport has. Their names start
  *                       with {@code sjrws.client.} and the name of the transport
  */
@@ -40,6 +41,22 @@ public record ClientOptions(Duration connectTimeout, Duration readTimeout, InetS
 	public static final String CONNECT_TIMEOUT = "sjrws.client.connect.timeout";
 	/** Milliseconds, a value set with a method of the builder has precedence. */
 	public static final String READ_TIMEOUT = "sjrws.client.read.timeout";
+	/**
+	 * Milliseconds from sending a request until its response is read completely, zero for no limit. Not for
+	 * event streams. The read timeout only limits each single wait.
+	 */
+	public static final String TOTAL_TIMEOUT = "sjrws.client.total.timeout";
+	/**
+	 * Bytes per second which the entity of a response has to deliver at least, zero for no limit. Only the time
+	 * the client waits for the server counts, and only after as much of it as the read timeout. Not for event
+	 * streams. So a response which still makes progress goes on, and one which only trickles is ended.
+	 */
+	public static final String MIN_DATA_RATE = "sjrws.client.min.data.rate";
+	/**
+	 * Bytes, the largest entity of a response which the client collects in memory. Entities which the
+	 * application reads as a stream have no limit.
+	 */
+	public static final String MAX_ENTITY_SIZE = "sjrws.client.max.entity.size";
 	/**
 	 * Seconds, how long the removal of an extension waits for the requests which use it. Only for clients
 	 * which are created by a configuration in OSGi.

@@ -31,6 +31,11 @@
 					<dependenciesToScan>
 						<dependency>org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.server.tests</dependency>
 					</dependenciesToScan>
+					<!-- The server of the JDK reads its limits once for the whole virtual machine. Without this the
+						first test would set the time for a request, and the test of slow clients would take as long. -->
+					<systemPropertyVariables>
+						<sun.net.httpserver.maxReqTime>2</sun.net.httpserver.maxReqTime>
+					</systemPropertyVariables>
 				</configuration>
 			</plugin>
 		</plugins>

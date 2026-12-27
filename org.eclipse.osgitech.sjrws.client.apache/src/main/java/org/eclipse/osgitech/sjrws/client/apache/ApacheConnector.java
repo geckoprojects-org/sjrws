@@ -18,10 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
@@ -31,8 +27,10 @@ import org.apache.hc.client5.http.routing.RoutingSupport;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.HttpException;
+import org.apache.hc.core5.http.HttpHost;
 import org.apache.hc.core5.http.io.entity.InputStreamEntity;
 import org.apache.hc.core5.io.CloseMode;
+import org.eclipse.osgitech.sjrws.client.apache.Deadlines.Call;
 import org.eclipse.osgitech.sjrws.client.transport.ClientTransport.Connector;
 import org.eclipse.osgitech.sjrws.client.transport.TransportRequest;
 import org.eclipse.osgitech.sjrws.client.transport.TransportResponse;
@@ -79,64 +77,72 @@ final class ApacheConnector implements Connector {
 		}
 	}
 
+	/** The request which the current thread sends. */
+	static final ScopedValue<Call> CALL = ScopedValue.newInstance();
+
 	private final CloseableHttpClient http;
 	private final PoolingHttpClientConnectionManager connections;
-	private final Duration readTimeout;
+	/** Nanoseconds, zero for no limit. */
+	private final long readTimeout;
+	/** {@code null} without a read timeout. */
+	private final Deadlines deadlines;
 	private final AtomicLong nextCleanup = new AtomicLong(System.nanoTime());
 
 	ApacheConnector(CloseableHttpClient http, PoolingHttpClientConnectionManager connections, Duration readTimeout) {
 		this.http = http;
 		this.connections = connections;
-		this.readTimeout = readTimeout;
+		this.readTimeout = readTimeout.toNanos();
+		this.deadlines = readTimeout.isZero() ? null : new Deadlines(this.readTimeout);
 	}
 
-	/** An own thread is needed, because only the caller can be interrupted while a socket is used. */
+	/**
+	 * The thread of the caller does the exchange, like it would with a plain socket: no other thread has
+	 * to run before the response is there. An interrupt ends it, because the sockets are channels. The
+	 * time is watched by {@link Deadlines}.
+	 */
 	@Override
 	public TransportResponse send(TransportRequest given) throws IOException, InterruptedException {
 		closeIdle();
 		HttpUriRequestBase request = new HttpUriRequestBase(given.method(), given.uri());
 		given.headers().forEach((name, values) -> values.forEach(v -> request.addHeader(name, v)));
 		if (given.body() != null) {
-			request.setEntity(new InputStreamEntity(given.body(), given.length(), null));
+			request.setEntity(new InputStreamEntity(new CheckedConnection.Source(given.body()), given.length(), null));
 		}
-		CompletableFuture<ClassicHttpResponse> result = new CompletableFuture<>();
-		Thread.ofVirtual().name("sjrws-client-apache").start(() -> execute(request, given.body(), result));
-		try {
-			ClassicHttpResponse response = readTimeout.isZero() ? result.get()
-					: result.get(readTimeout.toNanos(), TimeUnit.NANOSECONDS);
-			return convert(request, response);
-		} catch (ExecutionException e) {
-			throw e.getCause() instanceof SocketTimeoutException ? timeout(e.getCause()) : new IOException(e.getCause());
-		} catch (TimeoutException e) {
-			cancel(request, result, e);
+		Call call = new Call(request, given.body(), System.nanoTime() + readTimeout);
+		if (deadlines != null) {
+			deadlines.add(call);
+		}
+		ClassicHttpResponse response;
+		try (InputStream body = given.body()) {
+			HttpHost host = RoutingSupport.determineHost(request);
+			response = ScopedValue.where(CALL, call).<ClassicHttpResponse, IOException>call(() -> http.executeOpen(host, request, null));
+		} catch (IOException | HttpException | RuntimeException | LinkageError e) {
+			boolean timely = call.finish();
+			if (Thread.interrupted()) {
+				request.cancel();
+				throw new InterruptedException();
+			} else if (!timely) {
+				throw timeout(null);
+			}
+			Throwable cause = e instanceof CheckedConnection.Source.Failure ? e.getCause() : e;
+			throw cause instanceof SocketTimeoutException ? timeout(cause) : new IOException(cause);
+		} finally {
+			if (deadlines != null) {
+				deadlines.remove(call);
+			}
+		}
+		if (!call.finish()) {
+			// it came too late, and its connection is being closed
+			abort(request, response);
 			throw timeout(null);
-		} catch (InterruptedException e) {
-			cancel(request, result, e);
-			throw e;
 		}
+		return convert(request, response);
 	}
 
 	private static SocketTimeoutException timeout(Throwable cause) {
 		SocketTimeoutException result = new SocketTimeoutException("Timeout while waiting for the response");
 		result.initCause(cause);
 		return result;
-	}
-
-	private static void cancel(HttpUriRequestBase request, CompletableFuture<ClassicHttpResponse> result, Exception reason) {
-		// if this comes too late, the response has to be released
-		result.completeExceptionally(reason);
-		request.cancel();
-	}
-
-	private void execute(HttpUriRequestBase request, InputStream body, CompletableFuture<ClassicHttpResponse> result) {
-		try (body) {
-			ClassicHttpResponse response = http.executeOpen(RoutingSupport.determineHost(request), request, null);
-			if (!result.complete(response)) {
-				abort(request, response);
-			}
-		} catch (IOException | HttpException | RuntimeException | LinkageError e) {
-			result.completeExceptionally(e);
-		}
 	}
 
 	private static void abort(HttpUriRequestBase request, ClassicHttpResponse response) {
@@ -172,6 +178,9 @@ final class ApacheConnector implements Connector {
 
 	@Override
 	public void close() {
+		if (deadlines != null) {
+			deadlines.close();
+		}
 		http.close(CloseMode.IMMEDIATE);
 	}
 }

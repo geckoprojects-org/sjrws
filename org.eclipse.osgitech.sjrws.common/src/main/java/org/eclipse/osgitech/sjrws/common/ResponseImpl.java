@@ -10,6 +10,8 @@
 package org.eclipse.osgitech.sjrws.common;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PushbackInputStream;
@@ -17,6 +19,8 @@ import java.io.Reader;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
 import java.net.URI;
+import java.time.Duration;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Map;
@@ -54,6 +58,8 @@ public final class ResponseImpl extends Response {
 	private InputStream stream;
 	private EntityReader reader;
 	private byte[] buffer;
+	/** Bytes, the largest entity which is collected in memory. */
+	private long maxBuffered = Long.MAX_VALUE;
 	private boolean consumed;
 	private boolean closed;
 
@@ -69,6 +75,116 @@ public final class ResponseImpl extends Response {
 		this(status, headers, null, NO_ANNOTATIONS);
 		this.stream = stream;
 		this.reader = reader;
+	}
+
+	/**
+	 * A received response from a server which is not trusted.
+	 *
+	 * @param maxBuffered bytes, the largest entity which is collected in memory: by {@link #bufferEntity()}, and for
+	 *                    every type which is not a stream that the application reads itself (CWE-770)
+	 */
+	public ResponseImpl(StatusType status, MultivaluedMap<String, Object> headers, InputStream stream, EntityReader reader,
+			long maxBuffered) {
+		this(status, headers, stream, reader);
+		this.maxBuffered = maxBuffered;
+	}
+
+	/** Fails as soon as more is read than the client may collect. */
+	private final class Limited extends FilterInputStream {
+
+		/** Bytes. Up to this an entity is read into an array of its announced length. */
+		private static final int SMALL = 16 * 1024;
+
+		private long rest = maxBuffered;
+		/** Negative if the server did not say it. */
+		private long length = -1;
+
+		Limited(InputStream in) {
+			super(in);
+			// an announced length that is too large is refused before anything of it is read
+			String announced = getHeaderString(HttpHeaders.CONTENT_LENGTH);
+			try {
+				if (announced != null) {
+					length = Long.parseLong(announced.trim());
+					if (length > maxBuffered) {
+						rest = -1;
+					}
+				}
+			} catch (NumberFormatException e) {
+				// then the bytes are counted
+			}
+		}
+
+		/**
+		 * The usual way to read a small entity. The method of the JDK takes 16 KB for each of them,
+		 * however small it is, and the announced length tells how much is needed.
+		 */
+		@Override
+		public byte[] readAllBytes() throws IOException {
+			if (length < 0 || length >= SMALL) {
+				return super.readAllBytes();
+			}
+			byte[] announced = readNBytes((int) length);
+			int next = announced.length < length ? -1 : read();
+			if (next < 0) {
+				return announced;
+			}
+			// more than announced, which no transport delivers
+			ByteArrayOutputStream all = new ByteArrayOutputStream();
+			all.write(announced);
+			all.write(next);
+			all.write(super.readAllBytes());
+			return all.toByteArray();
+		}
+
+		private void check() throws IOException {
+			if (rest < 0) {
+				throw tooLarge();
+			}
+		}
+
+		private int count(int n) throws IOException {
+			if (n > 0 && (rest -= n) < 0) {
+				throw tooLarge();
+			}
+			return n;
+		}
+
+		@Override
+		public int read() throws IOException {
+			check();
+			int b = in.read();
+			count(b < 0 ? 0 : 1);
+			return b;
+		}
+
+		@Override
+		public int read(byte[] bytes, int offset, int length) throws IOException {
+			check();
+			// one byte more than allowed shows that there is more
+			return count(in.read(bytes, offset, (int) Math.min(length, Math.max(rest, 0) + 1)));
+		}
+
+		@Override
+		public long skip(long n) throws IOException {
+			check();
+			long skipped = in.skip(Math.min(n, Math.max(rest, 0) + 1));
+			if ((rest -= skipped) < 0) {
+				throw tooLarge();
+			}
+			return skipped;
+		}
+
+		@Override
+		public boolean markSupported() {
+			return false;
+		}
+	}
+
+	private IOException tooLarge() {
+		return new IOException("The entity of the response is larger than " + maxBuffered + " bytes, the most that is "
+				+ "collected in memory. Nothing of it is returned and the connection is closed. Read the entity as an "
+				+ "InputStream, or raise sjrws.client.max.entity.size");
 	}
 
 	/** The response itself, or a copy of one which was not created by this implementation. */
@@ -174,10 +290,11 @@ public final class ResponseImpl extends Response {
 		if (consumed && buffer == null) {
 			throw new IllegalStateException("The entity was already consumed");
 		}
-		InputStream in = buffer == null ? stream : new ByteArrayInputStream(buffer);
 		consumed = true;
 		boolean streaming = InputStream.class.isAssignableFrom(type) || Reader.class.isAssignableFrom(type)
 				|| AutoCloseable.class.isAssignableFrom(type);
+		InputStream in = buffer != null ? new ByteArrayInputStream(buffer)
+				: streaming || maxBuffered == Long.MAX_VALUE ? stream : new Limited(stream);
 		boolean success = false;
 		try {
 			T result = (T) reader.read(type, genericType, readAnnotations == null ? NO_ANNOTATIONS : readAnnotations, in);
@@ -236,14 +353,46 @@ public final class ResponseImpl extends Response {
 		}
 		if (buffer == null) {
 			try {
-				buffer = stream.readAllBytes();
+				buffer = (maxBuffered == Long.MAX_VALUE ? stream : new Limited(stream)).readAllBytes();
 			} catch (IOException e) {
+				consumed = true;
 				throw new ProcessingException(e);
 			} finally {
 				closeStream();
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Keeps the beginning of the entity and closes the stream, for a response whose entity nobody asked for.
+	 * Unlike {@link #bufferEntity()} it never fails: what does not come in time or is too much is left out.
+	 *
+	 * @param max     bytes to keep at most
+	 * @param timeout how long to read at most, zero for no limit. A single read which blocks is not ended by this
+	 */
+	public void bufferPrefix(int max, Duration timeout) {
+		if (closed || stream == null || buffer != null || consumed) {
+			return;
+		}
+		ByteArrayOutputStream kept = new ByteArrayOutputStream();
+		long start = System.nanoTime();
+		try {
+			// one byte more, so that the end of an entity which fits is seen and the connection can be used again
+			byte[] block = new byte[Math.min(max + 1, 8 * 1024)];
+			while (kept.size() <= max && (timeout.isZero() || System.nanoTime() - start < timeout.toNanos())) {
+				int n = stream.read(block, 0, Math.min(block.length, max + 1 - kept.size()));
+				if (n < 0) {
+					break;
+				}
+				kept.write(block, 0, n);
+			}
+		} catch (IOException e) {
+			// the part is all there is
+		} finally {
+			closeStream();
+		}
+		buffer = kept.size() > max ? Arrays.copyOf(kept.toByteArray(), max) : kept.toByteArray();
 	}
 
 	private void open() {

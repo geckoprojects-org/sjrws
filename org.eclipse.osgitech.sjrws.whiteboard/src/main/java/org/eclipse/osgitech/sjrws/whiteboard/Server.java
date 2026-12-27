@@ -56,7 +56,9 @@ final class Server {
 		ServerOptions options = transport.adapt(settings.options());
 		Router router = new Router(options);
 		Server result = new Server(transport, settings, router, connect(transport, options, router));
-		LOG.log(Level.INFO, "The whiteboard is available at {0}", String.join(", ", result.endpoints()));
+		String[] endpoints = result.endpoints();
+		LOG.log(Level.INFO, "The whiteboard is available at {0}",
+				endpoints.length == 0 ? "the web server it is registered with, which has not published an address" : String.join(", ", endpoints));
 		if (result.isLocal()) {
 			LOG.log(Level.INFO, "It can only be reached from this computer or container. For access from the network, set {0}=0.0.0.0",
 					ServerOptions.HOST);
@@ -67,7 +69,7 @@ final class Server {
 	/** Whether our own server only listens on the loopback interface. */
 	private boolean isLocal() {
 		try {
-			return connector.endpoints().isEmpty() && InetAddress.getByName(settings.options().host()).isLoopbackAddress();
+			return connector.endpoints().isEmpty() && connector.port() >= 0 && InetAddress.getByName(settings.options().host()).isLoopbackAddress();
 		} catch (UnknownHostException e) {
 			return false;
 		}
@@ -89,19 +91,33 @@ final class Server {
 		}
 	}
 
-	boolean isCurrent(ServerTransport wantedTransport, Settings wantedSettings) {
-		return uses(wantedTransport) && settings.equals(wantedSettings);
+	/** Whether it can go on with other settings, see {@link #with}. */
+	boolean canUse(ServerTransport wantedTransport, Settings wantedSettings) {
+		return uses(wantedTransport) && settings.sameServer(wantedSettings);
+	}
+
+	boolean hasRuntimeProperties(Settings wantedSettings) {
+		return settings.sameRuntimeProperties(wantedSettings);
+	}
+
+	/** The same server with other properties for the runtime service. No connection is touched. */
+	Server with(Settings other) {
+		return new Server(transport, new Settings(other.runtimeProperties(), settings.options(), settings.context()), router,
+				connector);
 	}
 
 	boolean uses(ServerTransport other) {
 		return transport == other;
 	}
 
+	/** Whether the server it was added to has other addresses now, so that it has to be started again. */
+	boolean isStale() {
+		return connector.isStale();
+	}
+
 	/** The path in front of the paths of all applications. */
 	String context() {
-		List<URI> given = connector.endpoints();
-		String outer = given.isEmpty() ? "" : ApplicationHandler.normalizeBase(given.get(0).getPath());
-		return outer + settings.context();
+		return connector.outerPath() + settings.context();
 	}
 
 	void setApplications(Collection<ApplicationHandler> applications) {
@@ -124,6 +140,10 @@ final class Server {
 		List<URI> given = connector.endpoints();
 		if (!given.isEmpty()) {
 			return given.stream().map(u -> u.resolve(context() + "/").toString()).toArray(String[]::new);
+		}
+		if (connector.port() < 0) {
+			// registered with a web server of others, which has no address to publish
+			return new String[0];
 		}
 		ServerOptions options = settings.options();
 		String end = ":" + connector.port() + settings.context() + "/";

@@ -49,6 +49,28 @@ public interface ServerTransport {
 		}
 
 		/**
+		 * Whether the server has to be started again, because the {@link #endpoints()} it was started
+		 * with are no longer those of the server it was added to. In OSGi the transport modifies the
+		 * properties of its service when that can be the case.
+		 */
+		default boolean isStale() {
+			return false;
+		}
+
+		/**
+		 * The path of the web server in front of the paths of all applications, if the server is the one
+		 * of others. The default is the path of the first of the {@link #endpoints()}.
+		 *
+		 * @return "" for none, otherwise with a leading and without a trailing slash
+		 */
+		default String outerPath() {
+			List<URI> all = endpoints();
+			String path = all.isEmpty() ? null : all.get(0).getPath();
+			return path == null || path.equals("/") ? "" : path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+		}
+
+
+		/**
 		 * Stops the server and releases all of its threads and ports before it returns.
 		 *
 		 * @param graceSeconds how long running requests may take to complete
@@ -61,7 +83,8 @@ public interface ServerTransport {
 	 *
 	 * @param handler processes the requests
 	 * @param options address, limits and TLS settings. The transport has to apply all of them
-	 * @throws IOException if the server cannot be started, nothing must be left behind
+	 * @throws UnavailableException if it cannot be started until the options or the environment change
+	 * @throws IOException          if the server cannot be started, nothing must be left behind
 	 */
 	Connector start(RequestHandler handler, ServerOptions options) throws IOException;
 

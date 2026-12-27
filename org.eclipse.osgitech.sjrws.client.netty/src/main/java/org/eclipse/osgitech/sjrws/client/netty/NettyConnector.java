@@ -11,6 +11,7 @@ package org.eclipse.osgitech.sjrws.client.netty;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -73,7 +74,8 @@ final class NettyConnector implements Connector {
 	private final ClientOptions options;
 	private final EventLoopGroup loop = new MultiThreadIoEventLoopGroup(1, new DefaultThreadFactory("sjrws-client-netty", true),
 			NioIoHandler.newFactory());
-	private final Map<Address, ConcurrentLinkedDeque<Connection>> idle = new ConcurrentHashMap<>();
+	/** By server. An entry goes with the last connection to its server. */
+	final Map<Address, ConcurrentLinkedDeque<Connection>> idle = new ConcurrentHashMap<>();
 	private final Set<Channel> open = ConcurrentHashMap.newKeySet();
 	private volatile boolean closed;
 
@@ -102,6 +104,14 @@ final class NettyConnector implements Connector {
 				}
 			}
 			return new Exchange(connect(address, deadline)).send(request, address, absolute, deadline);
+		} catch (InterruptedIOException e) {
+			// the caller reads the entity, and an entity which waits reports an interrupt like this
+			if (Thread.interrupted()) {
+				InterruptedException interrupted = new InterruptedException();
+				interrupted.initCause(e);
+				throw interrupted;
+			}
+			throw e;
 		}
 	}
 
@@ -120,16 +130,22 @@ final class NettyConnector implements Connector {
 
 	/** Called when a request is complete. */
 	void release(Address address, Connection connection) {
-		idle.computeIfAbsent(address, a -> new ConcurrentLinkedDeque<>()).addLast(connection);
+		// inside, so that it cannot be added to a list which remove() drops at the same time
+		idle.compute(address, (a, all) -> {
+			ConcurrentLinkedDeque<Connection> list = all == null ? new ConcurrentLinkedDeque<>() : all;
+			list.addLast(connection);
+			return list;
+		});
 		if (closed) {
 			connection.close();
 		}
 	}
 
 	void remove(Address address, Connection connection) {
+		// without the entry of a server which is not used any more, the map would grow with every address
 		idle.computeIfPresent(address, (a, all) -> {
 			all.remove(connection);
-			return all;
+			return all.isEmpty() ? null : all;
 		});
 	}
 
@@ -161,7 +177,9 @@ final class NettyConnector implements Connector {
 		Bootstrap bootstrap = new Bootstrap().group(loop).channel(NioSocketChannel.class)
 				.resolver(NoopAddressResolverGroup.INSTANCE)
 				.option(ChannelOption.CONNECT_TIMEOUT_MILLIS, (int) Math.min(Integer.MAX_VALUE, options.connectTimeout().toMillis()))
-				.option(ChannelOption.AUTO_READ, false).option(ChannelOption.TCP_NODELAY, true)
+				.option(ChannelOption.AUTO_READ, false)
+				// a failed write must not close the connection before the response is read, which explains it
+				.option(ChannelOption.AUTO_CLOSE, false).option(ChannelOption.TCP_NODELAY, true)
 				.handler(new ChannelInitializer<>() {
 
 					@Override

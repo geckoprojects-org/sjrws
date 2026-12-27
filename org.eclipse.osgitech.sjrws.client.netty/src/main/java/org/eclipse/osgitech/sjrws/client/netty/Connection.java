@@ -10,6 +10,7 @@
 package org.eclipse.osgitech.sjrws.client.netty;
 
 import java.io.IOException;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import org.eclipse.osgitech.sjrws.client.netty.NettyConnector.Address;
@@ -46,6 +47,12 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	private boolean interim;
 	private boolean keepAlive;
 	private boolean uploading;
+	/** Whether something could not be sent. The connection stays open for the response, but is not used again. */
+	private boolean broken;
+	/** Whether the connection is free again as soon as nothing else has arrived together with the response. */
+	private boolean releasing;
+	/** Whether something of the current request was handed to the connection; a response cannot be older. */
+	private volatile boolean asked;
 
 	Connection(NettyConnector connector, Address address) {
 		this.connector = connector;
@@ -65,6 +72,7 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	}
 
 	synchronized void start(Exchange next) {
+		asked = false;
 		exchange = next;
 	}
 
@@ -73,7 +81,8 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	}
 
 	ChannelFuture write(Object message) {
-		return context.writeAndFlush(message);
+		asked = true;
+		return context.writeAndFlush(message).addListener(sent -> broken |= !sent.isSuccess());
 	}
 
 	void read() {
@@ -84,14 +93,24 @@ final class Connection extends ChannelInboundHandlerAdapter {
 		context.close();
 	}
 
-	/** Closes the connection, unless it was already released and may be used by another request. */
+	/**
+	 * Closes the connection, unless it was already released and may be used by another request. The I/O
+	 * thread decides, as it is the one that releases: between a check and the closing in another thread
+	 * the end of the response could arrive, and the next request would get a connection that is closed
+	 * under it.
+	 */
 	void abort(Exchange owner) {
-		synchronized (this) {
-			if (exchange != owner) {
-				return;
+		if (context.executor().inEventLoop()) {
+			if (exchange() == owner) {
+				context.close();
+			}
+		} else {
+			try {
+				context.executor().execute(() -> abort(owner));
+			} catch (RejectedExecutionException e) {
+				// the connector is closed, and its connections with it
 			}
 		}
-		context.close();
 	}
 
 	/** The connection cannot be used again before the request is sent completely. */
@@ -105,7 +124,12 @@ final class Connection extends ChannelInboundHandlerAdapter {
 			Exchange current = exchange();
 			if (current == null) {
 				// nobody asked for this
+				releasing = false;
 				ctx.close();
+			} else if (!asked) {
+				// it was on its way before the request, so it is not its response (CWE-444)
+				ctx.close();
+				current.fail(new IOException("The server sent a response nobody asked for, the connection is not used"));
 			} else if (message instanceof HttpObject object) {
 				receive(ctx, current, object);
 			}
@@ -134,8 +158,12 @@ final class Connection extends ChannelInboundHandlerAdapter {
 			current.receive(ByteBufUtil.getBytes(content.content()));
 		}
 		if (object instanceof LastHttpContent) {
-			if (keepAlive && !uploading) {
-				release(ctx);
+			if (keepAlive && !uploading && !broken) {
+				// what arrived together with the response is only known when this read is complete
+				synchronized (this) {
+					exchange = null;
+				}
+				releasing = true;
 			} else {
 				synchronized (this) {
 					exchange = null;
@@ -174,6 +202,10 @@ final class Connection extends ChannelInboundHandlerAdapter {
 
 	@Override
 	public void channelReadComplete(ChannelHandlerContext ctx) {
+		if (releasing) {
+			releasing = false;
+			release(ctx);
+		}
 		Exchange current = exchange();
 		// without a pending read, nobody would notice that the server closes an unused connection
 		if (current == null || current.arrived()) {

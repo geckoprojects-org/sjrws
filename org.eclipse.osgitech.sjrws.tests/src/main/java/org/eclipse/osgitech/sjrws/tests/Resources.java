@@ -10,17 +10,24 @@
 package org.eclipse.osgitech.sjrws.tests;
 
 import java.io.IOException;
+import java.lang.annotation.Annotation;
+import java.lang.reflect.Type;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.container.AsyncResponse;
 import jakarta.ws.rs.container.Suspended;
 import jakarta.ws.rs.core.Application;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.ext.ExceptionMapper;
+import jakarta.ws.rs.ext.ParamConverter;
+import jakarta.ws.rs.ext.ParamConverterProvider;
 import jakarta.ws.rs.ext.WriterInterceptor;
 import jakarta.ws.rs.ext.WriterInterceptorContext;
 import jakarta.ws.rs.sse.Sse;
@@ -56,7 +63,13 @@ final class Resources {
 
 		@GET
 		public String get() throws InterruptedException {
-			entered.countDown();
+			synchronized (this) {
+				if (entered.getCount() == 0) {
+					// only the first request is slow, one that asks whether the resource still exists must not wait
+					return "again";
+				}
+				entered.countDown();
+			}
 			release.await(15, TimeUnit.SECONDS);
 			return "done";
 		}
@@ -115,6 +128,79 @@ final class Resources {
 		public void aroundWriteTo(WriterInterceptorContext context) throws IOException {
 			context.setEntity(text + context.getEntity());
 			context.proceed();
+		}
+	}
+
+	@Path("other")
+	public static class Other {
+
+		@GET
+		public String get() {
+			return "other";
+		}
+	}
+
+	/** Cannot be injected, so no application can be set up with it. */
+	public static class BrokenMapper implements ExceptionMapper<IllegalStateException> {
+
+		@Context
+		public void setApplication(Application application) {
+			throw new IllegalStateException("boom");
+		}
+
+		@Override
+		public Response toResponse(IllegalStateException exception) {
+			return Response.serverError().build();
+		}
+	}
+
+	/** Does not react to interrupts, like code that waits for a device. */
+	@Path("stubborn")
+	public static class Stubborn {
+
+		final CountDownLatch entered = new CountDownLatch(1);
+		volatile boolean release;
+
+		@GET
+		public String get() {
+			entered.countDown();
+			long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
+			while (!release && System.nanoTime() < end) {
+				try {
+					Thread.sleep(20);
+				} catch (InterruptedException e) {
+					// ignored on purpose
+				}
+			}
+			return "done";
+		}
+	}
+
+	public record Token(String text) {
+
+		public static Token valueOf(String text) {
+			return new Token(text);
+		}
+	}
+
+	@Path("converted")
+	public static class Converted {
+
+		@GET
+		public String get(@QueryParam("token") Token token) {
+			return String.valueOf(token);
+		}
+	}
+
+	/** Only fails for a resource which has a parameter of the type {@link Token}. */
+	public static class BrokenConverters implements ParamConverterProvider {
+
+		@Override
+		public <T> ParamConverter<T> getConverter(Class<T> rawType, Type genericType, Annotation[] annotations) {
+			if (rawType == Token.class) {
+				throw new IllegalStateException("no tokens");
+			}
+			return null;
 		}
 	}
 

@@ -85,17 +85,18 @@ public final class Variants {
 			return 1;
 		}
 		String tag = language.toLanguageTag().toLowerCase(Locale.ROOT);
-		double wildcard = 0;
+		// the longest range which matches decides (RFC 4647, 3.3.1), so that "en-gb;q=0, en" excludes British English
+		double quality = 0;
+		int length = -1;
 		for (Weighted candidate : accepted) {
 			String range = candidate.value().toLowerCase(Locale.ROOT);
-			if (tag.equals(range) || tag.startsWith(range + '-') || range.startsWith(tag + '-')) {
-				return candidate.quality();
-			}
-			if ("*".equals(range)) {
-				wildcard = candidate.quality();
+			boolean matches = "*".equals(range) ? length < 0 : tag.equals(range) || tag.startsWith(range + '-');
+			if (matches && range.length() > length) {
+				quality = candidate.quality();
+				length = "*".equals(range) ? 0 : range.length();
 			}
 		}
-		return wildcard;
+		return quality;
 	}
 
 	private static double encodingQuality(List<Weighted> accepted, String encoding) {

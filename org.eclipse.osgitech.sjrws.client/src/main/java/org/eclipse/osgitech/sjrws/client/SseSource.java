@@ -9,7 +9,6 @@
  */
 package org.eclipse.osgitech.sjrws.client;
 
-import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import org.eclipse.osgitech.sjrws.common.HeaderDelegates;
+import org.eclipse.osgitech.sjrws.common.ResponseImpl;
 
 import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.client.WebTarget;
@@ -36,6 +36,8 @@ public final class SseSource implements SseEventSource {
 
 	/** A single event cannot fill the memory (CWE-770). */
 	private static final int MAX_EVENT_SIZE = 1024 * 1024;
+	/** Milliseconds. A server can ask for patience, but not silence the source for ever. */
+	private static final long MAX_RETRY_AFTER = 60 * 60 * 1000;
 
 	private record Listener(Consumer<InboundSseEvent> onEvent, Consumer<Throwable> onError, Runnable onComplete) {
 	}
@@ -44,11 +46,12 @@ public final class SseSource implements SseEventSource {
 	private final List<Listener> listeners = new CopyOnWriteArrayList<>();
 	private final CountDownLatch connected = new CountDownLatch(1);
 	private volatile long reconnectDelay;
+	/** Milliseconds the server asked for with its last response, only for the next attempt. Negative if it did not. */
+	private long retryAfter = -1;
 	private volatile Response response;
 	private volatile boolean closed;
 	private Thread thread;
 	private String lastEventId;
-	private boolean afterReturn;
 
 	private SseSource(TargetImpl target, long reconnectDelay) {
 		this.target = target;
@@ -130,7 +133,9 @@ public final class SseSource implements SseEventSource {
 	private void run() {
 		try {
 			while (!closed && connect()) {
-				Thread.sleep(reconnectDelay);
+				long delay = retryAfter < 0 ? reconnectDelay : retryAfter;
+				retryAfter = -1;
+				Thread.sleep(delay);
 			}
 		} catch (InterruptedException e) {
 			// closed while waiting
@@ -147,51 +152,69 @@ public final class SseSource implements SseEventSource {
 
 	/** @return whether to connect again */
 	private boolean connect() {
-		InvocationBuilder request = (InvocationBuilder) target.request(MediaType.SERVER_SENT_EVENTS_TYPE);
-		request.header(HttpHeaders.CACHE_CONTROL, "no-cache");
-		if (lastEventId != null) {
-			request.header(HttpHeaders.LAST_EVENT_ID_HEADER, lastEventId);
-		}
-		try (Response current = request.build("GET").invoke(true)) {
-			response = current;
-			if (closed || current.getStatus() == 204) {
-				return false;
+		try {
+			InvocationBuilder request = (InvocationBuilder) target.request(MediaType.SERVER_SENT_EVENTS_TYPE);
+			request.header(HttpHeaders.CACHE_CONTROL, "no-cache");
+			if (lastEventId != null) {
+				request.header(HttpHeaders.LAST_EVENT_ID_HEADER, lastEventId);
 			}
-			if (current.getStatus() == 503 && current.getHeaderString(HttpHeaders.RETRY_AFTER) != null) {
-				reconnectDelay = retryAfter(current.getHeaderString(HttpHeaders.RETRY_AFTER));
-				return true;
+			try (ResponseImpl current = request.build("GET").invoke(true)) {
+				response = current;
+				return !closed && receive(current);
 			}
-			if (current.getStatus() != 200) {
-				current.bufferEntity();
-				error(InvocationImpl.exception(current));
-				return false;
-			}
-			if (!MediaType.SERVER_SENT_EVENTS_TYPE.isCompatible(current.getMediaType())) {
-				error(new ProcessingException("The response is not an event stream"));
-				return false;
-			}
-			connected.countDown();
-			try (InputStream in = new BufferedInputStream(current.readEntity(InputStream.class))) {
-				read(in);
-			}
-			return true;
+		} catch (IllegalStateException e) {
+			// the client is closed or was replaced, and that does not change
+			return failed(e, false);
 		} catch (IOException | RuntimeException e) {
-			if (!closed) {
-				error(e);
-			}
-			return !closed;
+			return failed(e, !(e.getCause() instanceof IllegalStateException));
 		} finally {
 			connected.countDown();
 		}
 	}
 
+	private boolean failed(Exception failure, boolean again) {
+		if (!closed) {
+			error(failure);
+		}
+		return again && !closed;
+	}
+
+	/** @return whether to connect again */
+	private boolean receive(ResponseImpl current) throws IOException {
+		if (current.getStatus() == 204) {
+			return false;
+		}
+		if (current.getStatus() == 503 && current.getHeaderString(HttpHeaders.RETRY_AFTER) != null) {
+			retryAfter = retryAfter(current.getHeaderString(HttpHeaders.RETRY_AFTER));
+			return true;
+		}
+		if (current.getStatus() != 200) {
+			// only its beginning: the server can send an error without an end
+			error(InvocationImpl.exception(InvocationImpl.buffered(target.client(), current)));
+			return false;
+		}
+		if (!MediaType.SERVER_SENT_EVENTS_TYPE.isCompatible(current.getMediaType())) {
+			error(new ProcessingException("The response is not an event stream, so the event source ends. Check the address: "
+					+ "the resource has to produce " + MediaType.SERVER_SENT_EVENTS));
+			return false;
+		}
+		connected.countDown();
+		try (InputStream in = current.readEntity(InputStream.class)) {
+			read(new Lines(in));
+		}
+		return true;
+	}
+
+	/** @return milliseconds, never more than {@link #MAX_RETRY_AFTER} */
 	private static long retryAfter(String value) {
+		long seconds;
 		try {
-			return Math.max(0, Long.parseLong(value.trim())) * 1000;
+			seconds = Long.parseLong(value.trim());
 		} catch (NumberFormatException e) {
 			Date date = HeaderDelegates.parseDate(value);
-			return Math.max(0, date.getTime() - System.currentTimeMillis());
+			return Math.clamp(date.getTime() - System.currentTimeMillis(), 0, MAX_RETRY_AFTER);
 		}
+		return Math.clamp(seconds, 0, MAX_RETRY_AFTER / 1000) * 1000;
 	}
 
 	private void error(Throwable failure) {
@@ -203,13 +226,13 @@ public final class SseSource implements SseEventSource {
 	}
 
 	/** Parses the stream, see the section on interpreting an event stream in the HTML standard. */
-	private void read(InputStream in) throws IOException {
+	private void read(Lines in) throws IOException {
 		StringBuilder data = null;
 		StringBuilder comment = null;
 		String name = null;
 		String id = null;
 		long delay = -1;
-		for (String line = line(in); line != null && !closed; line = line(in)) {
+		for (String line = in.next(); line != null && !closed; line = in.next()) {
 			if (line.isEmpty()) {
 				if (data != null || comment != null || name != null || id != null || delay >= 0) {
 					InboundEvent event = new InboundEvent(target, id == null ? lastEventId : id, name,
@@ -264,28 +287,77 @@ public final class SseSource implements SseEventSource {
 		return sb.append(value);
 	}
 
-	/** Lines can end with CR, LF or both. */
-	private String line(InputStream in) throws IOException {
-		ByteArrayOutputStream bytes = new ByteArrayOutputStream(80);
-		for (int b = in.read(); b >= 0; b = in.read()) {
-			if (b == '\n' && afterReturn && bytes.size() == 0) {
-				// second half of a CRLF
-				afterReturn = false;
-				continue;
-			}
-			afterReturn = b == '\r';
-			if (b == '\n') {
-				return bytes.toString(StandardCharsets.UTF_8);
-			}
-			if (b == '\r') {
-				return bytes.toString(StandardCharsets.UTF_8);
-			}
-			if (bytes.size() >= MAX_EVENT_SIZE) {
-				throw new IOException("The event is too large");
-			}
-			bytes.write(b);
+	/**
+	 * The lines of a stream. Reads what has arrived in one piece and searches the ends in it: asking the
+	 * stream for every byte costs several times the work for the usual small events.
+	 */
+	private static final class Lines {
+
+		private final InputStream in;
+		private final byte[] block = new byte[8 * 1024];
+		private int position;
+		private int limit;
+		private boolean afterReturn;
+
+		Lines(InputStream in) {
+			this.in = in;
 		}
-		return null;
+
+		/**
+		 * Lines can end with CR, LF or both.
+		 *
+		 * @return {@code null} at the end of the stream, a line without its end is dropped then
+		 */
+		String next() throws IOException {
+			// only for a line that does not end in the block where it began
+			ByteArrayOutputStream begun = null;
+			for (;;) {
+				if (position == limit) {
+					// returns as soon as something is there, so an event is not kept back until the block is full
+					int n = in.read(block, 0, block.length);
+					if (n < 0) {
+						return null;
+					}
+					position = 0;
+					limit = n;
+					continue;
+				}
+				if (afterReturn) {
+					afterReturn = false;
+					if (block[position] == '\n') {
+						// second half of a CRLF
+						position++;
+						continue;
+					}
+				}
+				int end = position;
+				while (end < limit && block[end] != '\n' && block[end] != '\r') {
+					end++;
+				}
+				int length = end - position;
+				if ((begun == null ? 0 : begun.size()) + length > MAX_EVENT_SIZE) {
+					throw new IOException("The event is too large");
+				}
+				if (end == limit) {
+					if (begun == null) {
+						begun = new ByteArrayOutputStream(Math.max(2 * length, 80));
+					}
+					begun.write(block, position, length);
+					position = limit;
+					continue;
+				}
+				String line;
+				if (begun == null) {
+					line = new String(block, position, length, StandardCharsets.UTF_8);
+				} else {
+					begun.write(block, position, length);
+					line = begun.toString(StandardCharsets.UTF_8);
+				}
+				afterReturn = block[end] == '\r';
+				position = end + 1;
+				return line;
+			}
+		}
 	}
 
 	@Override

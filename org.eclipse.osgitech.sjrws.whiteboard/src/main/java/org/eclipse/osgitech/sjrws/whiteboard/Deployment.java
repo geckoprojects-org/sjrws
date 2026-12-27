@@ -10,6 +10,7 @@
 package org.eclipse.osgitech.sjrws.whiteboard;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -98,39 +99,111 @@ final class Deployment {
 
 	private void build(String context) throws Failure {
 		Application application = target.application.holder == null ? new Application() : (Application) use(target.application);
-		Config config = new Config(RuntimeType.SERVER);
-		List<ResourceClass> resources = new ArrayList<>();
-		try {
-			application.getProperties().forEach(config::setProperty);
-			config.setProperty(JakartarsWhiteboardConstants.JAKARTA_RS_APPLICATION_SERVICE_PROPERTIES,
-					Collections.unmodifiableMap(target.application.selectable));
-			ApplicationHandler.addComponents(application, config, resources);
-			ownModels.addAll(resources);
-		} catch (RuntimeException | LinkageError e) {
-			throw invalid(target.application, e);
-		}
 		for (Candidate extension : target.extensions) {
-			config.registerService(use(extension), Extensions.contracts(extension.holder));
+			use(extension);
 		}
+		List<ResourceClass> services = new ArrayList<>(target.resources.size());
 		for (Candidate resource : target.resources) {
+			retain(resource);
 			try {
 				ResourceClass model = ResourceClass.of(resource.holder.type(), new Instances(resource.holder));
 				if (model.pattern() == null) {
 					throw new IllegalArgumentException(model.type().getName() + " has no @Path annotation");
 				}
 				models.put(model, resource);
-				resources.add(model);
+				services.add(model);
 			} catch (RuntimeException | LinkageError e) {
 				throw invalid(resource, e);
 			}
 		}
 		try {
-			handler = new ApplicationHandler(context + target.base, application, config, resources, List.of(new PromiseAdapter()));
+			handler = handler(context, application, target.extensions, services, ownModels);
 		} catch (InvalidComponentException e) {
 			throw invalid(owner(e.component()), e.getCause());
 		} catch (RuntimeException | LinkageError e) {
-			throw invalid(target.application, e);
+			throw invalid(culprit(context, application, services), e);
 		}
+	}
+
+	/** Requests share the instance of a resource which has no prototype scope. */
+	private static void retain(Candidate resource) throws Failure {
+		boolean available;
+		try {
+			available = resource.holder.retain();
+		} catch (RuntimeException | LinkageError e) {
+			throw new Failure(resource, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, e);
+		}
+		if (!available) {
+			throw new Failure(resource, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, null);
+		}
+	}
+
+	/**
+	 * Calls the application and the extensions, so everything can fail here.
+	 *
+	 * @param own collects the resources of the application itself
+	 */
+	private ApplicationHandler handler(String context, Application application, List<Candidate> extensions,
+			List<ResourceClass> services, Collection<ResourceClass> own) {
+		Config config = new Config(RuntimeType.SERVER);
+		List<ResourceClass> resources = new ArrayList<>();
+		application.getProperties().forEach(config::setProperty);
+		config.setProperty(JakartarsWhiteboardConstants.JAKARTA_RS_APPLICATION_SERVICE_PROPERTIES,
+				Collections.unmodifiableMap(target.application.selectable));
+		ApplicationHandler.addComponents(application, config, resources);
+		own.addAll(resources);
+		for (Candidate extension : extensions) {
+			config.registerService(instances.get(extension), Extensions.contracts(extension.holder));
+		}
+		resources.addAll(services);
+		return new ApplicationHandler(context + target.base, target.base, application, config, resources, List.of(new PromiseAdapter()));
+	}
+
+	private boolean fails(String context, Application application, List<Candidate> extensions, List<ResourceClass> services) {
+		try {
+			// a set-up that works is given up again, so its providers are cleaned up
+			handler(context, application, extensions, services, new ArrayList<>()).retire(() -> {
+			});
+			return false;
+		} catch (RuntimeException | LinkageError e) {
+			return true;
+		}
+	}
+
+	/**
+	 * Finds the service because of which the application cannot be set up, when the failure does not
+	 * tell it: the application is set up again with more and more of its services, and the first one
+	 * with which it fails is the one. Otherwise one broken extension would take the application and
+	 * all others it selects with it. Only runs after a failure, each attempt is as expensive as a deployment.
+	 */
+	private Candidate culprit(String context, Application application, List<ResourceClass> services) {
+		List<Candidate> extensions = target.extensions;
+		if (extensions.isEmpty() && services.isEmpty() || fails(context, application, List.of(), List.of())) {
+			return target.application;
+		}
+		Candidate extension = firstFailing(context, application, List.of());
+		if (extension != null) {
+			return extension;
+		}
+		for (int i = 1; i <= services.size(); i++) {
+			List<ResourceClass> some = services.subList(0, i);
+			if (fails(context, application, extensions, some)) {
+				// an extension can fail only for this resource, for example a ParamConverterProvider
+				extension = fails(context, application, List.of(), some) ? null : firstFailing(context, application, some);
+				return extension != null ? extension : models.get(some.get(i - 1));
+			}
+		}
+		// only fails sometimes
+		return target.application;
+	}
+
+	private Candidate firstFailing(String context, Application application, List<ResourceClass> services) {
+		for (int i = 1; i <= target.extensions.size(); i++) {
+			if (fails(context, application, target.extensions.subList(0, i), services)) {
+				return target.extensions.get(i - 1);
+			}
+		}
+		return null;
 	}
 
 	/** The service a component comes from. Those without a service of their own belong to the application. */

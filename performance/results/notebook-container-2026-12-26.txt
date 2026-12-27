@@ -1,0 +1,82 @@
+# Notebook (x86_64, 16 cores, 30 GB), podman containers with performance/run.sh, 2026-12-26, three runs
+# the load generator ran on the same machine without fixed cores
+##### 512m 2
+== sjrws: 13 bundles, 1424 KB, 512m, 2 processors
+start: rssKB=80732 heapKB=6948 metaKB=18484 threads=21 peak=21 classes=3589 changes=1 uptime=683
+/perf/hello/x?q=1, 32 connections: 67362 requests/s, p50 0,3 ms, p99 3,2 ms, 503: 0, errors: 0
+/perf/hello/x?q=1, 200 connections: 62975 requests/s, p50 2,3 ms, p99 19,6 ms, 503: 0, errors: 0
+/perf/slow, 60 connections: 300 requests/s, p50 200,8 ms, p99 203,3 ms, 503: 0, errors: 0
+end: rssKB=133856 heapKB=6594 metaKB=21634 threads=21 peak=21 classes=3614 changes=1 uptime=24637
+== jersey: 42 bundles, 10016 KB, 512m, 2 processors
+start: rssKB=108204 heapKB=11986 metaKB=29197 threads=26 peak=27 classes=5119 changes=2 uptime=1161
+/rest/perf/hello/x?q=1, 32 connections: 5586 requests/s, p50 1,1 ms, p99 82,5 ms, 503: 0, errors: 0
+/rest/perf/hello/x?q=1, 200 connections: 13304 requests/s, p50 5,1 ms, p99 68,2 ms, 503: 0, errors: 0
+/rest/perf/slow, 60 connections: 300 requests/s, p50 200,6 ms, p99 205,7 ms, 503: 0, errors: 0
+end: rssKB=217092 heapKB=12688 metaKB=33739 threads=217 peak=217 classes=5152 changes=2 uptime=25075
+##### 128m 1
+== sjrws: 13 bundles, 1424 KB, 128m, 1 processors
+start: rssKB=72676 heapKB=6975 metaKB=15767 threads=19 peak=19 classes=3578 changes=1 uptime=812
+/perf/hello/x?q=1, 32 connections: 22156 requests/s, p50 0,8 ms, p99 22,9 ms, 503: 0, errors: 0
+/perf/hello/x?q=1, 200 connections: 20445 requests/s, p50 5,8 ms, p99 45,1 ms, 503: 0, errors: 0
+/perf/slow, 60 connections: 300 requests/s, p50 201,7 ms, p99 206,6 ms, 503: 0, errors: 0
+end: rssKB=87324 heapKB=6140 metaKB=17152 threads=19 peak=19 classes=3576 changes=1 uptime=24647
+== jersey: 42 bundles, 10016 KB, 128m, 1 processors
+start: rssKB=91184 heapKB=11967 metaKB=24612 threads=24 peak=25 classes=5120 changes=2 uptime=1768
+/rest/perf/hello/x?q=1, 32 connections: 4520 requests/s, p50 1,0 ms, p99 84,3 ms, 503: 0, errors: 0
+/rest/perf/hello/x?q=1, 200 connections: 490 requests/s, p50 101,9 ms, p99 439,3 ms, 503: 0, errors: 2068363
+/rest/perf/slow, 60 connections: 0 requests/s, p50 -1,0 ms, p99 -1,0 ms, 503: 0, errors: 1977658
+end: the server is gone
+
+##### Lauf 1: 512m 2
+== sjrws: 13 bundles, 1424 KB, 512m, 2 processors
+start: rssKB=81528 heapKB=6860 metaKB=18753 threads=21 peak=21 classes=3589 changes=1 uptime=731
+/perf/hello/x?q=1, 32 connections: 69230 requests/s, p50 0,3 ms, p99 1,6 ms, 503: 0, errors: 0
+/perf/hello/x?q=1, 200 connections: 62116 requests/s, p50 2,4 ms, p99 18,4 ms, 503: 0, errors: 0
+/perf/slow, 60 connections: 300 requests/s, p50 200,5 ms, p99 202,7 ms, 503: 0, errors: 0
+end: rssKB=123496 heapKB=6568 metaKB=21909 threads=21 peak=21 classes=3614 changes=1 uptime=24656
+== jersey: 42 bundles, 10016 KB, 512m, 2 processors
+start: rssKB=108428 heapKB=11980 metaKB=29348 threads=26 peak=27 classes=5116 changes=2 uptime=1105
+/rest/perf/hello/x?q=1, 32 connections: 5301 requests/s, p50 1,2 ms, p99 80,8 ms, 503: 0, errors: 0
+/rest/perf/hello/x?q=1, 200 connections: 12876 requests/s, p50 5,7 ms, p99 66,9 ms, 503: 0, errors: 0
+/rest/perf/slow, 60 connections: 300 requests/s, p50 200,6 ms, p99 205,5 ms, 503: 0, errors: 0
+end: rssKB=217308 heapKB=12692 metaKB=33978 threads=217 peak=217 classes=5149 changes=2 uptime=24934
+##### Lauf 1: 128m 1
+== sjrws: 13 bundles, 1424 KB, 128m, 1 processors
+start: rssKB=71908 heapKB=6956 metaKB=15739 threads=19 peak=19 classes=3578 changes=1 uptime=699
+/perf/hello/x?q=1, 32 connections: 19202 requests/s, p50 1,0 ms, p99 18,8 ms, 503: 0, errors: 0
+/perf/hello/x?q=1, 200 connections: 20377 requests/s, p50 6,2 ms, p99 36,8 ms, 503: 0, errors: 0
+/perf/slow, 60 connections: 300 requests/s, p50 204,5 ms, p99 209,9 ms, 503: 0, errors: 0
+end: rssKB=96140 heapKB=6179 metaKB=17139 threads=19 peak=19 classes=3577 changes=1 uptime=24550
+== jersey: 42 bundles, 10016 KB, 128m, 1 processors
+start: rssKB=91116 heapKB=11986 metaKB=24679 threads=24 peak=25 classes=5118 changes=2 uptime=1561
+/rest/perf/hello/x?q=1, 32 connections: 4832 requests/s, p50 0,9 ms, p99 86,6 ms, 503: 0, errors: 0
+/rest/perf/hello/x?q=1, 200 connections: 224 requests/s, p50 76,6 ms, p99 562,6 ms, 503: 0, errors: 2470719
+/rest/perf/slow, 60 connections: 0 requests/s, p50 -1,0 ms, p99 -1,0 ms, 503: 0, errors: 1827269
+end: the server is gone
+##### Lauf 2: 512m 2
+== sjrws: 13 bundles, 1424 KB, 512m, 2 processors
+start: rssKB=79852 heapKB=6959 metaKB=18433 threads=21 peak=21 classes=3588 changes=1 uptime=730
+/perf/hello/x?q=1, 32 connections: 73781 requests/s, p50 0,3 ms, p99 2,0 ms, 503: 0, errors: 0
+/perf/hello/x?q=1, 200 connections: 63706 requests/s, p50 2,4 ms, p99 18,5 ms, 503: 0, errors: 0
+/perf/slow, 60 connections: 300 requests/s, p50 201,1 ms, p99 204,2 ms, 503: 0, errors: 0
+end: rssKB=130996 heapKB=6587 metaKB=21601 threads=21 peak=21 classes=3613 changes=1 uptime=24657
+== jersey: 42 bundles, 10016 KB, 512m, 2 processors
+start: rssKB=107492 heapKB=11990 metaKB=28780 threads=26 peak=27 classes=5118 changes=2 uptime=1059
+/rest/perf/hello/x?q=1, 32 connections: 7730 requests/s, p50 0,9 ms, p99 75,6 ms, 503: 0, errors: 0
+/rest/perf/hello/x?q=1, 200 connections: 22188 requests/s, p50 3,2 ms, p99 59,1 ms, 503: 0, errors: 0
+/rest/perf/slow, 60 connections: 300 requests/s, p50 200,7 ms, p99 204,7 ms, 503: 0, errors: 0
+end: rssKB=202744 heapKB=12702 metaKB=33422 threads=217 peak=217 classes=5151 changes=2 uptime=24863
+##### Lauf 2: 128m 1
+== sjrws: 13 bundles, 1424 KB, 128m, 1 processors
+start: rssKB=71936 heapKB=6976 metaKB=15746 threads=19 peak=19 classes=3578 changes=1 uptime=995
+/perf/hello/x?q=1, 32 connections: 22205 requests/s, p50 0,8 ms, p99 18,2 ms, 503: 0, errors: 0
+/perf/hello/x?q=1, 200 connections: 18921 requests/s, p50 6,5 ms, p99 35,0 ms, 503: 0, errors: 0
+/perf/slow, 60 connections: 300 requests/s, p50 201,2 ms, p99 206,1 ms, 503: 0, errors: 0
+end: rssKB=96704 heapKB=6181 metaKB=17121 threads=19 peak=19 classes=3577 changes=1 uptime=24834
+== jersey: 42 bundles, 10016 KB, 128m, 1 processors
+start: rssKB=91536 heapKB=11981 metaKB=24867 threads=24 peak=25 classes=5117 changes=2 uptime=1494
+/rest/perf/hello/x?q=1, 32 connections: 4501 requests/s, p50 0,9 ms, p99 48,9 ms, 503: 0, errors: 0
+/rest/perf/hello/x?q=1, 200 connections: 135 requests/s, p50 75,1 ms, p99 567,6 ms, 503: 0, errors: 2735043
+/rest/perf/slow, 60 connections: 0 requests/s, p50 -1,0 ms, p99 -1,0 ms, 503: 0, errors: 2068546
+end: the server is gone
+

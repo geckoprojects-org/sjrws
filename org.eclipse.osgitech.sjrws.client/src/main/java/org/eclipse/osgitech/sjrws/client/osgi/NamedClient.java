@@ -9,6 +9,7 @@
  */
 package org.eclipse.osgitech.sjrws.client.osgi;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Hashtable;
@@ -275,7 +276,8 @@ final class NamedClient {
 		}
 		registrations.clear();
 		if (connections != null) {
-			connections.retire();
+			// responses which are still read keep them, but one that is never closed must not keep them for ever
+			connections.retire(Duration.ofSeconds(definition.graceSeconds()));
 			connections = null;
 		}
 	}

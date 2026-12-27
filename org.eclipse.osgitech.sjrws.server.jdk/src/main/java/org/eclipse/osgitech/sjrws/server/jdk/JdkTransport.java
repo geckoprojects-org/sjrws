@@ -10,14 +10,19 @@
 package org.eclipse.osgitech.sjrws.server.jdk;
 
 import java.io.IOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.net.InetSocketAddress;
+import java.util.StringJoiner;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import org.eclipse.osgitech.sjrws.server.transport.RequestHandler;
 import org.eclipse.osgitech.sjrws.server.transport.RequestLimiter;
 import org.eclipse.osgitech.sjrws.server.transport.ServerOptions;
 import org.eclipse.osgitech.sjrws.server.transport.ServerTransport;
+import org.eclipse.osgitech.sjrws.server.transport.Watchdog;
 import org.eclipse.osgitech.sjrws.spi.TlsOptions;
 
 import com.sun.net.httpserver.HttpHandler;
@@ -32,7 +37,10 @@ import org.osgi.service.component.annotations.Component;
 @Component
 public final class JdkTransport implements ServerTransport {
 
-	private record JdkConnector(HttpServer server, ExecutorService executor, RequestLimiter limiter) implements Connector {
+	private static final Logger LOG = System.getLogger(JdkTransport.class.getName());
+
+	private record JdkConnector(HttpServer server, ExecutorService executor, RequestLimiter limiter, Watchdog watchdog)
+			implements Connector {
 
 		@Override
 		public int port() {
@@ -41,10 +49,12 @@ public final class JdkTransport implements ServerTransport {
 
 		@Override
 		public void stop(int graceSeconds) {
-			// the server would also wait for requests which were aborted
+			// The server cannot close its port and keep the connections. It would also wait for requests
+			// which were aborted. So the limiter rejects new requests while it waits for the running ones.
 			limiter.awaitIdle(graceSeconds);
 			server.stop(0);
 			executor.shutdownNow();
+			watchdog.close();
 		}
 	}
 
@@ -66,39 +76,53 @@ public final class JdkTransport implements ServerTransport {
 		ExecutorService executor = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("sjrws-", 0).factory());
 		server.setExecutor(executor);
 		RequestLimiter limiter = new RequestLimiter(requests, options);
-		server.createContext("/", handler(limiter));
+		Watchdog watchdog = new Watchdog(options.requestTimeout());
+		server.createContext("/", handler(limiter, watchdog, options));
 		server.start();
-		return new JdkConnector(server, executor, limiter);
+		return new JdkConnector(server, executor, limiter, watchdog);
 	}
 
-	private static HttpHandler handler(RequestHandler requests, ServerOptions options) {
-		return handler(new RequestLimiter(requests, options));
-	}
-
-	private static HttpHandler handler(RequestLimiter limiter) {
+	/** @param watchdog {@code null} for a server of somebody else, who is responsible for clients which do not read */
+	private static HttpHandler handler(RequestLimiter limiter, Watchdog watchdog, ServerOptions options) {
+		long writeTimeout = TimeUnit.SECONDS.toNanos(options.requestTimeout());
 		return httpExchange -> {
-			JdkExchange exchange = new JdkExchange(httpExchange);
+			JdkExchange exchange = new JdkExchange(httpExchange, watchdog, writeTimeout);
 			limiter.handle(exchange);
 			exchange.awaitEnd();
 		};
 	}
 
 	/**
-	 * The limits of the JDK server are system properties, which it reads once. Values set by the
-	 * administrator have precedence.
+	 * The limits of the JDK server are system properties, which it reads once for the whole virtual
+	 * machine. So only the first server can set them, and values set by the administrator have
+	 * precedence. They are not removed with the server: they tell the next one which limits are in force.
 	 */
-	private static void configure(ServerOptions options) {
-		setIfAbsent("sun.net.httpserver.maxReqTime", options.requestTimeout());
-		setIfAbsent("sun.net.httpserver.idleInterval", options.idleTimeout());
-		setIfAbsent("jdk.httpserver.maxConnections", options.maxConnections());
-		setIfAbsent("jdk.http.maxHeaderSize", options.maxHeaderSize());
-		setIfAbsent("sun.net.httpserver.maxReqHeaders", 100);
-		setIfAbsent("sun.net.httpserver.nodelay", true);
+	private static synchronized void configure(ServerOptions options) {
+		StringJoiner ignored = new StringJoiner(", ");
+		apply("sun.net.httpserver.maxReqTime", ServerOptions.REQUEST_TIMEOUT, options.requestTimeout(), ignored);
+		apply("sun.net.httpserver.idleInterval", ServerOptions.IDLE_TIMEOUT, options.idleTimeout(), ignored);
+		apply("jdk.httpserver.maxConnections", ServerOptions.MAX_CONNECTIONS, options.maxConnections(), ignored);
+		// not jdk.http.maxHeaderSize, that one is for the responses which clients of the JDK receive
+		apply("sun.net.httpserver.maxReqHeaderSize", ServerOptions.MAX_HEADER_SIZE, options.maxHeaderSize(), ignored);
+		if (System.getProperty("sun.net.httpserver.nodelay") == null) {
+			System.setProperty("sun.net.httpserver.nodelay", "true");
+		}
+		if (ignored.length() > 0) {
+			LOG.log(Level.WARNING,
+					"The HTTP server of the JDK has one set of limits for the whole Java virtual machine, which is fixed with"
+							+ " its first server or by system properties. This server therefore runs with other limits than"
+							+ " configured: {0}. Set these system properties when the virtual machine is started, or use the"
+							+ " Jetty or Netty transport, which have limits for each server.",
+					ignored);
+		}
 	}
 
-	private static void setIfAbsent(String name, Object value) {
-		if (System.getProperty(name) == null) {
-			System.setProperty(name, value.toString());
+	private static void apply(String property, String option, int value, StringJoiner ignored) {
+		String effective = System.getProperty(property);
+		if (effective == null) {
+			System.setProperty(property, Integer.toString(value));
+		} else if (!effective.strip().equals(Integer.toString(value))) {
+			ignored.add(option + "=" + value + " but " + property + "=" + (effective.matches("-?\\d{1,10}") ? effective : "?"));
 		}
 	}
 
@@ -119,6 +143,6 @@ public final class JdkTransport implements ServerTransport {
 
 	@Override
 	public <T> T createEndpoint(RequestHandler requests, ServerOptions options, Class<T> type) {
-		return type == HttpHandler.class ? type.cast(handler(requests, options)) : null;
+		return type == HttpHandler.class ? type.cast(handler(new RequestLimiter(requests, options), null, options)) : null;
 	}
 }

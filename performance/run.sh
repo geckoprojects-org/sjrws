@@ -1,6 +1,7 @@
 #!/bin/bash
 # Compares SJRWS with the OSGi whiteboard on Jersey, in containers with little memory and few processors.
 # Usage: ./run.sh [memory] [cpus], for example ./run.sh 96m 0.5
+# For a real device without containers see device.sh.
 # Needs Java 25, Maven and podman or docker. Before that: mvn package -DskipTests in the parent folder.
 set -euo pipefail
 cd "$(dirname "$0")"

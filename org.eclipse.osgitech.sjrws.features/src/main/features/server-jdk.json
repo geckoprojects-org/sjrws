@@ -1,0 +1,32 @@
+{
+	"feature-resource-version": "1.0",
+	"id": "org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.features:json:server-jdk:${project.version}",
+	"name": "SJRWS with the HTTP server of the JDK",
+	"description": "Jakarta REST Whiteboard of SJRWS with its own server on top of the JDK, without further libraries. Needs Declarative Services. Configuration PID org.eclipse.osgitech.sjrws.whiteboard, it only listens on localhost until sjrws.host is set.",
+	"license": "EPL-2.0",
+	"docURL": "https://github.com/geckoprojects-org/sjrws",
+	"complete": false,
+	"bundles": [
+		{
+			"id": "jakarta.ws.rs:jakarta.ws.rs-api:${ws.rs.version}"
+		},
+		{
+			"id": "org.osgi:org.osgi.util.function:1.2.0"
+		},
+		{
+			"id": "org.osgi:org.osgi.util.promise:1.3.0"
+		},
+		{
+			"id": "org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.common:${project.version}"
+		},
+		{
+			"id": "org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.server:${project.version}"
+		},
+		{
+			"id": "org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.whiteboard:${project.version}"
+		},
+		{
+			"id": "org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.server.jdk:${project.version}"
+		}
+	]
+}

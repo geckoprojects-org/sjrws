@@ -61,7 +61,7 @@ public final class ResourceClass {
 		ResourceClass result = new ResourceClass(type, path == null ? null : new PathPattern(path.value(), true), instances);
 		Consumes consumes = Types.annotation(type, Consumes.class);
 		Produces produces = Types.annotation(type, Produces.class);
-		List<Class<? extends Annotation>> classBindings = Types.nameBindings(type.getAnnotations());
+		Set<Class<? extends Annotation>> classBindings = hierarchyBindings(type);
 		Set<String> signatures = new LinkedHashSet<>();
 		for (Method method : type.getMethods()) {
 			if (method.isBridge() || Modifier.isStatic(method.getModifiers()) || method.getDeclaringClass() == Object.class) {
@@ -79,7 +79,11 @@ public final class ResourceClass {
 			Consumes c = annotated.getAnnotation(Consumes.class) == null ? consumes : annotated.getAnnotation(Consumes.class);
 			Produces p = annotated.getAnnotation(Produces.class) == null ? produces : annotated.getAnnotation(Produces.class);
 			Set<Class<? extends Annotation>> bindings = new LinkedHashSet<>(classBindings);
-			bindings.addAll(Types.nameBindings(annotated.getAnnotations()));
+			// the implementing method can carry a binding while the REST annotations are on the declaration
+			bindings.addAll(Types.nameBindings(method.getAnnotations()));
+			for (Class<?> owner = type; owner != null && owner != Object.class; owner = owner.getSuperclass()) {
+				addDeclaredBindings(owner, method, bindings);
+			}
 			ResourceMethod model = new ResourceMethod(httpMethod, type, method,
 					new PathPattern(methodPath == null ? null : methodPath.value(), httpMethod == null), types(c == null ? null : c.value()),
 					types(p == null ? null : p.value()), List.copyOf(bindings));
@@ -95,6 +99,39 @@ public final class ResourceClass {
 		result.subResourceMethods.sort(Comparator.comparing(ResourceMethod::pattern)
 				.thenComparing(m -> m.httpMethod() == null).thenComparing(m -> signature(m.method())));
 		return result;
+	}
+
+	/**
+	 * The name bindings of a class, its superclasses and all their interfaces. The specification does not
+	 * inherit class annotations, but a binding that is dropped silently would switch off a security filter.
+	 */
+	static Set<Class<? extends Annotation>> hierarchyBindings(Class<?> type) {
+		Set<Class<? extends Annotation>> result = new LinkedHashSet<>();
+		for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+			result.addAll(Types.nameBindings(c.getAnnotations()));
+			addInterfaceBindings(c, result);
+		}
+		return result;
+	}
+
+	private static void addInterfaceBindings(Class<?> type, Set<Class<? extends Annotation>> result) {
+		for (Class<?> i : type.getInterfaces()) {
+			result.addAll(Types.nameBindings(i.getAnnotations()));
+			addInterfaceBindings(i, result);
+		}
+	}
+
+	/** Adds the bindings of every declaration of the method in the class and its interfaces. */
+	private static void addDeclaredBindings(Class<?> type, Method method, Set<Class<? extends Annotation>> result) {
+		for (Method candidate : type.getDeclaredMethods()) {
+			if (candidate.getName().equals(method.getName()) && candidate.getParameterCount() == method.getParameterCount()
+					&& !candidate.isBridge() && !Modifier.isPrivate(candidate.getModifiers()) && overrides(method, candidate)) {
+				result.addAll(Types.nameBindings(candidate.getAnnotations()));
+			}
+		}
+		for (Class<?> i : type.getInterfaces()) {
+			addDeclaredBindings(i, method, result);
+		}
 	}
 
 	private static List<MediaType> types(String[] values) {

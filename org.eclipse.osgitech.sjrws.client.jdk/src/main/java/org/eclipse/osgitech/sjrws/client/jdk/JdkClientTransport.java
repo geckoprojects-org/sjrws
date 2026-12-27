@@ -33,6 +33,8 @@ import org.osgi.service.component.annotations.Component;
 public final class JdkClientTransport implements ClientTransport {
 
 	private static final String NAME = "jdk";
+	/** Bytes. An entity with a known length up to this is given to the HTTP client as a whole. */
+	private static final int MAX_DIRECT = 64 * 1024;
 
 	private record JdkConnector(HttpClient http, ClientOptions options) implements Connector {
 
@@ -46,15 +48,21 @@ public final class JdkClientTransport implements ClientTransport {
 				builder.timeout(options.readTimeout());
 			}
 			request.headers().forEach((name, values) -> values.forEach(v -> builder.header(name, v)));
-			if (request.body() != null && request.length() == 0) {
-				request.body().close();
-			}
 			if (request.body() == null) {
 				withoutBody(builder, request.method());
+			} else if (request.length() >= 0 && request.length() <= MAX_DIRECT) {
+				// a small entity which is complete: without the buffer and the thread that a stream needs
+				try (InputStream body = request.body()) {
+					byte[] content = body.readNBytes((int) request.length());
+					if (content.length < request.length() || body.read() >= 0) {
+						throw new IOException("The body does not have the length " + request.length() + ". The request was not sent");
+					}
+					builder.method(request.method(), content.length == 0 ? BodyPublishers.noBody() : BodyPublishers.ofByteArray(content));
+				}
 			} else {
 				BodyPublisher body = BodyPublishers.ofInputStream(request::body);
-				builder.method(request.method(), request.length() < 0 ? body
-						: request.length() == 0 ? BodyPublishers.noBody() : BodyPublishers.fromPublisher(body, request.length()));
+				builder.method(request.method(),
+						request.length() < 0 ? body : BodyPublishers.fromPublisher(body, request.length()));
 			}
 			HttpResponse<InputStream> response = http.send(builder.build(), BodyHandlers.ofInputStream());
 			return new TransportResponse(response.statusCode(), response.headers().map(), response.body());

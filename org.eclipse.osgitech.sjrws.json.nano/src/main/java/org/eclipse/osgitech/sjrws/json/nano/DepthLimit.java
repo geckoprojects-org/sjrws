@@ -14,15 +14,21 @@ import java.io.IOException;
 import java.io.Reader;
 import java.util.function.BiFunction;
 
-/** The parser is recursive, deeply nested arrays would exhaust the stack (CWE-674). */
+/**
+ * The parser is recursive, deeply nested arrays would exhaust the stack (CWE-674), and it converts a number of any length,
+ * which takes time that grows with the square of the digits (CWE-400).
+ */
 final class DepthLimit extends FilterReader {
 
 	static final int MAX_DEPTH = 100;
+	/** More digits than any number type of Java needs that an application reads without knowing about it. */
+	static final int MAX_NUMBER_LENGTH = 1000;
 
 	private final BiFunction<String, Throwable, RuntimeException> failure;
 	private int depth;
 	private boolean text;
 	private boolean escaped;
+	private int number;
 
 	/** @param failure creates the exception from message and cause */
 	DepthLimit(Reader in, BiFunction<String, Throwable, RuntimeException> failure) {
@@ -59,6 +65,13 @@ final class DepthLimit extends FilterReader {
 			}
 			return;
 		}
+		if (c >= '0' && c <= '9' || c == '-' || c == '+' || c == '.' || c == 'e' || c == 'E') {
+			if (++number > MAX_NUMBER_LENGTH) {
+				throw failure.apply("A number of the JSON entity has more than " + MAX_NUMBER_LENGTH + " characters", null);
+			}
+			return;
+		}
+		number = 0;
 		switch (c) {
 		case '"' -> text = true;
 		case '[', '{' -> {

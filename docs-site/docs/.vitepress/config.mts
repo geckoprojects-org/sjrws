@@ -17,6 +17,7 @@ export default defineConfig({
       { text: 'Benutzen', items: [
         { text: 'Erste Schritte', link: '/start' },
         { text: 'Konfiguration', link: '/konfiguration' },
+        { text: 'Betrieb', link: '/betrieb' },
         { text: 'TLS', link: '/tls' },
         { text: 'JSON', link: '/json' },
       ] },

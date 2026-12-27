@@ -9,6 +9,7 @@
  */
 package org.eclipse.osgitech.sjrws.server.servlet;
 
+import java.util.function.Consumer;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.HashMap;
@@ -44,6 +45,13 @@ public class RestServlet extends HttpServlet {
 
 	private transient Application application;
 	private transient RequestLimiter requests;
+	/** Gets the path of the context when the container has added the servlet. */
+	private transient Consumer<String> contextPath;
+
+	/** Only if the servlet was created by the container, otherwise the creator ends the requests. */
+	private transient ApplicationHandler handler;
+	private transient Router router;
+	private transient int shutdownTimeout;
 
 	/** The application is an init parameter. */
 	public RestServlet() {
@@ -55,13 +63,17 @@ public class RestServlet extends HttpServlet {
 	}
 
 	/** Several servlets can serve different paths with the same limits. */
-	RestServlet(RequestLimiter requests) {
+	RestServlet(RequestLimiter requests, Consumer<String> contextPath) {
 		this.requests = requests;
+		this.contextPath = contextPath;
 	}
 
 	@Override
 	public void init() throws ServletException {
 		if (requests != null) {
+			if (contextPath != null) {
+				contextPath.accept(ApplicationHandler.normalizeBase(getServletContext().getContextPath()));
+			}
 			return;
 		}
 		if (application == null) {
@@ -69,9 +81,34 @@ public class RestServlet extends HttpServlet {
 		}
 		Map<String, Object> properties = new HashMap<>(application.getProperties());
 		getServletConfig().getInitParameterNames().asIterator().forEachRemaining(n -> properties.put(n, getInitParameter(n)));
-		Router router = new Router(ServerOptions.of(properties).withoutHostDefaults());
-		router.setApplications(List.of(ApplicationHandler.of(application, getServletContext().getContextPath() + mapping())));
+		router = new Router(ServerOptions.of(properties).withoutHostDefaults());
+		handler = ApplicationHandler.of(application, getServletContext().getContextPath() + mapping());
+		router.setApplications(List.of(handler));
+		shutdownTimeout = router.options().shutdownTimeout();
 		requests = new RequestLimiter(router, router.options());
+	}
+
+	/**
+	 * The container only waits for requests which are in the servlet. Event streams and suspended
+	 * requests would use the application after it was removed, so they are ended here. Nobody else
+	 * knows the providers which were created for the application, so they are ended as well.
+	 */
+	@Override
+	public void destroy() {
+		if (handler == null) {
+			return;
+		}
+		requests.awaitIdle(shutdownTimeout);
+		handler.disconnect(true);
+		// a retired handler must not get requests any more
+		router.setApplications(List.of());
+		// calls @PreDestroy as soon as the last request is complete
+		handler.retire(() -> {
+		});
+		handler = null;
+		router = null;
+		// the container may initialize the servlet again
+		requests = null;
 	}
 
 	private Application createApplication() throws ServletException {
@@ -107,8 +144,14 @@ public class RestServlet extends HttpServlet {
 		if (request.getAttribute(ABORT) != null) {
 			throw new IOException("The response is not complete");
 		}
+		RequestLimiter current = requests;
+		if (current == null) {
+			// after destroy, which a correct container does not do
+			response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+			return;
+		}
 		ServletExchange exchange = new ServletExchange(request, response);
-		requests.handle(exchange);
+		current.handle(exchange);
 		exchange.returned();
 	}
 

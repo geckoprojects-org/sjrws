@@ -54,7 +54,7 @@ public class Load {
 	}
 
 	private void run() {
-		long[] times = new long[MAX_SAMPLES];
+		long[] times = new long[4096];
 		int count = 0;
 		while (System.nanoTime() < end) {
 			try (Socket socket = new Socket()) {
@@ -72,6 +72,9 @@ public class Load {
 					switch (status) {
 					case "200" -> {
 						ok.increment();
+						if (count == times.length && count < MAX_SAMPLES) {
+							times = Arrays.copyOf(times, count * 2);
+						}
 						if (count < MAX_SAMPLES) {
 							times[count++] = System.nanoTime() - start;
 						}

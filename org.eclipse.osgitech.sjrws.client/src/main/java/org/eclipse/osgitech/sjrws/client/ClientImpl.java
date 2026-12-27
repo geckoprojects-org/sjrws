@@ -62,24 +62,79 @@ public final class ClientImpl extends Config.Base<Client> implements Client {
 	}
 
 	/**
+	 * The right to use the connections and the extensions as they are now. They are not released before
+	 * the last holder has given it back: the request, and the response until it is read or closed.
+	 */
+	final class Lease {
+
+		private final ExtensionSet set;
+		private final ClientRuntime runtime;
+		/** Guarded by this. */
+		private int holders = 1;
+
+		private Lease(ExtensionSet set, ClientRuntime runtime) {
+			this.set = set;
+			this.runtime = runtime;
+		}
+
+		/** @return {@code false} if everything is released already. Otherwise {@link #release()} has to follow */
+		synchronized boolean retain() {
+			if (holders == 0) {
+				return false;
+			}
+			holders++;
+			return true;
+		}
+
+		/** Once for the lease itself and for each successful {@link #retain()}. */
+		void release() {
+			synchronized (this) {
+				if (--holders > 0) {
+					return;
+				}
+			}
+			try {
+				set.leave();
+			} finally {
+				connections.usage().leave();
+			}
+		}
+
+		<T, X extends Exception> T call(Task<T, X> task) throws X {
+			return ScopedValue.where(ContextLookup.CURRENT, runtime).<T, X>call(() -> task.run(runtime));
+		}
+	}
+
+	/** @throws IllegalStateException if the client cannot be used any more, or not at the moment */
+	Lease enter(Config configuration) {
+		checkOpen();
+		if (!connections.usage().enter()) {
+			throw new IllegalStateException("The client was replaced, because its configuration changed or it was removed. "
+					+ "Nothing was sent. Get the service again");
+		}
+		ExtensionSet set = null;
+		try {
+			set = enter();
+			return new Lease(set, set.runtime(configuration));
+		} catch (RuntimeException | Error e) {
+			if (set != null) {
+				set.leave();
+			}
+			connections.usage().leave();
+			throw e;
+		}
+	}
+
+	/**
 	 * Runs a task with the extensions which are available now. They are not released before it is
 	 * complete.
 	 */
 	<T, X extends Exception> T with(Config configuration, Task<T, X> task) throws X {
-		checkOpen();
-		if (!connections.usage().enter()) {
-			throw new IllegalStateException("The client was replaced, get the service again");
-		}
+		Lease lease = enter(configuration);
 		try {
-			ExtensionSet set = enter();
-			try {
-				ClientRuntime runtime = set.runtime(configuration);
-				return ScopedValue.where(ContextLookup.CURRENT, runtime).<T, X>call(() -> task.run(runtime));
-			} finally {
-				set.leave();
-			}
+			return lease.call(task);
 		} finally {
-			connections.usage().leave();
+			lease.release();
 		}
 	}
 
@@ -101,12 +156,18 @@ public final class ClientImpl extends Config.Base<Client> implements Client {
 		return connections.connector();
 	}
 
+	/** @throws IllegalStateException if the client is closed: nothing would run its asynchronous calls */
 	ExecutorService executor() {
+		checkOpen();
 		return connections.executor();
 	}
 
-	Duration readTimeout() {
-		return connections.options().readTimeout();
+	Connections connections() {
+		return connections;
+	}
+
+	boolean isClosed() {
+		return closed;
 	}
 
 	@Override
