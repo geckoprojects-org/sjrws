@@ -461,9 +461,9 @@ final class InvocationImpl implements Invocation {
 		}
 		if (!(value instanceof InputStream || value instanceof StreamingOutput || value instanceof File || value instanceof Path
 				|| value instanceof Reader)) {
-			ByteArrayOutputStream out = new ByteArrayOutputStream();
+			EntityBuffer out = new EntityBuffer();
 			write(runtime, request, out);
-			return new Body(new ByteArrayInputStream(out.toByteArray()), out.size(), false);
+			return new Body(out.content(), out.size(), false);
 		}
 		// entities of any size: another thread writes them while they are sent. It is one of the client, as an
 		// executor of the application may have no thread left, and the caller would wait for ever

@@ -20,7 +20,10 @@ import java.util.Map;
  * @param headers checked names and values. Those which only concern the connection are not contained,
  *                for example Host, Content-Length and Transfer-Encoding: the transport sets them
  * @param body    {@code null} if there is none. The transport has to close it in any case, and a
- *                failure while reading must terminate the request, so that it does not look complete
+ *                failure while reading must terminate the request, so that it does not look complete.
+ *                An entity which is complete in memory is a {@link java.io.ByteArrayInputStream}: it never
+ *                blocks, and its {@code readAllBytes} and {@code transferTo} do not copy, so the bytes
+ *                must not be changed
  * @param length  length of the body, -1 if it is not known
  */
 public record TransportRequest(String method, URI uri, Map<String, List<String>> headers, InputStream body, long length) {
