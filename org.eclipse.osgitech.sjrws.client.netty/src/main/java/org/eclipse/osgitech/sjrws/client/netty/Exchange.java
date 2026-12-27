@@ -21,7 +21,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -63,8 +62,8 @@ final class Exchange {
 	private boolean complete;
 	private boolean wanted = true;
 
-	/** Why the request could not be sent completely, the first reason. Set by the thread which sends and by the I/O thread. */
-	private final AtomicReference<IOException> unsent = new AtomicReference<>();
+	/** Why the request could not be sent completely. Only used by the thread which sends. */
+	private IOException unsent;
 
 	Exchange(Connection connection) {
 		this.connection = connection;
@@ -85,21 +84,21 @@ final class Exchange {
 		connection.start(this);
 		boolean success = false;
 		try {
-			// nobody waits until the head is sent: every wait is a sleep here and a wake-up in the I/O thread
-			watch(connection.write(head(request, address, absolute)));
+			ChannelFuture written = connection.write(head(request, address, absolute));
 			connection.read();
-			if (request.body() != null) {
-				upload(request, deadline);
+			if (request.body() == null) {
+				await(written, deadline);
+			} else {
+				upload(request, written, deadline);
 			}
 			TransportResponse result;
 			try {
 				result = response(deadline);
 			} catch (IOException e) {
-				IOException cause = unsent.get();
-				if (cause != null && !(e instanceof SocketTimeoutException)) {
+				if (unsent != null && !(e instanceof SocketTimeoutException)) {
 					// there is no response either, and this is where it began
-					cause.addSuppressed(e);
-					throw cause;
+					unsent.addSuppressed(e);
+					throw unsent;
 				}
 				throw e;
 			}
@@ -140,26 +139,26 @@ final class Exchange {
 	}
 
 	/** A failure while reading the body closes the connection, so that the request does not look complete. */
-	private void upload(TransportRequest request, Deadline deadline) throws IOException, InterruptedException {
-		ChannelFuture written = null;
+	private void upload(TransportRequest request, ChannelFuture head, Deadline deadline) throws IOException, InterruptedException {
+		ChannelFuture written = head;
 		byte[] buffer = new byte[BUFFER_SIZE];
 		long rest = request.length();
-		// each write but the last is awaited, so the buffer can be used again
-		while (written == null || await(written, deadline)) {
+		// each write is awaited, so the buffer can be used again
+		while (await(written, deadline)) {
 			int n = rest == 0 ? -1 : request.body().read(buffer);
 			if (n < 0 && rest > 0 || rest >= 0 && n > rest) {
 				throw new IOException("The body does not have the length " + request.length());
 			}
 			if (n < 0) {
 				connection.setUploading(false);
-				watch(connection.write(LastHttpContent.EMPTY_LAST_CONTENT));
+				await(connection.write(LastHttpContent.EMPTY_LAST_CONTENT), deadline);
 				return;
 			}
 			ByteBuf data = Unpooled.wrappedBuffer(buffer, 0, n);
 			if (n == rest) {
 				// the server can answer as soon as it has the last byte, so nothing must follow it
 				connection.setUploading(false);
-				watch(connection.write(new DefaultLastHttpContent(data)));
+				await(connection.write(new DefaultLastHttpContent(data)), deadline);
 				return;
 			}
 			rest = rest < 0 ? rest : rest - n;
@@ -194,23 +193,10 @@ final class Exchange {
 			lock.unlock();
 		}
 		if (!written.isSuccess()) {
-			unsent(written.cause());
+			unsent = new IOException("The request could not be sent", written.cause());
 			return false;
 		}
 		return true;
-	}
-
-	/** For what is sent without waiting for it: the wait for the response ends with the response or the connection. */
-	private void watch(ChannelFuture written) {
-		written.addListener(f -> {
-			if (!f.isSuccess()) {
-				unsent(f.cause());
-			}
-		});
-	}
-
-	private void unsent(Throwable cause) {
-		unsent.compareAndSet(null, new IOException("The request could not be sent", cause));
 	}
 
 	private void waitForChange(Deadline deadline) throws IOException, InterruptedException {
