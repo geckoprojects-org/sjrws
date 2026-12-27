@@ -1,11 +1,13 @@
-# Licence headers, build, unit and OSGi tests and the TCKs, on every branch. This is the only place
-# where all tests run: Jenkins (see Jenkinsfile) waits for the job "verify" before it publishes.
+# Licence headers, build, unit and OSGi tests and the TCKs, on snapshot and on every pull request. This is
+# the only place where all tests run: Jenkins (see Jenkinsfile) waits for the job "verify" before it publishes.
 name: CI Build
 
+# Not on every push of a branch as well: a branch with a pull request ran everything twice at the same
+# time, and Maven Central answered the doubled downloads with 429 often enough to fail builds.
 on:
   push:
     branches:
-      - '**'
+      - snapshot
   pull_request:
 
 # Least privilege: this workflow only reads the repository and has no secrets.
@@ -58,6 +60,8 @@ jobs:
           java-version: '25'
           cache: maven
       - run: mvn -B -ntp verify -Pcodec -pl org.eclipse.osgitech.sjrws.codec.tests -am
+      # Jenkins publishes this module with Javadoc, so its Javadoc has to build before the merge
+      - run: mvn -B -ntp package -Ppublish,codec -DskipTests -pl org.eclipse.osgitech.sjrws.codec -am
 
   tck:
     name: TCK ${{ matrix.name }}

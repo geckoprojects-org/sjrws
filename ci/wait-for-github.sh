@@ -15,7 +15,12 @@ while :; do
     : > "$headers"
     if json=$(curl -fsS -m 30 -D "$headers" -H 'Accept: application/vnd.github+json' "$api"); then
         status=$(field status) conclusion=$(field conclusion)
-        echo "GitHub check verify for ${GIT_COMMIT}: status=${status:-none} conclusion=${conclusion:-none}"
+        if [ -z "$status" ]; then
+            # the check is the last job of the workflow and does not exist before the others are done
+            echo "GitHub CI for ${GIT_COMMIT} is still running: its last job verify has not started, next look in $wait s"
+        else
+            echo "GitHub check verify for ${GIT_COMMIT}: status=$status conclusion=${conclusion:-none}"
+        fi
         if [ "$status" = completed ]; then
             [ "$conclusion" = success ] && exit 0
             echo "GitHub CI did not succeed, not publishing" >&2; exit 1

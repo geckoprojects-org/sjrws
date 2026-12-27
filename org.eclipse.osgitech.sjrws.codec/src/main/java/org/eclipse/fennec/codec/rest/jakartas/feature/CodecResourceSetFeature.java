@@ -45,7 +45,7 @@ import jakarta.ws.rs.core.Response;
  * released by the same provider when the request is complete, whatever its
  * result is.
  *
- * <h3>Self-assembling override</h3>
+ * <h2>Self-assembling override</h2>
  * <p>The default {@link ResourceSetProvider} ships with the codec and
  * produces a fresh {@link ResourceSet} per request via the OSGi
  * {@code ResourceSetFactory}. Downstream bundles can swap it transparently
@@ -53,7 +53,7 @@ import jakarta.ws.rs.core.Response;
  * the {@code DYNAMIC}/{@code GREEDY} reference below picks it up
  * immediately.
  *
- * <h3>OSGi service binding strategy</h3>
+ * <h2>OSGi service binding strategy</h2>
  * <p>This component is registered as a singleton JAX-RS extension via the
  * OSGi Jakarta RS Whiteboard. The whiteboard holds on to the singleton
  * feature instance for the lifetime of the JAX-RS application, so the

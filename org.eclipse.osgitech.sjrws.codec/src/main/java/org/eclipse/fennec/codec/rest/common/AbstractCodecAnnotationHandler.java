@@ -76,7 +76,7 @@ public abstract class AbstractCodecAnnotationHandler {
 	/**
 	 * Adds a {@link ResourceOption} to the given options {@link Map};
 	 * 
-	 * @param options     the options {@link HMap} to add the annotations content to
+	 * @param options     the options map to add the annotations content to
 	 * @param annotation  the {@link ResourceOption} to parse
 	 * @param resourceSet the {@link ResourceSet} to use
 	 */
