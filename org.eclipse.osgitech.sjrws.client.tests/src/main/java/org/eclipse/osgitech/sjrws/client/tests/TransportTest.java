@@ -47,6 +47,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javax.net.ssl.SSLContext;
@@ -458,10 +459,11 @@ public class TransportTest {
 		for (boolean virtual : new boolean[] { true, false }) {
 			AtomicReference<Thread> reader = new AtomicReference<>();
 			AtomicReference<Throwable> failure = new AtomicReference<>();
-			InputStream body = new ByteArrayInputStream(new byte[100]) {
+			// not one in memory, which is taken as a whole without a read
+			InputStream body = new FilterInputStream(new ByteArrayInputStream(new byte[100])) {
 
 				@Override
-				public synchronized int read(byte[] bytes, int offset, int length) {
+				public int read(byte[] bytes, int offset, int length) throws IOException {
 					reader.set(Thread.currentThread());
 					return super.read(bytes, offset, length);
 				}
@@ -516,6 +518,36 @@ public class TransportTest {
 		assertThrows(IOException.class, () -> send("POST", "/", new ByteArrayInputStream(new byte[500]), 1000));
 		assertThrows(IOException.class, () -> send("POST", "/", new ByteArrayInputStream(new byte[1000]), 500));
 		assertArrayEquals(new byte[10], read(send("POST", "/", new ByteArrayInputStream(new byte[10]), 10)));
+	}
+
+	/**
+	 * An entity which is in memory is taken as a whole, whatever its size: reading it in pieces copies
+	 * it, and some transports need a task or a wait for each piece.
+	 */
+	@Test
+	void entityInMemoryIsNotReadInPieces() throws Exception {
+		byte[] bytes = new byte[300_000];
+		for (int i = 0; i < bytes.length; i++) {
+			bytes[i] = (byte) (i * 31);
+		}
+		AtomicInteger pieces = new AtomicInteger();
+		InputStream body = new ByteArrayInputStream(bytes) {
+			@Override
+			public synchronized int read() {
+				pieces.incrementAndGet();
+				return super.read();
+			}
+
+			@Override
+			public synchronized int read(byte[] target, int offset, int length) {
+				pieces.incrementAndGet();
+				return super.read(target, offset, length);
+			}
+		};
+		assertArrayEquals(bytes, read(send("POST", "/", body, bytes.length)));
+		assertEquals("300000", header(received.get(), "Content-Length"));
+		assertEquals(null, header(received.get(), "Transfer-Encoding"));
+		assertEquals(0, pieces.get());
 	}
 
 	@Test

@@ -9,9 +9,11 @@
  */
 package org.eclipse.osgitech.sjrws.client.apache;
 
+import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.SocketTimeoutException;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -25,10 +27,11 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
 import org.apache.hc.client5.http.routing.RoutingSupport;
 import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.HttpException;
 import org.apache.hc.core5.http.HttpHost;
-import org.apache.hc.core5.http.io.entity.InputStreamEntity;
+import org.apache.hc.core5.http.io.entity.AbstractHttpEntity;
 import org.apache.hc.core5.io.CloseMode;
 import org.eclipse.osgitech.sjrws.client.apache.Deadlines.Call;
 import org.eclipse.osgitech.sjrws.client.transport.ClientTransport.Connector;
@@ -77,6 +80,59 @@ final class ApacheConnector implements Connector {
 		}
 	}
 
+	/**
+	 * The entity of a request. One which is in memory is sent with one write: the entity of Apache copies
+	 * every stream in pieces of 4 KB, each of which goes through the buffer of the connection.
+	 */
+	private static final class Entity extends AbstractHttpEntity {
+
+		/** Bytes. As much as the client hands over at once of an entity which is written while it is sent. */
+		private static final int PIECE = 8 * 1024;
+
+		private final InputStream body;
+		private final InputStream checked;
+		private final long length;
+
+		Entity(InputStream body, long length) {
+			super((ContentType) null, null);
+			this.body = body;
+			this.checked = new CheckedConnection.Source(body);
+			this.length = length;
+		}
+
+		@Override
+		public void writeTo(OutputStream out) throws IOException {
+			if (body instanceof ByteArrayInputStream) {
+				body.transferTo(out);
+				return;
+			}
+			byte[] buffer = new byte[PIECE];
+			for (int n = checked.read(buffer); n >= 0; n = checked.read(buffer)) {
+				out.write(buffer, 0, n);
+			}
+		}
+
+		@Override
+		public InputStream getContent() {
+			return checked;
+		}
+
+		@Override
+		public long getContentLength() {
+			return length;
+		}
+
+		@Override
+		public boolean isStreaming() {
+			return true;
+		}
+
+		@Override
+		public void close() throws IOException {
+			body.close();
+		}
+	}
+
 	/** The request which the current thread sends. */
 	static final ScopedValue<Call> CALL = ScopedValue.newInstance();
 
@@ -106,7 +162,7 @@ final class ApacheConnector implements Connector {
 		HttpUriRequestBase request = new HttpUriRequestBase(given.method(), given.uri());
 		given.headers().forEach((name, values) -> values.forEach(v -> request.addHeader(name, v)));
 		if (given.body() != null) {
-			request.setEntity(new InputStreamEntity(new CheckedConnection.Source(given.body()), given.length(), null));
+			request.setEntity(new Entity(given.body(), given.length()));
 		}
 		Call call = new Call(request, given.body(), System.nanoTime() + readTimeout);
 		if (deadlines != null) {
