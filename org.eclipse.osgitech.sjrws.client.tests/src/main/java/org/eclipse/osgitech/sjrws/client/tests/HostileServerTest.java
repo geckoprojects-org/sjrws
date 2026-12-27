@@ -972,6 +972,8 @@ public class HostileServerTest {
 		assertOneConnection("a small entity that is closed unread", () -> {
 			try (Response response = client.target(base()).path("p").request().post(Entity.entity("{}", MediaType.APPLICATION_JSON))) {
 				assertEquals(200, response.getStatus());
+				// waits for the first byte: only what has arrived is taken, and the test must not depend on its speed
+				assertTrue(response.hasEntity());
 			}
 		});
 	}
