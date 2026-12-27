@@ -106,6 +106,10 @@ final class Timeouts {
 			return expired;
 		}
 
+		boolean ended() {
+			return ended.get();
+		}
+
 		/** The response needs nothing any more. */
 		void end() {
 			if (ended.compareAndSet(false, true)) {

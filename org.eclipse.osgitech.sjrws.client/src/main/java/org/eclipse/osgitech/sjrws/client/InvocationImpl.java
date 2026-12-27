@@ -74,6 +74,7 @@ final class InvocationImpl implements Invocation {
 			"transfer-encoding");
 	private static final String COOKIE = "Cookie";
 	private static final String USER_AGENT = "User-Agent";
+	private static final String TRANSFER_ENCODING = "Transfer-Encoding";
 	/** The characters of a token in RFC 9110: methods and the names of headers consist of them. */
 	private static final boolean[] TOKEN = new boolean[128];
 	/**
@@ -81,6 +82,8 @@ final class InvocationImpl implements Invocation {
 	 * server must not be able to fill the memory with it (CWE-770).
 	 */
 	private static final int MAX_ERROR_ENTITY = 64 * 1024;
+	/** How much is read after the value of an entity to reach its end, so that the connection can be used again. */
+	private static final int MAX_REST = 8 * 1024;
 
 	static {
 		for (char c = '0'; c <= 'z'; c++) {
@@ -250,11 +253,12 @@ final class InvocationImpl implements Invocation {
 			InputStream content;
 			if (empty(verb, response.status(), received)) {
 				// nothing to read and nothing to wait for, also if the application never closes the response
-				close(response.body());
+				end(response.body());
 				close(body.content());
 				content = InputStream.nullInputStream();
 			} else {
-				content = content(response.body(), events, eventStream(received), lease, body.streamed() ? body.content() : null, start);
+				content = content(response.body(), events ? -1 : length(received), events, eventStream(received), lease,
+						body.streamed() ? body.content() : null, start);
 			}
 			if (contradicting(received.get(HttpHeaders.CONTENT_LENGTH))) {
 				close(content);
@@ -272,13 +276,15 @@ final class InvocationImpl implements Invocation {
 	}
 
 	/**
+	 * @param length bytes of the entity if the server announced them, otherwise negative
 	 * @param events whether the entity is an event stream. Nobody knows when it ends, so it gets no timeout
 	 *               and does not keep the extensions
 	 * @param silent whether the server says that it sends events. Between them little or nothing comes, so the
 	 *               data rate is not judged. The read timeout still ends a stream that is silent for too long
 	 * @param sent   the entity of the request if another thread writes it, otherwise {@code null}
 	 */
-	private InputStream content(InputStream in, boolean events, boolean silent, Lease lease, InputStream sent, long start) {
+	private InputStream content(InputStream in, long length, boolean events, boolean silent, Lease lease, InputStream sent,
+			long start) {
 		Connections connections = client.connections();
 		Duration read = events ? Duration.ZERO : connections.options().readTimeout();
 		Duration total = events ? Duration.ZERO : connections.totalTimeout();
@@ -287,7 +293,7 @@ final class InvocationImpl implements Invocation {
 		}
 		boolean held = !events && lease.retain();
 		long rate = events || silent ? 0 : connections.minDataRate();
-		return new ResponseStream(in, connections.timeouts(), read, total, rate, start, () -> {
+		return new ResponseStream(in, length, connections.timeouts(), read, total, rate, start, () -> {
 			close(sent);
 			if (held) {
 				lease.release();
@@ -313,6 +319,33 @@ final class InvocationImpl implements Invocation {
 		}
 		List<Object> lengths = received.get(HttpHeaders.CONTENT_LENGTH);
 		return lengths != null && lengths.size() == 1 && "0".equals(lengths.get(0).toString().trim());
+	}
+
+	/** @return the announced length of the entity, negative if there is none or it is not a single number */
+	private static long length(Headers<Object> received) {
+		List<Object> lengths = received.get(HttpHeaders.CONTENT_LENGTH);
+		if (lengths == null || lengths.size() != 1 || received.containsKey(TRANSFER_ENCODING)) {
+			return -1;
+		}
+		try {
+			return Long.parseLong(lengths.get(0).toString().trim());
+		} catch (NumberFormatException e) {
+			return -1;
+		}
+	}
+
+	/**
+	 * Closes the body of a response which has no entity. The transport is asked for the end before, as some
+	 * drop the connection if the body is closed without it. No transport waits for the server here: the
+	 * headers have said that nothing follows.
+	 */
+	private static void end(InputStream stream) {
+		try {
+			stream.read();
+		} catch (IOException | RuntimeException e) {
+			// then the connection is not used again
+		}
+		close(stream);
 	}
 
 	private static void close(InputStream stream) {
@@ -370,10 +403,16 @@ final class InvocationImpl implements Invocation {
 			InputStream content) {
 		return new ResponseImpl(status, received, content, (type, genericType, annotations, in) -> {
 			MediaType mediaType = MessageHeaders.mediaType(received);
-			ClientImpl.Task<Object, IOException> read = runtime -> MessageBodies.read(runtime.providers(),
-					runtime.readerInterceptors(), type, genericType, annotations,
-					mediaType == null ? MediaType.APPLICATION_OCTET_STREAM_TYPE : mediaType,
-					Headers.copyOf(Headers.toStrings(received)), in, request.properties());
+			ClientImpl.Task<Object, IOException> read = runtime -> {
+				Object value = MessageBodies.read(runtime.providers(), runtime.readerInterceptors(), type, genericType,
+						annotations, mediaType == null ? MediaType.APPLICATION_OCTET_STREAM_TYPE : mediaType,
+						Headers.copyOf(Headers.toStrings(received)), in, request.properties());
+				if (!AutoCloseable.class.isAssignableFrom(type)) {
+					// not a stream or reader, which the application reads after this
+					finish(in);
+				}
+				return value;
+			};
 			if (lease != null && lease.retain()) {
 				// the entity is read with the extensions of its request, they are kept until its end
 				try {
@@ -385,6 +424,26 @@ final class InvocationImpl implements Invocation {
 			// a buffered entity can be read much later, so extensions may have been replaced in the meantime
 			return client.with(config, read);
 		}, client.connections().maxEntitySize());
+	}
+
+	/**
+	 * Reads up to the end of an entity whose value is complete. A parser stops after the value, for example
+	 * at the last brace of a JSON document, and a connection whose response was not read to its end cannot
+	 * be used again: every call would need a new one. Only a little is read, the rest of a larger entity
+	 * is dropped with the connection as before.
+	 */
+	private static void finish(InputStream in) {
+		try {
+			// usually nothing is left, and that needs no buffer
+			if (in.read() >= 0) {
+				byte[] rest = new byte[1024];
+				for (int total = 0, n = 0; n >= 0 && total < MAX_REST; total += n) {
+					n = in.read(rest);
+				}
+			}
+		} catch (IOException | RuntimeException e) {
+			// the value is there, and without the end only the connection is lost
+		}
 	}
 
 	/**

@@ -45,6 +45,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
@@ -91,6 +92,7 @@ public class HostileServerTest {
 	private final ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor();
 	private final List<String> heads = new CopyOnWriteArrayList<>();
 	private final Set<Socket> sockets = ConcurrentHashMap.newKeySet();
+	private final AtomicInteger accepted = new AtomicInteger();
 	private ServerSocket server;
 	private Client client;
 	private volatile Handler handler = (socket, head) -> send(socket, OK);
@@ -107,6 +109,7 @@ public class HostileServerTest {
 					return;
 				}
 				sockets.add(socket);
+				accepted.incrementAndGet();
 				threads.execute(() -> serve(socket));
 			}
 		});
@@ -859,5 +862,132 @@ public class HostileServerTest {
 			in.close();
 			assertTrue(gone.await(5, TimeUnit.SECONDS), "the connection of a closed stream stays open");
 		}
+	}
+
+	/** What a parser returns that stops after the value: at the last brace of a JSON document. */
+	public record Document(String text) {
+	}
+
+	/** Never asks for more than the value, so it does not see the end of the entity. */
+	public static final class DocumentReader implements MessageBodyReader<Document> {
+
+		@Override
+		public boolean isReadable(Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType) {
+			return type == Document.class;
+		}
+
+		@Override
+		public Document readFrom(Class<Document> type, Type genericType, Annotation[] annotations, MediaType mediaType,
+				MultivaluedMap<String, String> headers, InputStream in) throws IOException {
+			StringBuilder text = new StringBuilder();
+			for (int b = in.read(); b >= 0; b = in.read()) {
+				text.append((char) b);
+				if (b == '}') {
+					break;
+				}
+			}
+			return new Document(text.toString());
+		}
+	}
+
+	private static final int CALLS = 30;
+
+	/**
+	 * Fails if calls one after another need new connections. A few are possible: some transports give a
+	 * connection back in another thread, and the next call can be faster than that.
+	 */
+	private void assertOneConnection(String what, Runnable call) {
+		call.run();
+		int before = accepted.get();
+		for (int i = 0; i < CALLS; i++) {
+			call.run();
+		}
+		int opened = accepted.get() - before;
+		assertTrue(opened <= CALLS / 10, () -> CALLS + " calls with " + what + " opened " + opened + " connections");
+	}
+
+	/**
+	 * Calls one after another use one connection. A new one for each of them costs the client and the
+	 * server several times the work of the call itself, and a parser never reads the end of its entity.
+	 */
+	@Test
+	void sequentialCallsUseOneConnection() {
+		String json = "{\"a\":1}";
+		handler = (socket, head) -> {
+			body(socket.getInputStream(), head);
+			if (head.startsWith("POST /p/none")) {
+				send(socket, "HTTP/1.1 204 No Content\r\n\r\n");
+			} else if (head.startsWith("POST /p/empty")) {
+				send(socket, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
+			} else if (head.startsWith("POST /p/late")) {
+				// as servers do which flush the entity and write its end when the resource method has returned
+				send(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n7\r\n" + json + "\r\n");
+				Thread.sleep(2);
+				send(socket, "0\r\n\r\n");
+			} else if (head.startsWith("POST /p/chunked")) {
+				send(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n7\r\n" + json
+						+ "\r\n0\r\n\r\n");
+			} else {
+				send(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 7\r\n\r\n" + json);
+			}
+		};
+		client = builder().register(DocumentReader.class).build();
+		Entity<String> entity = Entity.entity(json, MediaType.APPLICATION_JSON);
+		assertOneConnection("an entity that is read to its end",
+				() -> assertEquals(json, client.target(base()).path("p/length").request().post(entity, String.class)));
+		assertOneConnection("an entity with a length whose reader stops after the value",
+				() -> assertEquals(json, client.target(base()).path("p/length").request().post(entity, Document.class).text()));
+		assertOneConnection("a chunked entity whose reader stops after the value",
+				() -> assertEquals(json, client.target(base()).path("p/chunked").request().post(entity, Document.class).text()));
+		assertOneConnection("a chunked entity whose end comes after the value",
+				() -> assertEquals(json, client.target(base()).path("p/late").request().post(entity, Document.class).text()));
+		assertOneConnection("an entity that is read from the response", () -> {
+			try (Response response = client.target(base()).path("p/length").request().post(entity)) {
+				assertEquals(json, response.readEntity(Document.class).text());
+			}
+		});
+		assertOneConnection("a response without an entity", () -> {
+			try (Response response = client.target(base()).path("p/none").request().post(entity)) {
+				assertEquals(204, response.getStatus());
+			}
+		});
+		assertOneConnection("a response with an empty entity", () -> {
+			try (Response response = client.target(base()).path("p/empty").request().post(entity)) {
+				assertEquals(200, response.getStatus());
+			}
+		});
+	}
+
+	/** Many applications only look at the status. The few bytes of the entity are there, so they are taken. */
+	@Test
+	void closingASmallUnreadEntityKeepsTheConnection() {
+		String transport = ServiceLoader.load(ClientTransport.class).iterator().next().name();
+		assumeFalse(transport.equals("jetty"), "The stream of Jetty does not tell what has arrived, so nothing can be taken "
+				+ "without waiting");
+		handler = (socket, head) -> {
+			body(socket.getInputStream(), head);
+			send(socket, OK);
+		};
+		client = builder().build();
+		assertOneConnection("a small entity that is closed unread", () -> {
+			try (Response response = client.target(base()).path("p").request().post(Entity.entity("{}", MediaType.APPLICATION_JSON))) {
+				assertEquals(200, response.getStatus());
+			}
+		});
+	}
+
+	/** A small entity is sent with its length: chunks would cost the server a second read and more parsing. */
+	@Test
+	void smallEntityIsSentWithItsLength() {
+		handler = (socket, head) -> {
+			body(socket.getInputStream(), head);
+			send(socket, OK);
+		};
+		assertEquals("ok", request(builder()).post(Entity.entity("{\"a\":1}", MediaType.APPLICATION_JSON), String.class));
+		String head = heads.get(0).toLowerCase(Locale.ROOT);
+		assertTrue(head.contains("content-length: 7\r\n"), head);
+		assertFalse(head.contains("transfer-encoding"), head);
+		assertFalse(head.contains("expect:"), head);
+		assertFalse(head.contains("connection: close"), head);
 	}
 }
