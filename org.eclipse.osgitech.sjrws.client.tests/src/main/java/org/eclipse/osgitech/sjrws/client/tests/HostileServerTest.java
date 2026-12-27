@@ -1028,6 +1028,26 @@ public class HostileServerTest {
 	}
 
 	/**
+	 * An application which reads a stream by its own rules stops at the part it takes for the last one and
+	 * closes the response without asking for the end. The end has arrived with that part, so the connection
+	 * is used again.
+	 */
+	@Test
+	void closingAStreamWhoseEndHasArrivedKeepsTheConnection() {
+		handler = (socket, head) -> send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
+				+ "Transfer-Encoding: chunked\r\n\r\nb\r\nevent: end\n\r\n0\r\n\r\n");
+		client = builder().build();
+		assertOneConnection("a stream that is closed after its last part", () -> {
+			try (Response response = client.target(base()).path("p").request().get()) {
+				assertEquals("event: end\n",
+						new String(response.readEntity(InputStream.class).readNBytes(11), StandardCharsets.ISO_8859_1));
+			} catch (IOException e) {
+				throw new AssertionError(e);
+			}
+		});
+	}
+
+	/**
 	 * The end of the entity arrives while the application closes the response. Whoever wins, the next
 	 * request must not get a connection that is about to be closed.
 	 */

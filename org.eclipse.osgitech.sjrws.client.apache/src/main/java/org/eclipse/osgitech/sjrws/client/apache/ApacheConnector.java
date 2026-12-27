@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
@@ -38,12 +39,18 @@ import org.eclipse.osgitech.sjrws.client.transport.TransportResponse;
 /** Sends the requests of a client. */
 final class ApacheConnector implements Connector {
 
+	/** Bytes. More than this is not read only to keep a connection. */
+	private static final int MAX_REST = 8 * 1024;
+
 	/** Returns the connection at the end of the body, and terminates it if it is closed before. */
 	private static final class Body extends FilterInputStream {
 
 		private final HttpUriRequestBase request;
 		private final ClassicHttpResponse response;
 		private volatile boolean complete;
+		private final AtomicBoolean reading = new AtomicBoolean();
+		/** After a failure the stream of the library reports an end which is none. */
+		private volatile boolean failed;
 
 		Body(InputStream in, HttpUriRequestBase request, ClassicHttpResponse response) {
 			super(in);
@@ -56,23 +63,69 @@ final class ApacheConnector implements Connector {
 			return n;
 		}
 
+		/** A stream is read by one thread at a time, and never while its rest is taken at the end. */
+		private void begin() throws IOException {
+			if (!reading.compareAndSet(false, true)) {
+				throw new IOException("The body is read by another thread or was closed");
+			}
+		}
+
 		@Override
 		public int read() throws IOException {
-			return complete(super.read());
+			begin();
+			try {
+				return complete(super.read());
+			} catch (IOException | RuntimeException e) {
+				failed = true;
+				throw e;
+			} finally {
+				reading.set(false);
+			}
 		}
 
 		@Override
 		public int read(byte[] buffer, int offset, int length) throws IOException {
-			return complete(super.read(buffer, offset, length));
+			begin();
+			try {
+				return complete(super.read(buffer, offset, length));
+			} catch (IOException | RuntimeException e) {
+				failed = true;
+				throw e;
+			} finally {
+				reading.set(false);
+			}
 		}
 
 		@Override
 		public void close() throws IOException {
-			if (complete) {
+			// a thread which waits in a read is not disturbed, its connection ends
+			if (complete || !failed && reading.compareAndSet(false, true) && endArrived()) {
 				response.close();
 			} else {
 				// a normal close would wait for the rest of the body
 				abort(request, response);
+			}
+		}
+
+		/**
+		 * Reads the rest of a body which is already there. An application which knows the last part of a
+		 * stream closes it without asking for the end, which usually has arrived by then: without it the
+		 * connection cannot be used again. Nothing is waited for.
+		 */
+		private boolean endArrived() {
+			try {
+				return ScopedValue.where(CheckedConnection.ARRIVED, true).call(() -> {
+					byte[] rest = new byte[1024];
+					for (int total = 0; total <= MAX_REST; total += rest.length) {
+						if (complete(in.read(rest, 0, rest.length)) < 0) {
+							return true;
+						}
+					}
+					return false;
+				});
+			} catch (IOException | RuntimeException e) {
+				// it has not arrived or is not valid
+				return false;
 			}
 		}
 	}
