@@ -15,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 
 import org.eclipse.osgitech.sjrws.common.MediaTypes;
@@ -292,8 +293,14 @@ final class RequestMatcher {
 		return false;
 	}
 
-	/** The media type of the response, see chapter 3.8. */
-	static MediaType responseType(List<MediaType> accepted, List<MediaType> produced) {
+	/**
+	 * The media type of the response, see chapter 3.8.
+	 *
+	 * @param writable the types of the writers for the entity. They are asked if only a wildcard is left, for
+	 *                 which the specification names {@code application/octet-stream}: if exactly one concrete type
+	 *                 among them fits, the entity is sent as that, a text as {@code text/plain} for example.
+	 */
+	static MediaType responseType(List<MediaType> accepted, List<MediaType> produced, Supplier<List<MediaType>> writable) {
 		Combination best = combine(accepted, produced);
 		if (best == null) {
 			throw new NotAcceptableException();
@@ -302,7 +309,18 @@ final class RequestMatcher {
 			return best.type();
 		}
 		if (best.type().isWildcardType() || "application".equals(best.type().getType())) {
-			return MediaType.APPLICATION_OCTET_STREAM_TYPE;
+			MediaType only = null;
+			for (MediaType type : writable.get()) {
+				if (MediaTypes.specificity(type) != 2 || !type.isCompatible(best.type()) || combine(accepted, List.of(type)) == null) {
+					continue;
+				}
+				MediaType plain = MediaTypes.stripQuality(type);
+				if (only != null && !only.equals(plain)) {
+					return MediaType.APPLICATION_OCTET_STREAM_TYPE;
+				}
+				only = plain;
+			}
+			return only == null ? MediaType.APPLICATION_OCTET_STREAM_TYPE : only;
 		}
 		throw new NotAcceptableException();
 	}

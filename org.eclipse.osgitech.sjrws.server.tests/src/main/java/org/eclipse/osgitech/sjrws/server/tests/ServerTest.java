@@ -114,6 +114,34 @@ public class ServerTest {
 			return Response.created(uriInfo.getAbsolutePathBuilder().path(name).build()).build();
 		}
 
+		@GET
+		@Path("any/text")
+		@Produces
+		public String anyText() {
+			return "text";
+		}
+
+		@GET
+		@Path("any/bytes")
+		@Produces
+		public byte[] anyBytes() {
+			return new byte[] { 1 };
+		}
+
+		@GET
+		@Path("any/application")
+		@Produces("application/*")
+		public String anyApplication() {
+			return "text";
+		}
+
+		@GET
+		@Path("any/error")
+		@Produces
+		public Response anyError() {
+			return Response.status(400).entity("wrong").build();
+		}
+
 		@POST
 		@Path("form")
 		public String form(@FormParam("a") String a, Form form) {
@@ -366,6 +394,27 @@ public class ServerTest {
 		assertEquals(421, raw("GET /api/things HTTP/1.1\nHost: evil.example\nConnection: close\n\n"));
 		assertEquals(400, raw("GET /api/things HTTP/1.1\nHost: local<host\nConnection: close\n\n"));
 		assertEquals(400, raw("POST /api/things HTTP/1.1\nContent-Length: 1\nTransfer-Encoding: chunked\n" + local + "0\n\n"));
+	}
+
+	/**
+	 * A method which produces anything and a client which accepts anything: the specification names
+	 * application/octet-stream. The one type of the writers for the entity is taken instead, if there is exactly one.
+	 */
+	@Test
+	void wildcardIsReplacedByTheOnlyTypeOfTheWriters() {
+		assertEquals(MediaType.TEXT_PLAIN_TYPE, target("things/any/text").request().get().getMediaType());
+		Response error = target("things/any/error").request().get();
+		assertEquals(400, error.getStatus());
+		assertEquals(MediaType.TEXT_PLAIN_TYPE, error.getMediaType());
+		assertEquals("wrong", error.readEntity(String.class));
+		assertEquals(MediaType.APPLICATION_OCTET_STREAM_TYPE, target("things/any/bytes").request().get().getMediaType());
+		// the type of the writer does not fit what the method produces
+		assertEquals(MediaType.APPLICATION_OCTET_STREAM_TYPE, target("things/any/application").request().get().getMediaType());
+		// the client refuses the type of the writer
+		assertEquals(MediaType.APPLICATION_OCTET_STREAM_TYPE,
+				target("things/any/text").request().header("Accept", "*/*, text/plain;q=0").get().getMediaType());
+		// nothing changes for a client which says what it wants
+		assertEquals(MediaType.TEXT_HTML_TYPE, target("things/any/text").request(MediaType.TEXT_HTML).get().getMediaType());
 	}
 
 	@Test
