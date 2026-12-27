@@ -264,15 +264,62 @@ class EntityTest {
 	@Test
 	void entityIsCompleteWhateverLengthIsAnnounced() {
 		String large = "x".repeat(40_000);
-		for (String announced : new String[] { null, "0", "3", "4", "5", "nothing", "40000", "50000" }) {
-			assertEquals("text", received(announced, "text", 100_000).readEntity(String.class), announced);
-			assertEquals("", received(announced, "", 100_000).readEntity(String.class), announced);
-			assertEquals(large, received(announced, large, 100_000).readEntity(String.class), announced);
+		String larger = "y".repeat(300_000);
+		for (String announced : new String[] { null, "0", "3", "4", "5", "nothing", "39999", "40000", "50000", "300000", "400000" }) {
+			assertEquals("text", received(announced, "text", 400_000).readEntity(String.class), announced);
+			assertEquals("", received(announced, "", 400_000).readEntity(String.class), announced);
+			assertEquals(large, received(announced, large, 400_000).readEntity(String.class), announced);
+			assertEquals(larger, received(announced, larger, 400_000).readEntity(String.class), announced);
 		}
 		// and the limit counts what arrives
 		assertEquals("text", received("4", "text", 4).readEntity(String.class));
 		for (String announced : new String[] { null, "3", "4", "5" }) {
 			assertThrows(ProcessingException.class, () -> received(announced, "texts", 4).readEntity(String.class), announced);
+		}
+	}
+
+	/** Remembers the arrays which a reader of the entity has handed in. */
+	private static final class Recorder extends ByteArrayInputStream {
+
+		private final List<byte[]> seen = new ArrayList<>();
+
+		Recorder(int length) {
+			super(new byte[length]);
+		}
+
+		@Override
+		public synchronized int read(byte[] bytes, int offset, int length) {
+			if (seen.isEmpty() || seen.get(seen.size() - 1) != bytes) {
+				seen.add(bytes);
+			}
+			return super.read(bytes, offset, length);
+		}
+	}
+
+	private static byte[] collected(Recorder content, long announced) {
+		Headers<Object> headers = new Headers<>();
+		headers.putSingle(HttpHeaders.CONTENT_LENGTH, announced);
+		return new ResponseImpl(Response.Status.OK, headers, content, (type, genericType, annotations, in) -> in.readAllBytes(),
+				10_000_000).readEntity(byte[].class);
+	}
+
+	/** Collecting pieces and copying them into the result would be twice the memory of the entity. */
+	@Test
+	void entityWithAnAnnouncedLengthIsReadIntoOneArray() {
+		Recorder content = new Recorder(200_000);
+		byte[] result = collected(content, 200_000);
+		assertEquals(200_000, result.length);
+		assertEquals(1, content.seen.size());
+		assertSame(result, content.seen.get(0));
+	}
+
+	/** The array is there before the bytes are, so a server must not get much memory by announcing them (CWE-770). */
+	@Test
+	void announcedLengthReservesLittleMemory() {
+		Recorder content = new Recorder(10);
+		assertEquals(10, collected(content, 9_000_000).length);
+		for (byte[] array : content.seen) {
+			assertTrue(array.length <= 256 * 1024, "an array of " + array.length + " bytes for an entity of 10");
 		}
 	}
 }
