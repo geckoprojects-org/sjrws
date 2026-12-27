@@ -10,10 +10,17 @@
 package org.eclipse.osgitech.sjrws.server.jetty;
 
 import java.io.IOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
+import java.nio.channels.SelectableChannel;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.net.ssl.SSLEngine;
 
 import org.eclipse.jetty.http.UriCompliance;
+import org.eclipse.jetty.io.EofException;
+import org.eclipse.jetty.io.SelectorManager;
 import org.eclipse.jetty.server.ConnectionFactory;
 import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.HttpConfiguration;
@@ -25,6 +32,7 @@ import org.eclipse.jetty.server.SecureRequestCustomizer;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.server.SslConnectionFactory;
+import org.eclipse.jetty.server.handler.ErrorHandler;
 import org.eclipse.jetty.util.Callback;
 import org.eclipse.jetty.util.ssl.SslContextFactory;
 import org.eclipse.jetty.util.thread.VirtualThreadPool;
@@ -40,6 +48,8 @@ import org.osgi.service.component.annotations.Component;
 /** Uses Jetty without its servlet layer. All threads are virtual ones. */
 @Component
 public final class JettyTransport implements ServerTransport {
+
+	private static final Logger LOG = System.getLogger(JettyTransport.class.getName());
 
 	/** Jetty allocates it for each response. */
 	private static final int OUTPUT_BUFFER_SIZE = 4 * 1024;
@@ -78,7 +88,8 @@ public final class JettyTransport implements ServerTransport {
 		}
 	}
 
-	private record JettyConnector(Server server, ServerConnector connector, RequestLimiter limiter, Watchdog watchdog)
+	private record JettyConnector(Server server, ServerConnector connector, RequestLimiter limiter, Watchdog watchdog,
+			Accepted accepted)
 			implements Connector {
 
 		@Override
@@ -98,6 +109,49 @@ public final class JettyTransport implements ServerTransport {
 				throw new IllegalStateException("The server could not be stopped", e);
 			} finally {
 				watchdog.close();
+				accepted.closeAll();
+			}
+		}
+	}
+
+	/**
+	 * The connections which Jetty has accepted and not closed. One which is accepted while the selector of
+	 * Jetty stops is not known to that selector: nothing would ever read or close it, and its client would wait
+	 * for an answer until its own timeout. So they are closed when the server has stopped.
+	 */
+	private static final class Accepted implements SelectorManager.AcceptListener {
+
+		private final Set<SelectableChannel> open = ConcurrentHashMap.newKeySet();
+		private volatile boolean stopped;
+
+		@Override
+		public void onAccepting(SelectableChannel channel) {
+			open.add(channel);
+			if (stopped) {
+				// accepted by a thread which did not notice the stop yet
+				closeAll();
+			}
+		}
+
+		@Override
+		public void onAcceptFailed(SelectableChannel channel, Throwable cause) {
+			open.remove(channel);
+		}
+
+		@Override
+		public void onClosed(SelectableChannel channel) {
+			open.remove(channel);
+		}
+
+		void closeAll() {
+			stopped = true;
+			for (SelectableChannel channel : open) {
+				try {
+					channel.close();
+				} catch (IOException e) {
+					LOG.log(Level.DEBUG, "A connection could not be closed", e);
+				}
+				open.remove(channel);
 			}
 		}
 	}
@@ -124,6 +178,8 @@ public final class JettyTransport implements ServerTransport {
 		connector.setPort(options.port());
 		connector.setIdleTimeout(options.idleTimeout() * 1000L);
 		server.addConnector(connector);
+		Accepted accepted = new Accepted();
+		connector.getSelectorManager().addEventListener(accepted);
 		Watchdog watchdog = new Watchdog(Math.min(options.requestTimeout(), options.idleTimeout()));
 		connector.addBean(new Deadline.Factory(watchdog, options));
 		server.addBean(new NetworkConnectionLimit(options.maxConnections(), server));
@@ -131,7 +187,13 @@ public final class JettyTransport implements ServerTransport {
 		server.setHandler(new Requests(limiter));
 		// the pages of Jetty would disclose details
 		server.setErrorHandler((request, response, callback) -> {
-			callback.succeeded();
+			if (request.getAttribute(ErrorHandler.ERROR_EXCEPTION) instanceof EofException closed) {
+				// Jetty closes the connection of a request which was not processed, as when the server stops.
+				// An answer would tell the client that the application has failed
+				callback.failed(closed);
+			} else {
+				callback.succeeded();
+			}
 			return true;
 		});
 		try {
@@ -145,7 +207,7 @@ public final class JettyTransport implements ServerTransport {
 			watchdog.close();
 			throw e instanceof IOException io ? io : new IOException(e);
 		}
-		return new JettyConnector(server, connector, limiter, watchdog);
+		return new JettyConnector(server, connector, limiter, watchdog, accepted);
 	}
 
 	private static ConnectionFactory[] factories(ServerOptions options) {
