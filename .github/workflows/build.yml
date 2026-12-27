@@ -58,6 +58,8 @@ jobs:
           java-version: '25'
           cache: maven
       - run: mvn -B -ntp verify -Pcodec -pl org.eclipse.osgitech.sjrws.codec.tests -am
+      # Jenkins publishes this module with Javadoc, so its Javadoc has to build before the merge
+      - run: mvn -B -ntp package -Ppublish,codec -DskipTests -pl org.eclipse.osgitech.sjrws.codec -am
 
   tck:
     name: TCK ${{ matrix.name }}
