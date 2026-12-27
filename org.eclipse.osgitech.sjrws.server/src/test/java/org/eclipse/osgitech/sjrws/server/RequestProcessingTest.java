@@ -31,6 +31,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -758,6 +760,80 @@ class RequestProcessingTest {
 				stage.handle((value, failure) -> value).toCompletableFuture().get(10, TimeUnit.SECONDS);
 			}
 		}
+	}
+
+	private static void assertSent(CompletionStage<?> stage) throws Exception {
+		stage.toCompletableFuture().get(10, TimeUnit.SECONDS);
+	}
+
+	/** An application which sends one event after the other has each of them at the client before the next. */
+	@Test
+	void everyEventIsFlushedWhenItIsSent() throws Exception {
+		Router router = router(Events.class);
+		Sse sse = (Sse) ApplicationHandler.of(application(Set.of()), "").lookup(Sse.class);
+		FakeExchange exchange = get(router, "/sse/open").awaitFlush();
+		SseEventSink sink = lastSink;
+		StringBuilder expected = new StringBuilder();
+		for (int i = 0; i < 3; i++) {
+			int flushes = exchange.flushes.get();
+			CompletionStage<?> sent = sink.send(sse.newEvent("e" + i));
+			assertTrue(sent.toCompletableFuture().isDone(), "event " + i);
+			assertEquals(flushes + 1, exchange.flushes.get(), "event " + i);
+			assertEquals(expected.append("data: e").append(i).append("\n\n").toString(), exchange.text());
+		}
+		sink.close();
+		exchange.await();
+	}
+
+	/**
+	 * Events which were sent while the client did not take the one before are written together. None of them
+	 * is reported as sent before the flush, and one which cannot be written does not take the others with it.
+	 */
+	@Test
+	void eventsWhichWaitForTheClientAreSentWithOneFlush() throws Exception {
+		Router router = router(Events.class);
+		Sse sse = (Sse) ApplicationHandler.of(application(Set.of()), "").lookup(Sse.class);
+		FakeExchange exchange = get(router, "/sse/open").awaitFlush();
+		SseEventSink sink = lastSink;
+		int flushes = exchange.flushes.get();
+		exchange.slow = new Semaphore(0);
+		CompletableFuture<CompletionStage<?>> first = new CompletableFuture<>();
+		Thread.startVirtualThread(() -> first.complete(sink.send(sse.newEvent("first"))));
+		assertTrue(exchange.held.tryAcquire(10, TimeUnit.SECONDS), "the first event is not flushed");
+		CompletionStage<?> second = sink.send(sse.newEvent("second"));
+		CompletionStage<?> third = sink.send(sse.newEvent("third"));
+		CompletionStage<?> unwritable = sink.send(sse.newEventBuilder().data(Unwritable.class, new Unwritable()).build());
+		assertFalse(second.toCompletableFuture().isDone());
+		exchange.slow.release();
+		assertTrue(exchange.held.tryAcquire(10, TimeUnit.SECONDS), "the events which waited are not flushed");
+		assertEquals("data: first\n\ndata: second\n\ndata: third\n\n", exchange.text());
+		assertFalse(second.toCompletableFuture().isDone(), "reported as sent before the flush");
+		assertFalse(third.toCompletableFuture().isDone(), "reported as sent before the flush");
+		exchange.slow.release();
+		// the thread of the first event has written the others too
+		assertSent(first.get(10, TimeUnit.SECONDS));
+		assertSent(second);
+		assertSent(third);
+		assertEquals(flushes + 2, exchange.flushes.get());
+		assertThrows(ExecutionException.class, () -> assertSent(unwritable));
+		assertTrue(exchange.await().aborted, exchange.toString());
+	}
+
+	/** The fields of an event as chapter 9.2 of the HTML standard reads them, whatever line ends the data has. */
+	@Test
+	void fieldsOfAnEvent() throws Exception {
+		Router router = router(Events.class);
+		Sse sse = (Sse) ApplicationHandler.of(application(Set.of()), "").lookup(Sse.class);
+		FakeExchange exchange = get(router, "/sse/open").awaitFlush();
+		SseEventSink sink = lastSink;
+		assertSent(sink.send(sse.newEventBuilder().comment("c1\r\nc2").name("n").id("7").reconnectDelay(5).data("a\r\nb\rc\n")
+				.build()));
+		assertSent(sink.send(sse.newEventBuilder().data("").build()));
+		assertSent(sink.send(sse.newEventBuilder().comment("only").build()));
+		assertEquals(": c1\n: c2\nevent: n\ndata: a\ndata: b\ndata: c\ndata: \nid: 7\nretry: 5\n\n" + "data: \n\n" + ": only\n\n",
+				exchange.text());
+		sink.close();
+		exchange.await();
 	}
 
 	@Test

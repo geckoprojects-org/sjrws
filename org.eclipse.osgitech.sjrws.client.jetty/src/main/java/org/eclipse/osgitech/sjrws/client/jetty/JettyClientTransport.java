@@ -9,6 +9,7 @@
  */
 package org.eclipse.osgitech.sjrws.client.jetty;
 
+import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -27,6 +28,7 @@ import javax.net.ssl.SSLParameters;
 
 import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.client.HttpProxy;
+import org.eclipse.jetty.client.BytesRequestContent;
 import org.eclipse.jetty.client.InputStreamRequestContent;
 import org.eclipse.jetty.client.InputStreamResponseListener;
 import org.eclipse.jetty.client.ProxyAuthenticationProtocolHandler;
@@ -178,7 +180,15 @@ public final class JettyClientTransport implements ClientTransport {
 		public TransportResponse send(TransportRequest given) throws IOException, InterruptedException {
 			Request request = http.newRequest(given.uri()).method(given.method()).idleTimeout(0, TimeUnit.MILLISECONDS);
 			request.headers(h -> given.headers().forEach((name, values) -> values.forEach(v -> h.add(name, v))));
-			if (given.body() != null) {
+			if (given.body() instanceof ByteArrayInputStream memory) {
+				// without the pieces of 4 KB which a stream is read in, each of them a task
+				byte[] content = memory.readAllBytes();
+				memory.close();
+				if (given.length() >= 0 && content.length != given.length()) {
+					throw new IOException("The body does not have the length " + given.length() + ". The request was not sent");
+				}
+				request.body(new BytesRequestContent((String) null, content));
+			} else if (given.body() != null) {
 				request.body(new Content(given.body(), given.length()));
 			}
 			InputStreamResponseListener listener = new Responses();

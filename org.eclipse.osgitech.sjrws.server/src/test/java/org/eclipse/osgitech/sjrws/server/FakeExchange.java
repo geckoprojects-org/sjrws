@@ -16,7 +16,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.eclipse.osgitech.sjrws.common.Headers;
 import org.eclipse.osgitech.sjrws.server.transport.Exchange;
@@ -44,6 +46,13 @@ class FakeExchange implements Exchange {
 	volatile boolean failWrites;
 	volatile boolean suspended;
 	private volatile Runnable onDisconnect;
+
+	/** Counts the flushes which have reached the client. */
+	final AtomicInteger flushes = new AtomicInteger();
+	/** While it is set, every flush needs a permit, as if the client was slow. */
+	volatile Semaphore slow;
+	/** Gets a permit for every flush which waits for the slow client. */
+	final Semaphore held = new Semaphore(0);
 
 	FakeExchange(String method, String target) {
 		this.method = method;
@@ -137,6 +146,12 @@ class FakeExchange implements Exchange {
 				if (failWrites) {
 					throw new IOException("The client is gone");
 				}
+				Semaphore permits = slow;
+				if (permits != null) {
+					held.release();
+					permits.acquireUninterruptibly();
+				}
+				flushes.incrementAndGet();
 				flushed.countDown();
 			}
 		};

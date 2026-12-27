@@ -158,6 +158,8 @@ Eine Anwendung, die eine `AsyncResponse` nie fortsetzt oder eine `CompletionStag
 
 Schreibt eine Anwendung ihren Event-Stream selbst, indem sie eine `AsyncResponse` mit einem `StreamingOutput` und dem Typ `text/event-stream` fortsetzt, erreicht jedes `flush()` den Client sofort. Ein solcher Stream endet nicht von selbst. Wird sein Service abgemeldet, seine Anwendung entfernt oder der Server gestoppt, scheitert deshalb das nächste `write` oder `flush` mit einer `IOException`, so wie ein `SseEventSink` dann geschlossen wird. Ein Stream, der gerade nichts schreibt, bemerkt es erst mit dem nächsten Schreiben. Ein `StreamingOutput` mit anderem Typ gilt als gewöhnliche Antwort und bekommt `sjrws.shutdown.timeout`.
 
+Jedes Event, das eine Anwendung mit `SseEventSink.send` sendet, erreicht den Client ebenfalls sofort, und die zurückgegebene `CompletionStage` ist erst danach abgeschlossen. Nur Events, die schon warten, während der Client das vorige noch abnimmt, etwa bei einem `SseBroadcaster` mit einem langsamen Client, gehen gemeinsam mit einem `flush` hinaus, jeweils bis 8 KiB. Auf ein Event, das noch nicht gesendet wurde, wird nie gewartet.
+
 Schließt der Client die Verbindung, während sein Request wartet, wird der Request beendet: `ConnectionCallback` und `CompletionCallback` werden aufgerufen, `resume` liefert danach `false`, und alles, was der Request hielt, wird freigegeben. Ein Event-Stream wird geschlossen, `SseEventSink.isClosed()` liefert `true`. Sofort bemerkt das nur `server.netty`. Der Server des JDK, Jetty und die üblichen Servlet-Container lesen eine Verbindung nicht, während ihr Request bearbeitet wird, und erfahren es erst beim Schreiben. Dort endet ein wartender Request spätestens mit seinem Zeitlimit, und in einen Event-Stream ohne Events schreibt SJRWS alle `sjrws.idle.timeout` Sekunden eine Kommentarzeile, die Clients ignorieren. Schlägt das fehl, ist der Stream beendet.
 
 ### Ohne OSGi
@@ -315,6 +317,20 @@ Was ein einzelner Aufruf den Aufrufer kostet, hängt vor allem vom Transport ab:
 Der Aufwand von `jdk` steckt also im HTTP-Client des JDK selbst: Er verteilt jeden Aufruf auf seinen Selektor-Thread und mehrere Aufgaben in weiteren Threads, und SJRWS fügt dem rund ein Zehntel hinzu. Wo viele einzelne Aufrufe nacheinander laufen und die Prozessorzeit zählt, braucht `netty` etwa ein Drittel davon. Bei `apache` erledigt der Thread des Aufrufers den Aufruf selbst, wie bei `HttpURLConnection`: Er schläft je Aufruf einmal, bis die Antwort da ist, und kein anderer Thread muss dafür geweckt werden. Unterbrechen lässt er sich trotzdem, die Verbindung wird dann geschlossen, und das Lesezeitlimit überwacht ein virtueller Thread für alle Aufrufe gemeinsam. Ruft ein virtueller Thread auf, sind es vier Wechsel, weil das JDK dessen Warten auf einen Socket über eigene Threads abwickelt. Aus einem virtuellen Thread kostet ein `GET` deshalb 59 µs. Wo viele einzelne Aufrufe nacheinander laufen, ist `apache` damit der sparsamste Transport, er braucht rund ein Zehntel von `jdk`. Mit 16 gleichzeitigen Aufrufern brauchen `apache` und `netty` 13 und 14 µs je `GET`, `jetty` 23 und `jdk` 29 µs.
 
 Läuft der Aufrufer nicht auf eigenen Kernen, sondern mit einem Prozessorkontingent wie in einem Container (zwei Kerne, Kerne nicht fest zugewiesen, sonst wie oben), dauert jeder Aufruf länger, und die Reihenfolge bleibt: ein `POST` mit 1 KiB kostet mit `apache` 76 µs Prozessorzeit bei 134 µs Dauer, mit `netty` 102 und 122 µs, mit `jetty` 172 und 130 µs, mit `jdk` 319 und 245 µs, mit `HttpURLConnection` 61 und 145 µs.
+
+Mit größeren Entities bleibt die Reihenfolge. Eine Entity, die im Speicher liegt, senden alle Transporte in einem Stück, und eine Antwort mit bekannter Länge bis 256 KiB wird in ein einziges Array gelesen. Gemessen am 27.12.2026 wie oben, ein `POST` mit einem JSON-Dokument hin und zurück:
+
+| Transport | 20 KB: Aufrufe je Sekunde | Prozessorzeit | Allokation | 200 KB: Aufrufe je Sekunde | Prozessorzeit | Allokation |
+|---|---:|---:|---:|---:|---:|---:|
+| `jdk` | 6.700 | 189 µs | 143 KB | 1.070 | 1.030 µs | 1.211 KB |
+| `apache` | 12.500 | 41 µs | 89 KB | 1.740 | 405 µs | 793 KB |
+| `jetty` | 6.400 | 147 µs | 91 KB | 1.080 | 799 µs | 799 KB |
+| `netty` | 7.100 | 150 µs | 109 KB | 1.160 | 828 µs | 994 KB |
+| zum Vergleich `HttpURLConnection` ohne SJRWS | 11.800 | 50 µs | 129 KB | 1.460 | 398 µs | 1.009 KB |
+
+Ruft ein virtueller Thread auf, kostet ein `POST` mit 1 KiB mit `apache` 89 µs Prozessorzeit und mit `HttpURLConnection` 72 µs, die Läufe streuen dabei um ein Drittel. Wer wenige Aufrufe nacheinander absetzt und Prozessorzeit sparen muss, ruft deshalb aus einem Plattform-Thread auf.
+
+Auch wer Server-Sent Events liest, spart mit `apache`: Ein Strom mit 1000 Events kostet den Client 3,1 ms Prozessorzeit, mit `jdk` 11,4 ms.
 
 Die Transporte unterscheiden sich, wenn ein fremder Server einen Upload früh ablehnt und die Verbindung zurücksetzt: `apache` und `netty` liefern den Status der Antwort trotzdem, `jdk` und `jetty` melden dann oft nur einen I/O-Fehler, weil ihre Bibliotheken die Antwort verwerfen, sobald das Senden scheitert. Gegen Server von SJRWS tritt das innerhalb der Grenzen oben nicht auf. Wo große Uploads an fremde Server gehen und der Status wichtig ist, ist `apache` oder `netty` die bessere Wahl.
 

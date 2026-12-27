@@ -865,8 +865,10 @@ public class HostileServerTest {
 		// each piece is sent when the event before it has arrived, so they are not joined on the way
 		String[][] pieces = { { "data: one\n\n" }, { "data: t", "wo\r\n\r\n" }, { "data: three\r", "\n\r", "\n" },
 				{ "data: four\r\rdata: five\n\n" }, { ": comment\nevent: named\nid: 7\nda", "ta: six\nda", "ta: 6\n", "\n" },
-				{ "data: " + large.substring(0, 15_001), large.substring(15_001) + "\n\n" }, { "data\n\n" }, { "data: last\r\n", "\r\n" } };
-		List<String> expected = List.of("one", "two", "three", "four", "five", "named/7/six\n6", large, "", "last");
+				{ "data: " + large.substring(0, 15_001), large.substring(15_001) + "\n\n" }, { "data\n\n" },
+				// a field is known by its whole name, and only one space belongs to the colon
+				{ "database: no\ndat: no\nDATA: no\ndata:close\ndata:  wide\nevents: no\nidle: no\n\n" }, { "data: last\r\n", "\r\n" } };
+		List<String> expected = List.of("one", "two", "three", "four", "five", "named/7/six\n6", large, "", "close\n wide", "last");
 		Semaphore received = new Semaphore(0);
 		handler = (socket, head) -> {
 			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n");
@@ -1021,6 +1023,26 @@ public class HostileServerTest {
 				assertEquals(200, response.getStatus());
 				// waits for the first byte: only what has arrived is taken, and the test must not depend on its speed
 				assertTrue(response.hasEntity());
+			}
+		});
+	}
+
+	/**
+	 * An application which reads a stream by its own rules stops at the part it takes for the last one and
+	 * closes the response without asking for the end. The end has arrived with that part, so the connection
+	 * is used again.
+	 */
+	@Test
+	void closingAStreamWhoseEndHasArrivedKeepsTheConnection() {
+		handler = (socket, head) -> send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
+				+ "Transfer-Encoding: chunked\r\n\r\nb\r\nevent: end\n\r\n0\r\n\r\n");
+		client = builder().build();
+		assertOneConnection("a stream that is closed after its last part", () -> {
+			try (Response response = client.target(base()).path("p").request().get()) {
+				assertEquals("event: end\n",
+						new String(response.readEntity(InputStream.class).readNBytes(11), StandardCharsets.ISO_8859_1));
+			} catch (IOException e) {
+				throw new AssertionError(e);
 			}
 		});
 	}

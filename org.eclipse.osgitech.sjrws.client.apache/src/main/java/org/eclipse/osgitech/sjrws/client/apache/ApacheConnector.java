@@ -9,15 +9,18 @@
  */
 package org.eclipse.osgitech.sjrws.client.apache;
 
+import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.SocketTimeoutException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
@@ -25,10 +28,11 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
 import org.apache.hc.client5.http.routing.RoutingSupport;
 import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.HttpException;
 import org.apache.hc.core5.http.HttpHost;
-import org.apache.hc.core5.http.io.entity.InputStreamEntity;
+import org.apache.hc.core5.http.io.entity.AbstractHttpEntity;
 import org.apache.hc.core5.io.CloseMode;
 import org.eclipse.osgitech.sjrws.client.apache.Deadlines.Call;
 import org.eclipse.osgitech.sjrws.client.transport.ClientTransport.Connector;
@@ -38,12 +42,18 @@ import org.eclipse.osgitech.sjrws.client.transport.TransportResponse;
 /** Sends the requests of a client. */
 final class ApacheConnector implements Connector {
 
+	/** Bytes. More than this is not read only to keep a connection. */
+	private static final int MAX_REST = 8 * 1024;
+
 	/** Returns the connection at the end of the body, and terminates it if it is closed before. */
 	private static final class Body extends FilterInputStream {
 
 		private final HttpUriRequestBase request;
 		private final ClassicHttpResponse response;
 		private volatile boolean complete;
+		private final AtomicBoolean reading = new AtomicBoolean();
+		/** After a failure the stream of the library reports an end which is none. */
+		private volatile boolean failed;
 
 		Body(InputStream in, HttpUriRequestBase request, ClassicHttpResponse response) {
 			super(in);
@@ -56,24 +66,123 @@ final class ApacheConnector implements Connector {
 			return n;
 		}
 
+		/** A stream is read by one thread at a time, and never while its rest is taken at the end. */
+		private void begin() throws IOException {
+			if (!reading.compareAndSet(false, true)) {
+				throw new IOException("The body is read by another thread or was closed");
+			}
+		}
+
 		@Override
 		public int read() throws IOException {
-			return complete(super.read());
+			begin();
+			try {
+				return complete(super.read());
+			} catch (IOException | RuntimeException e) {
+				failed = true;
+				throw e;
+			} finally {
+				reading.set(false);
+			}
 		}
 
 		@Override
 		public int read(byte[] buffer, int offset, int length) throws IOException {
-			return complete(super.read(buffer, offset, length));
+			begin();
+			try {
+				return complete(super.read(buffer, offset, length));
+			} catch (IOException | RuntimeException e) {
+				failed = true;
+				throw e;
+			} finally {
+				reading.set(false);
+			}
 		}
 
 		@Override
 		public void close() throws IOException {
-			if (complete) {
+			// a thread which waits in a read is not disturbed, its connection ends
+			if (complete || !failed && reading.compareAndSet(false, true) && endArrived()) {
 				response.close();
 			} else {
 				// a normal close would wait for the rest of the body
 				abort(request, response);
 			}
+		}
+
+		/**
+		 * Reads the rest of a body which is already there. An application which knows the last part of a
+		 * stream closes it without asking for the end, which usually has arrived by then: without it the
+		 * connection cannot be used again. Nothing is waited for.
+		 */
+		private boolean endArrived() {
+			try {
+				return ScopedValue.where(CheckedConnection.ARRIVED, true).call(() -> {
+					byte[] rest = new byte[1024];
+					for (int total = 0; total <= MAX_REST; total += rest.length) {
+						if (complete(in.read(rest, 0, rest.length)) < 0) {
+							return true;
+						}
+					}
+					return false;
+				});
+			} catch (IOException | RuntimeException e) {
+				// it has not arrived or is not valid
+				return false;
+			}
+		}
+	}
+
+	/**
+	 * The entity of a request. One which is in memory is sent with one write: the entity of Apache copies
+	 * every stream in pieces of 4 KB, each of which goes through the buffer of the connection.
+	 */
+	private static final class Entity extends AbstractHttpEntity {
+
+		/** Bytes. As much as the client hands over at once of an entity which is written while it is sent. */
+		private static final int PIECE = 8 * 1024;
+
+		private final InputStream body;
+		private final InputStream checked;
+		private final long length;
+
+		Entity(InputStream body, long length) {
+			super((ContentType) null, null);
+			this.body = body;
+			this.checked = new CheckedConnection.Source(body);
+			this.length = length;
+		}
+
+		@Override
+		public void writeTo(OutputStream out) throws IOException {
+			if (body instanceof ByteArrayInputStream) {
+				body.transferTo(out);
+				return;
+			}
+			byte[] buffer = new byte[PIECE];
+			for (int n = checked.read(buffer); n >= 0; n = checked.read(buffer)) {
+				out.write(buffer, 0, n);
+			}
+		}
+
+		@Override
+		public InputStream getContent() {
+			return checked;
+		}
+
+		@Override
+		public long getContentLength() {
+			return length;
+		}
+
+		@Override
+		public boolean isStreaming() {
+			return true;
+		}
+
+		@Override
+		public void close() throws IOException {
+			body.close();
 		}
 	}
 
@@ -106,7 +215,7 @@ final class ApacheConnector implements Connector {
 		HttpUriRequestBase request = new HttpUriRequestBase(given.method(), given.uri());
 		given.headers().forEach((name, values) -> values.forEach(v -> request.addHeader(name, v)));
 		if (given.body() != null) {
-			request.setEntity(new InputStreamEntity(new CheckedConnection.Source(given.body()), given.length(), null));
+			request.setEntity(new Entity(given.body(), given.length()));
 		}
 		Call call = new Call(request, given.body(), System.nanoTime() + readTimeout);
 		if (deadlines != null) {
