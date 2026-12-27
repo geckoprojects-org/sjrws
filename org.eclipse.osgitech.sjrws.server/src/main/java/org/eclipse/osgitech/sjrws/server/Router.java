@@ -43,11 +43,19 @@ public final class Router implements RequestHandler {
 	/** One permit for each request which may wait without a thread and for each event stream. */
 	private final Semaphore suspendable;
 	private final AtomicBoolean limitReported = new AtomicBoolean();
+	/** {@code null} if waiting requests have no timeout. */
+	private final SuspendTimer suspendTimer;
 	private volatile List<ApplicationHandler> applications = List.of();
 
 	public Router(ServerOptions options) {
 		this.options = options;
 		this.suspendable = new Semaphore(options.maxSuspended());
+		this.suspendTimer = options.suspendTimeout() > 0 ? new SuspendTimer(options.suspendTimeout()) : null;
+	}
+
+	/** The timeout of {@link ServerOptions#suspendTimeout()} for the requests of this server, {@code null} if there is none. */
+	SuspendTimer suspendTimer() {
+		return suspendTimer;
 	}
 
 	/**

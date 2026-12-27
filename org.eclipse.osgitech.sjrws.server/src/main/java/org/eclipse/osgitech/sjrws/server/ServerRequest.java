@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.security.cert.X509Certificate;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
@@ -141,6 +142,9 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 	private SecurityContext currentSecurity;
 	private List<String> acceptHeader;
 	private List<MediaType> accepted;
+	/** The value of the header from which the content type was parsed. */
+	private Object contentTypeHeader;
+	private MediaType contentType;
 
 	ServerRequest(ApplicationHandler application, Exchange exchange, String path, ServerOptions options) {
 		this.application = application;
@@ -148,19 +152,45 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 		this.options = options;
 		this.headers = Headers.copyOf(exchange.headers());
 		this.method = exchange.method();
-		this.body = new LimitedInputStream(exchange.body(), options.maxEntitySize());
+		this.body = new LimitedInputStream(exchange.body(), options.maxEntitySize(), declaredLength(headers));
 		this.entity = body;
 		this.securityContext = securityContext(exchange, properties);
 		String host = headers.getFirst(HttpHeaders.HOST);
 		String origin = (exchange.secure() ? "https://" : "http://") + (host == null ? exchange.localAuthority() : host);
 		String relative = path.substring(application.basePath().length());
+		String rawQuery = exchange.rawQuery();
+		String query = rawQuery == null ? null : legal(rawQuery);
+		String target = legal(path);
 		try {
-			URI base = URI.create(origin + application.basePath() + '/');
-			String query = exchange.rawQuery();
-			URI request = URI.create(origin + legal(path) + (query == null ? "" : '?' + legal(query)));
-			this.uriInfo = new UriInfoImpl(base, request, relative.isEmpty() ? "/" : relative);
+			URI base = application.baseUri(origin);
+			// nearly every request has a target which is certainly valid, its URI is only parsed if somebody asks for it
+			URI request = plain(target) && (query == null || plain(query)) ? null : URI.create(text(origin, target, query));
+			this.uriInfo = new UriInfoImpl(base, request, origin, target, query, relative.isEmpty() ? "/" : relative);
 		} catch (IllegalArgumentException e) {
 			throw new BadRequestException("The URI is not valid", e);
+		}
+	}
+
+	static String text(String origin, String path, String query) {
+		return query == null ? origin + path : origin + path + '?' + query;
+	}
+
+	/** Whether the text consists of characters which {@link URI} accepts in a path and in a query, without escapes. */
+	private static boolean plain(String text) {
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			if (c >= PLAIN.length || !PLAIN[c]) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static final boolean[] PLAIN = new boolean[128];
+	static {
+		String allowed = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~!$&'()*+,;=:@/";
+		for (int i = 0; i < allowed.length(); i++) {
+			PLAIN[allowed.charAt(i)] = true;
 		}
 	}
 
@@ -256,18 +286,40 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 		}
 	}
 
+	/** The Content-Length which the server has checked, -1 if there is none. */
+	private static long declaredLength(MultivaluedMap<String, String> headers) {
+		String length = headers.getFirst(HttpHeaders.CONTENT_LENGTH);
+		try {
+			return length == null ? -1 : Long.parseLong(length);
+		} catch (NumberFormatException e) {
+			// a transport which is used without the checks of the router
+			return -1;
+		}
+	}
+
 	/** Stops reading when the entity is larger than allowed, for requests without Content-Length (CWE-770). */
 	private static final class LimitedInputStream extends InputStream {
+
+		/** A body up to this size is read into an array of its size. */
+		private static final int SMALL = 64 * 1024;
 
 		private final InputStream in;
 		private long remaining;
 
+		/** What is left of the announced length, negative if none was announced. */
+		private long expected;
+
 		/** Whether somebody has read from it, successfully or not. */
 		volatile boolean used;
 
-		LimitedInputStream(InputStream in, long limit) {
+		/** Whether nothing is left to read. Then nobody has to skip the rest before the response. */
+		volatile boolean ended;
+
+		LimitedInputStream(InputStream in, long limit, long expected) {
 			this.in = in;
 			this.remaining = limit;
+			this.expected = expected;
+			this.ended = expected == 0;
 		}
 
 		@Override
@@ -276,6 +328,8 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 			int b = in.read();
 			if (b >= 0) {
 				count(1);
+			} else {
+				ended = true;
 			}
 			return b;
 		}
@@ -286,6 +340,8 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 			int n = in.read(buffer, offset, length);
 			if (n > 0) {
 				count(n);
+			} else if (n < 0) {
+				ended = true;
 			}
 			return n;
 		}
@@ -295,6 +351,31 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 			if (remaining < 0) {
 				throw new ClientErrorException(Status.REQUEST_ENTITY_TOO_LARGE);
 			}
+			if (expected > 0) {
+				expected -= n;
+				// the server ends the body there, so reading again only to see the end is not needed
+				ended = expected <= 0;
+			}
+		}
+
+		/** A small body of known length needs neither the large buffer of the default nor another read to see its end. */
+		@Override
+		public byte[] readAllBytes() throws IOException {
+			long length = expected;
+			if (length <= 0 || length > SMALL) {
+				return ended ? new byte[0] : super.readAllBytes();
+			}
+			byte[] bytes = new byte[(int) length];
+			int count = 0;
+			while (count < bytes.length) {
+				int n = read(bytes, count, bytes.length - count);
+				if (n < 0) {
+					// shorter than announced, which the server reports itself or not at all
+					return Arrays.copyOf(bytes, count);
+				}
+				count += n;
+			}
+			return bytes;
 		}
 
 		@Override
@@ -317,6 +398,11 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 	/** Whether the application has begun to read the body of the request. It can still be doing so. */
 	boolean bodyUsed() {
 		return body.used;
+	}
+
+	/** Whether the body of the request was read to its end, or there is none. */
+	boolean bodyEnded() {
+		return body.ended;
 	}
 
 	UriInfoImpl uriInfo() {
@@ -607,7 +693,20 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 
 	@Override
 	public MediaType getMediaType() {
-		return valid(() -> MessageHeaders.mediaType(headers));
+		// asked several times for a request, and parsed once for all requests with the same header
+		Object value = headers.getFirst(HttpHeaders.CONTENT_TYPE);
+		if (value == null) {
+			return null;
+		}
+		if (value != contentTypeHeader) {
+			try {
+				contentType = application.contentType(value.toString());
+			} catch (IllegalArgumentException e) {
+				throw new BadRequestException("A header is not valid", e);
+			}
+			contentTypeHeader = value;
+		}
+		return contentType;
 	}
 
 	@Override
@@ -615,12 +714,18 @@ final class ServerRequest implements ContainerRequestContext, HttpHeaders, Reque
 		// parsed once, unless a filter changes the header
 		List<String> header = headers.get(HttpHeaders.ACCEPT);
 		if (accepted == null || !Objects.equals(header, acceptHeader)) {
-			List<MediaType> parsed = valid(() -> MessageHeaders.acceptableMediaTypes(headers));
+			String value = MessageHeaders.string(headers, HttpHeaders.ACCEPT);
+			List<MediaType> parsed;
+			try {
+				parsed = value == null || value.isBlank() ? MediaTypes.ANY : application.accepted(value);
+			} catch (IllegalArgumentException e) {
+				throw new BadRequestException("A header is not valid", e);
+			}
 			if (parsed.size() > MAX_ACCEPT) {
 				throw new BadRequestException("The Accept header has more than " + MAX_ACCEPT + " media types");
 			}
-			acceptHeader = header == null ? null : List.copyOf(header);
-			accepted = parsed == MediaTypes.ANY ? parsed : Collections.unmodifiableList(parsed);
+			acceptHeader = header == null ? null : header.size() == 1 ? List.of(header.get(0)) : List.copyOf(header);
+			accepted = parsed;
 		}
 		return accepted;
 	}

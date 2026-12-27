@@ -42,9 +42,13 @@ final class UriInfoImpl implements UriInfo {
 	}
 
 	private final URI baseUri;
-	private final URI requestUri;
+	/** Parsed when somebody asks for it, if its text is known to be valid. Any thread can do that. */
+	private volatile URI requestUri;
+	private final String origin;
+	private final String rawPath;
+	private final String rawQuery;
 	private final String path;
-	private final List<PathSegment> rawSegments;
+	private List<PathSegment> rawSegments;
 	private final MultivaluedMap<String, String> pathParameters = new MultivaluedHashMap<>();
 	private final MultivaluedMap<String, Position> positions = new MultivaluedHashMap<>();
 	private final LinkedList<String> matchedUris = new LinkedList<>();
@@ -55,10 +59,30 @@ final class UriInfoImpl implements UriInfo {
 
 	/** @param path the normalized path relative to the base URI, with leading slash */
 	UriInfoImpl(URI baseUri, URI requestUri, String path) {
+		this(baseUri, requestUri, null, null, requestUri.getRawQuery(), path);
+	}
+
+	/**
+	 * @param requestUri {@code null} if origin, raw path and query are certain to form a valid URI
+	 * @param rawQuery   the query as it is in the URI, {@code null} for none
+	 * @param path       the normalized path relative to the base URI, with leading slash
+	 */
+	UriInfoImpl(URI baseUri, URI requestUri, String origin, String rawPath, String rawQuery, String path) {
 		this.baseUri = baseUri;
 		this.requestUri = requestUri;
+		this.origin = origin;
+		this.rawPath = rawPath;
+		this.rawQuery = rawQuery;
 		this.path = path;
-		this.rawSegments = segments(false);
+	}
+
+	private URI requestUri() {
+		URI uri = requestUri;
+		if (uri == null) {
+			uri = URI.create(ServerRequest.text(origin, rawPath, rawQuery));
+			requestUri = uri;
+		}
+		return uri;
 	}
 
 	private List<PathSegment> segments(boolean decode) {
@@ -79,7 +103,7 @@ final class UriInfoImpl implements UriInfo {
 			return path;
 		}
 		StringBuilder sb = new StringBuilder(path.length());
-		for (PathSegment segment : rawSegments) {
+		for (PathSegment segment : getPathSegments(false)) {
 			sb.append('/').append(segment.getPath());
 		}
 		return sb.toString();
@@ -151,6 +175,9 @@ final class UriInfoImpl implements UriInfo {
 	@Override
 	public List<PathSegment> getPathSegments(boolean decode) {
 		if (!decode) {
+			if (rawSegments == null) {
+				rawSegments = segments(false);
+			}
 			return rawSegments;
 		}
 		if (segments == null) {
@@ -161,19 +188,20 @@ final class UriInfoImpl implements UriInfo {
 
 	@Override
 	public URI getRequestUri() {
-		return requestUri;
+		return requestUri();
 	}
 
 	@Override
 	public UriBuilder getRequestUriBuilder() {
-		return new UriBuilderImpl().uri(requestUri);
+		return new UriBuilderImpl().uri(requestUri());
 	}
 
 	@Override
 	public URI getAbsolutePath() {
-		String uri = requestUri.toString();
+		URI request = requestUri();
+		String uri = request.toString();
 		int question = uri.indexOf('?');
-		return question < 0 ? requestUri : URI.create(uri.substring(0, question));
+		return question < 0 ? request : URI.create(uri.substring(0, question));
 	}
 
 	@Override
@@ -214,20 +242,28 @@ final class UriInfoImpl implements UriInfo {
 
 	List<String> pathParameterValues(String name, boolean decode) {
 		List<String> values = pathParameters.get(name);
-		return values == null ? null : values.stream().map(v -> decode ? UriUtil.decode(v, false) : v).toList();
+		if (values == null) {
+			return null;
+		}
+		if (values.size() == 1 && values.get(0) != null) {
+			// the usual case without a stream
+			String value = values.get(0);
+			return List.of(decode ? UriUtil.decode(value, false) : value);
+		}
+		return values.stream().map(v -> decode ? UriUtil.decode(v, false) : v).toList();
 	}
 
 	@Override
 	public MultivaluedMap<String, String> getQueryParameters() {
 		if (query == null) {
-			query = UriUtil.parseQuery(requestUri.getRawQuery(), true);
+			query = UriUtil.parseQuery(rawQuery, true);
 		}
 		return query;
 	}
 
 	@Override
 	public MultivaluedMap<String, String> getQueryParameters(boolean decode) {
-		return decode ? getQueryParameters() : UriUtil.parseQuery(requestUri.getRawQuery(), false);
+		return decode ? getQueryParameters() : UriUtil.parseQuery(rawQuery, false);
 	}
 
 	@Override
@@ -257,6 +293,6 @@ final class UriInfoImpl implements UriInfo {
 
 	@Override
 	public URI relativize(URI uri) {
-		return UriUtil.relativize(requestUri, UriUtil.resolve(baseUri, uri));
+		return UriUtil.relativize(requestUri(), UriUtil.resolve(baseUri, uri));
 	}
 }

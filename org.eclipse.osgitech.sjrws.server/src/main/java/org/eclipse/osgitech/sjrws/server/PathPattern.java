@@ -30,6 +30,8 @@ public final class PathPattern implements Comparable<PathPattern> {
 	private final int tailGroup;
 	private int literals;
 	private int customRegexes;
+	/** The literal text with which every matching path starts, "" if the template starts with a variable. */
+	private String start = "";
 
 	/** @param prefix whether the rest of the path can follow, as for resource classes and locators */
 	PathPattern(String path, boolean prefix) {
@@ -46,7 +48,7 @@ public final class PathPattern implements Comparable<PathPattern> {
 		int position = 0;
 		while (position < trimmed.length()) {
 			int open = trimmed.indexOf('{', position);
-			literal(sb, trimmed.substring(position, open < 0 ? trimmed.length() : open));
+			literal(sb, trimmed.substring(position, open < 0 ? trimmed.length() : open), position == 0);
 			if (open < 0) {
 				break;
 			}
@@ -91,12 +93,23 @@ public final class PathPattern implements Comparable<PathPattern> {
 		return -1;
 	}
 
-	private void literal(StringBuilder sb, String text) {
+	private void literal(StringBuilder sb, String text, boolean first) {
 		if (!text.isEmpty()) {
 			String encoded = UriUtil.canonicalLiteral(UriUtil.encode(text, Component.PATH, true, false));
 			literals += encoded.length();
 			sb.append(Pattern.quote(encoded));
+			if (first) {
+				start = '/' + encoded;
+			}
 		}
+	}
+
+	/**
+	 * Whether the path can match at all. Most paths of an application start with other text than a given
+	 * request, which is found out much faster this way than by the regular expression.
+	 */
+	boolean canMatch(String path) {
+		return path.startsWith(start);
 	}
 
 	Matcher matcher(CharSequence path) {

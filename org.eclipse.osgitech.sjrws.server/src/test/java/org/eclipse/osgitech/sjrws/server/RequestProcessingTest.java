@@ -14,7 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.FilterInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -49,9 +51,12 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.ApplicationPath;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NameBinding;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.RuntimeType;
@@ -244,6 +249,49 @@ class RequestProcessingTest {
 						}
 						return method.invoke(future, arguments);
 					});
+		}
+	}
+
+	@Path("uris")
+	public static class Uris {
+
+		@GET
+		@Path("{name}")
+		public String get(@Context UriInfo info, @PathParam("name") String name) {
+			return name + " " + info.getRequestUri() + " " + info.getAbsolutePath() + " " + info.getBaseUri() + " "
+					+ info.getQueryParameters().getFirst("a") + " " + info.getQueryParameters(false).getFirst("a");
+		}
+
+		@POST
+		@Path("echo")
+		@Consumes("text/plain")
+		public String echo(String text) {
+			return text;
+		}
+
+		@POST
+		@Path("ignore")
+		public String ignore() {
+			return "ignored";
+		}
+	}
+
+	@Path("sp ace")
+	public static class Space {
+
+		@GET
+		@Path("in ner/{id}")
+		public String get(@PathParam("id") String id) {
+			return "space " + id;
+		}
+	}
+
+	@Path("{tenant}/things")
+	public static class Variable {
+
+		@GET
+		public String get(@PathParam("tenant") String tenant) {
+			return "things of " + tenant;
 		}
 	}
 
@@ -828,5 +876,130 @@ class RequestProcessingTest {
 				() -> new Injector(t -> null, provider).create(SharedWithOptional.class));
 		assertTrue(e.getMessage().contains("Optional is a class") && e.getMessage().contains("must be an interface"),
 				e.getMessage());
+	}
+
+	/** The URI of a usual request is only parsed when somebody asks for it, which must not change what it is. */
+	@Test
+	void requestUriIsTheSameWhetherParsedAtOnceOrLater() {
+		Router router = router(Uris.class);
+		assertEquals("x http://localhost/uris/x?a=1&b=2 http://localhost/uris/x http://localhost/ 1 1",
+				get(router, "/uris/x?a=1&b=2").text());
+		// with an escape and with characters which only browsers send, such a target is parsed at once
+		assertEquals("x y http://localhost/uris/x%20y?a=b%7Cc%7Cd http://localhost/uris/x%20y http://localhost/ b|c|d b%7Cc%7Cd",
+				get(router, "/uris/x%20y?a=b%7Cc|d").text());
+		assertEquals("x http://localhost/uris/x http://localhost/uris/x http://localhost/ null null", get(router, "/uris/x").text());
+		FakeExchange other = new FakeExchange("GET", "/uris/x");
+		other.headers().putSingle("Host", "localhost:8080");
+		router.handle(other);
+		assertEquals("x http://localhost:8080/uris/x http://localhost:8080/uris/x http://localhost:8080/ null null",
+				other.text());
+	}
+
+	/** What clients send is remembered to parse it once, but clients must not be able to fill the memory with it. */
+	@Test
+	void rememberedHeadersOfClientsAreLimited() {
+		ApplicationHandler handler = ApplicationHandler.of(application(Set.of(Uris.class)), "");
+		Router router = router(handler);
+		for (int i = 0; i < 200; i++) {
+			FakeExchange exchange = new FakeExchange("POST", "/uris/echo").body("text " + i)
+					.header("Content-Type", "text/plain;n=" + i).header("Accept", "text/plain;n=" + i + ",*/*;q=0.1");
+			exchange.headers().putSingle("Host", "localhost:" + (1000 + i));
+			router.handle(exchange);
+			assertEquals("text " + i, exchange.text(), exchange.toString());
+		}
+		assertTrue(handler.remembered() <= 3 * 32, "remembered " + handler.remembered());
+		String type = "text/plain;n=" + "x".repeat(200);
+		// the first one also brings its origin
+		router.handle(new FakeExchange("POST", "/uris/echo").body("large").header("Content-Type", type));
+		int before = handler.remembered();
+		FakeExchange large = new FakeExchange("POST", "/uris/echo").body("large").header("Content-Type", type + "y");
+		router.handle(large);
+		assertEquals("large", large.text());
+		assertEquals(before, handler.remembered(), "a long header was remembered");
+	}
+
+	/** A body which was read up to its announced length is complete: nobody has to read again only to see its end. */
+	@Test
+	void bodyWhichWasReadIsNotReadAgain() {
+		Router router = router(Uris.class);
+		AtomicInteger readsAtTheEnd = new AtomicInteger();
+		FakeExchange exchange = new FakeExchange("POST", "/uris/echo") {
+
+			@Override
+			public InputStream body() {
+				return new FilterInputStream(super.body()) {
+
+					@Override
+					public int read(byte[] buffer, int offset, int length) throws IOException {
+						int n = super.read(buffer, offset, length);
+						if (n < 0) {
+							readsAtTheEnd.incrementAndGet();
+						}
+						return n;
+					}
+				};
+			}
+		}.body("some text").header("Content-Type", "text/plain");
+		router.handle(exchange);
+		assertEquals("some text", exchange.text());
+		assertEquals(0, readsAtTheEnd.get());
+		assertEquals(null, exchange.responseHeader("Connection"));
+	}
+
+	/** A body which nobody reads is still dropped before the response, so that it is not taken for the next request. */
+	@Test
+	void bodyWhichWasNotReadIsStillSkipped() {
+		Router router = router(Uris.class);
+		AtomicInteger read = new AtomicInteger();
+		FakeExchange exchange = new FakeExchange("POST", "/uris/ignore") {
+
+			@Override
+			public InputStream body() {
+				return new FilterInputStream(super.body()) {
+
+					@Override
+					public int read(byte[] buffer, int offset, int length) throws IOException {
+						int n = super.read(buffer, offset, length);
+						read.addAndGet(Math.max(0, n));
+						return n;
+					}
+				};
+			}
+		}.body("nobody wants this").header("Content-Type", "text/plain");
+		router.handle(exchange);
+		assertEquals("ignored", exchange.text());
+		assertEquals("nobody wants this".length(), read.get());
+		assertEquals(null, exchange.responseHeader("Connection"));
+	}
+
+	/** Paths which cannot match are sorted out by their first characters, which must not sort out one that matches. */
+	@Test
+	void pathsWithEncodedLiteralsAndLeadingVariablesMatch() {
+		Router router = router(Space.class, Variable.class, Uris.class);
+		assertEquals("space 7", get(router, "/sp%20ace/in%20ner/7").text());
+		assertEquals("things of acme", get(router, "/acme/things").text());
+		assertEquals(404, get(router, "/sp%20ace/other").status);
+		assertEquals(404, get(router, "/urisx/y").status);
+	}
+
+	/** A request which is answered does not stay with the timer until its time would have been over. */
+	@Test
+	void answeredRequestsDoNotWaitForTheTimeoutOfTheServer() throws InterruptedException {
+		ApplicationHandler handler = ApplicationHandler.of(application(Set.of(Async.class, Params.class)), "");
+		Router router = router(handler, Map.of(ServerOptions.SUSPEND_TIMEOUT, 3600));
+		for (int i = 0; i < 50; i++) {
+			FakeExchange exchange = get(router, "/async/wait");
+			assertEquals(1, router.suspendTimer().waiting());
+			assertTrue(pending.resume("done"));
+			assertEquals("done", exchange.await().text());
+			assertEquals("staged", get(router, "/p/stage").await().text());
+		}
+		assertEquals(0, router.suspendTimer().waiting());
+		FakeExchange own = get(router, "/async/wait");
+		assertTrue(pending.setTimeout(1, TimeUnit.HOURS));
+		assertEquals(0, router.suspendTimer().waiting(), "the timeout of the application replaces the one of the server");
+		assertTrue(pending.cancel());
+		assertEquals(503, own.await().status);
+		assertIdle(router, handler);
 	}
 }

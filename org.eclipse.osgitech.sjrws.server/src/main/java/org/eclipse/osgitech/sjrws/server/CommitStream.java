@@ -147,7 +147,9 @@ final class CommitStream extends OutputStream {
 			// what the answer to GET would have
 			headers.putSingle(HttpHeaders.CONTENT_LENGTH, Long.toString(length));
 		}
-		if (status >= 400 || complete) {
+		if (request.bodyEnded()) {
+			// nothing is left which could be taken for the next request
+		} else if (status >= 400 || complete) {
 			UnreadBody.discard(request.exchange, request.options, headers, request.bodyUsed());
 		} else if (!request.bodyUsed() && UnreadBody.exists(request.exchange)) {
 			// The application ignores the body or reads it while it sends the response. Whether the transport
