@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -384,6 +385,19 @@ public class TransportTest {
 			}
 			assertTrue(incomplete.get(), "length " + length);
 		}
+	}
+
+	/** A small body with a length is sent with that length, whatever way a transport takes for it. */
+	@Test
+	void smallBodyIsSentWithItsLength() throws Exception {
+		assertArrayEquals(new byte[1000], read(send("POST", "/", new ByteArrayInputStream(new byte[1000]), 1000)));
+		assertEquals("1000", header(received.get(), "Content-Length"));
+		assertEquals(null, header(received.get(), "Transfer-Encoding"));
+		assumeTrue(transport().name().equals("jdk"), "Only this transport reads a small body before it sends anything, "
+				+ "so only there a body with another length could be sent as if it were complete");
+		assertThrows(IOException.class, () -> send("POST", "/", new ByteArrayInputStream(new byte[500]), 1000));
+		assertThrows(IOException.class, () -> send("POST", "/", new ByteArrayInputStream(new byte[1000]), 500));
+		assertArrayEquals(new byte[10], read(send("POST", "/", new ByteArrayInputStream(new byte[10]), 10)));
 	}
 
 	@Test

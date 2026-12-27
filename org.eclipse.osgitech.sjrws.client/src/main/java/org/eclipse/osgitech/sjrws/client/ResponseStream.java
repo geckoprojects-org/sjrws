@@ -24,18 +24,25 @@ import org.eclipse.osgitech.sjrws.client.transport.ClientOptions;
  */
 final class ResponseStream extends InputStream {
 
+	/** Bytes. More than this is not read only to keep a connection. */
+	private static final int MAX_REST = 8 * 1024;
+
 	private final Timeouts.Watch watch;
 	private final Duration readTimeout;
 	private final Duration totalTimeout;
 	private final long minRate;
+	/** Bytes that are still to come, negative if nobody knows. Only the reader writes. */
+	private volatile long rest;
 
 	/**
+	 * @param length  bytes of the entity as the server announced them, negative if it did not or if the entity never ends
 	 * @param minRate bytes per second the server has to deliver while the client waits, zero for no limit
 	 * @param start {@link System#nanoTime()} when the request began, the total timeout counts from there
 	 * @param end   runs once: at the end of the entity, when it fails, is closed or is dropped by the application
 	 */
-	ResponseStream(InputStream in, Timeouts timeouts, Duration readTimeout, Duration totalTimeout, long minRate, long start,
-			Runnable end) {
+	ResponseStream(InputStream in, long length, Timeouts timeouts, Duration readTimeout, Duration totalTimeout, long minRate,
+			long start, Runnable end) {
+		this.rest = length;
 		this.readTimeout = readTimeout;
 		this.totalTimeout = totalTimeout;
 		this.minRate = minRate;
@@ -63,7 +70,11 @@ final class ResponseStream extends InputStream {
 		return result;
 	}
 
+	@SuppressWarnings("NonAtomicOperationOnVolatileField") // only the reader writes
 	private int done(int n) throws IOException {
+		if (n > 0 && rest >= 0) {
+			rest -= Math.min(n, rest);
+		}
 		if (n < 0) {
 			watch.end();
 			if (watch.expired() != 0) {
@@ -91,7 +102,7 @@ final class ResponseStream extends InputStream {
 			Reference.reachabilityFence(this);
 		}
 		watch.received(n < 0 ? 0 : 1);
-		return done(n);
+		return done(n < 0 ? n : 1) < 0 ? -1 : n;
 	}
 
 	@Override
@@ -122,8 +133,30 @@ final class ResponseStream extends InputStream {
 		return watch.in().available();
 	}
 
+	/**
+	 * Takes the rest of a small entity if it is already there. A connection whose response was not read to
+	 * its end cannot be used again, and many applications only look at the status and close the response.
+	 * Nothing is waited for: what has not arrived yet is dropped with the connection.
+	 */
+	private void takeRest() {
+		long left = rest;
+		try {
+			if (left < 0 || left > MAX_REST || watch.expired() != 0 || watch.ended() || watch.in().available() < left) {
+				return;
+			}
+			if (left > 0) {
+				readNBytes((int) left);
+			}
+			// the end itself: all bytes of the entity are here, so no transport waits for the server
+			read();
+		} catch (IOException | RuntimeException e) {
+			// then the connection is closed
+		}
+	}
+
 	@Override
 	public void close() throws IOException {
+		takeRest();
 		try {
 			watch.in().close();
 		} finally {

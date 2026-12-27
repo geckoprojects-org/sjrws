@@ -92,19 +92,49 @@ public final class ResponseImpl extends Response {
 	/** Fails as soon as more is read than the client may collect. */
 	private final class Limited extends FilterInputStream {
 
+		/** Bytes. Up to this an entity is read into an array of its announced length. */
+		private static final int SMALL = 16 * 1024;
+
 		private long rest = maxBuffered;
+		/** Negative if the server did not say it. */
+		private long length = -1;
 
 		Limited(InputStream in) {
 			super(in);
 			// an announced length that is too large is refused before anything of it is read
 			String announced = getHeaderString(HttpHeaders.CONTENT_LENGTH);
 			try {
-				if (announced != null && Long.parseLong(announced.trim()) > maxBuffered) {
-					rest = -1;
+				if (announced != null) {
+					length = Long.parseLong(announced.trim());
+					if (length > maxBuffered) {
+						rest = -1;
+					}
 				}
 			} catch (NumberFormatException e) {
 				// then the bytes are counted
 			}
+		}
+
+		/**
+		 * The usual way to read a small entity. The method of the JDK takes 16 KB for each of them,
+		 * however small it is, and the announced length tells how much is needed.
+		 */
+		@Override
+		public byte[] readAllBytes() throws IOException {
+			if (length < 0 || length >= SMALL) {
+				return super.readAllBytes();
+			}
+			byte[] announced = readNBytes((int) length);
+			int next = announced.length < length ? -1 : read();
+			if (next < 0) {
+				return announced;
+			}
+			// more than announced, which no transport delivers
+			ByteArrayOutputStream all = new ByteArrayOutputStream();
+			all.write(announced);
+			all.write(next);
+			all.write(super.readAllBytes());
+			return all.toByteArray();
 		}
 
 		private void check() throws IOException {

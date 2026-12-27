@@ -47,12 +47,14 @@ import org.xml.sax.SAXException;
 
 
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.RuntimeType;
 import jakarta.ws.rs.core.EntityPart;
 import jakarta.ws.rs.core.GenericType;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
+import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.MessageBodyReader;
 
 class EntityTest {
@@ -247,5 +249,30 @@ class EntityTest {
 		}
 		assertSame(text, providers.getMessageBodyReader(String.class, String.class, ResponseImpl.NO_ANNOTATIONS, MediaType.TEXT_PLAIN_TYPE));
 		assertNull(providers.getMessageBodyReader(Thread.class, Thread.class, ResponseImpl.NO_ANNOTATIONS, MediaType.TEXT_PLAIN_TYPE));
+	}
+
+	private static ResponseImpl received(String announced, String content, long limit) {
+		Headers<Object> headers = new Headers<>();
+		if (announced != null) {
+			headers.putSingle(HttpHeaders.CONTENT_LENGTH, announced);
+		}
+		return new ResponseImpl(Response.Status.OK, headers, new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)),
+				(type, genericType, annotations, in) -> new String(in.readAllBytes(), StandardCharsets.UTF_8), limit);
+	}
+
+	/** The announced length only says how large the array for a small entity is: what arrives is the entity. */
+	@Test
+	void entityIsCompleteWhateverLengthIsAnnounced() {
+		String large = "x".repeat(40_000);
+		for (String announced : new String[] { null, "0", "3", "4", "5", "nothing", "40000", "50000" }) {
+			assertEquals("text", received(announced, "text", 100_000).readEntity(String.class), announced);
+			assertEquals("", received(announced, "", 100_000).readEntity(String.class), announced);
+			assertEquals(large, received(announced, large, 100_000).readEntity(String.class), announced);
+		}
+		// and the limit counts what arrives
+		assertEquals("text", received("4", "text", 4).readEntity(String.class));
+		for (String announced : new String[] { null, "3", "4", "5" }) {
+			assertThrows(ProcessingException.class, () -> received(announced, "texts", 4).readEntity(String.class), announced);
+		}
 	}
 }

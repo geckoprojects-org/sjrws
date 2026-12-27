@@ -9,7 +9,6 @@
  */
 package org.eclipse.osgitech.sjrws.client;
 
-import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -53,7 +52,6 @@ public final class SseSource implements SseEventSource {
 	private volatile boolean closed;
 	private Thread thread;
 	private String lastEventId;
-	private boolean afterReturn;
 
 	private SseSource(TargetImpl target, long reconnectDelay) {
 		this.target = target;
@@ -201,8 +199,8 @@ public final class SseSource implements SseEventSource {
 			return false;
 		}
 		connected.countDown();
-		try (InputStream in = new BufferedInputStream(current.readEntity(InputStream.class))) {
-			read(in);
+		try (InputStream in = current.readEntity(InputStream.class)) {
+			read(new Lines(in));
 		}
 		return true;
 	}
@@ -228,13 +226,13 @@ public final class SseSource implements SseEventSource {
 	}
 
 	/** Parses the stream, see the section on interpreting an event stream in the HTML standard. */
-	private void read(InputStream in) throws IOException {
+	private void read(Lines in) throws IOException {
 		StringBuilder data = null;
 		StringBuilder comment = null;
 		String name = null;
 		String id = null;
 		long delay = -1;
-		for (String line = line(in); line != null && !closed; line = line(in)) {
+		for (String line = in.next(); line != null && !closed; line = in.next()) {
 			if (line.isEmpty()) {
 				if (data != null || comment != null || name != null || id != null || delay >= 0) {
 					InboundEvent event = new InboundEvent(target, id == null ? lastEventId : id, name,
@@ -289,28 +287,77 @@ public final class SseSource implements SseEventSource {
 		return sb.append(value);
 	}
 
-	/** Lines can end with CR, LF or both. */
-	private String line(InputStream in) throws IOException {
-		ByteArrayOutputStream bytes = new ByteArrayOutputStream(80);
-		for (int b = in.read(); b >= 0; b = in.read()) {
-			if (b == '\n' && afterReturn && bytes.size() == 0) {
-				// second half of a CRLF
-				afterReturn = false;
-				continue;
-			}
-			afterReturn = b == '\r';
-			if (b == '\n') {
-				return bytes.toString(StandardCharsets.UTF_8);
-			}
-			if (b == '\r') {
-				return bytes.toString(StandardCharsets.UTF_8);
-			}
-			if (bytes.size() >= MAX_EVENT_SIZE) {
-				throw new IOException("The event is too large");
-			}
-			bytes.write(b);
+	/**
+	 * The lines of a stream. Reads what has arrived in one piece and searches the ends in it: asking the
+	 * stream for every byte costs several times the work for the usual small events.
+	 */
+	private static final class Lines {
+
+		private final InputStream in;
+		private final byte[] block = new byte[8 * 1024];
+		private int position;
+		private int limit;
+		private boolean afterReturn;
+
+		Lines(InputStream in) {
+			this.in = in;
 		}
-		return null;
+
+		/**
+		 * Lines can end with CR, LF or both.
+		 *
+		 * @return {@code null} at the end of the stream, a line without its end is dropped then
+		 */
+		String next() throws IOException {
+			// only for a line that does not end in the block where it began
+			ByteArrayOutputStream begun = null;
+			for (;;) {
+				if (position == limit) {
+					// returns as soon as something is there, so an event is not kept back until the block is full
+					int n = in.read(block, 0, block.length);
+					if (n < 0) {
+						return null;
+					}
+					position = 0;
+					limit = n;
+					continue;
+				}
+				if (afterReturn) {
+					afterReturn = false;
+					if (block[position] == '\n') {
+						// second half of a CRLF
+						position++;
+						continue;
+					}
+				}
+				int end = position;
+				while (end < limit && block[end] != '\n' && block[end] != '\r') {
+					end++;
+				}
+				int length = end - position;
+				if ((begun == null ? 0 : begun.size()) + length > MAX_EVENT_SIZE) {
+					throw new IOException("The event is too large");
+				}
+				if (end == limit) {
+					if (begun == null) {
+						begun = new ByteArrayOutputStream(Math.max(2 * length, 80));
+					}
+					begun.write(block, position, length);
+					position = limit;
+					continue;
+				}
+				String line;
+				if (begun == null) {
+					line = new String(block, position, length, StandardCharsets.UTF_8);
+				} else {
+					begun.write(block, position, length);
+					line = begun.toString(StandardCharsets.UTF_8);
+				}
+				afterReturn = block[end] == '\r';
+				position = end + 1;
+				return line;
+			}
+		}
 	}
 
 	@Override
