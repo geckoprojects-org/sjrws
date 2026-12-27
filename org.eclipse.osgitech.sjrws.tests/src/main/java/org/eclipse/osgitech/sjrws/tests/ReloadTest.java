@@ -153,6 +153,10 @@ class ReloadTest {
 			URI address = URI.create(endpoint + path);
 			try (Socket connection = new Socket(address.getHost(), address.getPort())) {
 				socket = connection;
+				if (done) {
+					// stop() closed the connection before this one and does not know this one
+					return "cut";
+				}
 				connection.setSoTimeout(SILENCE_MILLIS);
 				connects.incrementAndGet();
 				connection.getOutputStream().write(("GET " + address.getRawPath() + " HTTP/1.1\r\nHost: " + address.getAuthority()
