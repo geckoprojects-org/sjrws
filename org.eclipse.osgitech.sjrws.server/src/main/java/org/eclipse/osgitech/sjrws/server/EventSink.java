@@ -15,6 +15,7 @@ import java.io.OutputStream;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Queue;
@@ -25,6 +26,7 @@ import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 import org.eclipse.osgitech.sjrws.common.ContextLookup;
 import org.eclipse.osgitech.sjrws.common.Headers;
@@ -45,6 +47,15 @@ final class EventSink implements SseEventSink {
 	/** A client which is this far behind is disconnected instead of filling the memory. */
 	private static final int MAX_QUEUE = 1024;
 
+	/**
+	 * Bytes. Events which are already waiting are sent with one flush up to this, which costs the first of
+	 * them only the time to format the others.
+	 */
+	private static final int MAX_BATCH = 8 * 1024;
+
+	private static final Pattern LINE_END = Pattern.compile("\r\n|\r|\n");
+	private static final byte[] DATA = "data: ".getBytes(StandardCharsets.UTF_8);
+
 	/** A comment, which clients ignore. */
 	private static final OutboundSseEvent PROBE = new OutboundEvent.Builder().comment("").build();
 
@@ -55,6 +66,9 @@ final class EventSink implements SseEventSink {
 	private final Queue<Pending> queue = new ConcurrentLinkedQueue<>();
 	private final AtomicInteger work = new AtomicInteger();
 	private final AtomicBoolean closed = new AtomicBoolean();
+	/** Written, but not flushed. Only used by the thread which writes. */
+	private final List<Pending> unflushed = new ArrayList<>(1);
+	private final Frame frame = new Frame();
 	private OutputStream out;
 	private boolean finished;
 	private volatile boolean gone;
@@ -174,13 +188,27 @@ final class EventSink implements SseEventSink {
 				out.flush();
 				socket = false;
 			}
+			int batch = 0;
 			while ((pending = queue.poll()) != null) {
-				byte[] bytes = format(pending.event());
+				try {
+					format(pending.event());
+				} catch (IOException | RuntimeException e) {
+					// the events before it are not lost with it
+					socket = true;
+					flushWritten();
+					socket = false;
+					throw e;
+				}
 				socket = true;
-				out.write(bytes);
-				out.flush();
+				frame.writeTo(out);
+				batch += frame.size();
+				unflushed.add(pending);
+				// nothing is held back for an event which is not there yet
+				if (queue.isEmpty() || batch >= MAX_BATCH) {
+					flushWritten();
+					batch = 0;
+				}
 				socket = false;
-				pending.done().complete(pending.event());
 			}
 			if (closed.get()) {
 				finished = true;
@@ -198,12 +226,28 @@ final class EventSink implements SseEventSink {
 						+ "event or the response headers could not be written. The client gets no more events. "
 						+ "Correct the cause which is named below", e);
 			}
+			for (Pending written : unflushed) {
+				fail(written, e);
+			}
+			unflushed.clear();
 			if (pending != null) {
 				fail(pending, e);
 			}
 			failQueued(e);
 			request.application.release(request, e, true);
 		}
+	}
+
+	/** Sends what was written, and tells those who wait for it. */
+	private void flushWritten() throws IOException {
+		if (unflushed.isEmpty()) {
+			return;
+		}
+		out.flush();
+		for (Pending flushed : unflushed) {
+			flushed.done().complete(flushed.event());
+		}
+		unflushed.clear();
 	}
 
 	private void failQueued(Exception cause) {
@@ -216,29 +260,94 @@ final class EventSink implements SseEventSink {
 		pending.done().completeExceptionally(cause);
 	}
 
-	private byte[] format(OutboundSseEvent event) throws IOException {
-		ByteArrayOutputStream result = new ByteArrayOutputStream(128);
-		if (event.getComment() != null) {
-			for (String line : event.getComment().split("\r\n|\r|\n", -1)) {
-				field(result, "", line);
+	/** The bytes of one event, in a buffer which is used again for the next one. */
+	private static final class Frame extends ByteArrayOutputStream {
+
+		/** Bytes. A buffer which one large event has grown beyond this is not kept. */
+		private static final int MAX_KEPT = 8 * 1024;
+
+		Frame() {
+			super(256);
+		}
+
+		void clear() {
+			if (buf.length > MAX_KEPT) {
+				buf = new byte[256];
+			}
+			count = 0;
+		}
+	}
+
+	/** Begins every line of the data with the name of its field, see chapter 9.2.6 of the HTML standard. */
+	private static final class DataLines extends OutputStream {
+
+		private final ByteArrayOutputStream frame;
+		private boolean afterReturn;
+
+		DataLines(ByteArrayOutputStream frame) {
+			this.frame = frame;
+			frame.writeBytes(DATA);
+		}
+
+		@Override
+		public void write(int b) {
+			if (b == '\n' && afterReturn) {
+				// the second half of one line end
+				afterReturn = false;
+				return;
+			}
+			afterReturn = b == '\r';
+			if (b == '\n' || b == '\r') {
+				frame.write('\n');
+				frame.writeBytes(DATA);
+			} else {
+				frame.write(b);
 			}
 		}
-		field(result, "event", event.getName());
+
+		@Override
+		public void write(byte[] bytes, int offset, int length) {
+			int start = offset;
+			int end = offset + length;
+			for (int i = offset; i < end; i++) {
+				byte b = bytes[i];
+				if (b == '\n' || b == '\r') {
+					frame.write(bytes, start, i - start);
+					write(b);
+					start = i + 1;
+				} else {
+					afterReturn = false;
+				}
+			}
+			frame.write(bytes, start, end - start);
+		}
+
+		void end() {
+			frame.write('\n');
+		}
+	}
+
+	/** Puts the event into the frame. */
+	private void format(OutboundSseEvent event) throws IOException {
+		frame.clear();
+		if (event.getComment() != null) {
+			for (String line : LINE_END.split(event.getComment(), -1)) {
+				field(frame, "", line);
+			}
+		}
+		field(frame, "event", event.getName());
 		if (event.getData() != null) {
-			ByteArrayOutputStream data = new ByteArrayOutputStream(128);
+			DataLines data = new DataLines(frame);
 			MessageBodies.write(request.application.providers(), List.of(), event.getData(), event.getType(),
 					event.getGenericType(), ResponseImpl.NO_ANNOTATIONS, event.getMediaType(), new Headers<>(), data,
 					new HashMap<>());
-			for (String line : data.toString(StandardCharsets.UTF_8).split("\r\n|\r|\n", -1)) {
-				field(result, "data", line);
-			}
+			data.end();
 		}
-		field(result, "id", event.getId());
+		field(frame, "id", event.getId());
 		if (event.isReconnectDelaySet()) {
-			field(result, "retry", Long.toString(event.getReconnectDelay()));
+			field(frame, "retry", Long.toString(event.getReconnectDelay()));
 		}
-		result.write('\n');
-		return result.toByteArray();
+		frame.write('\n');
 	}
 
 	private static void field(ByteArrayOutputStream out, String name, String value) {
