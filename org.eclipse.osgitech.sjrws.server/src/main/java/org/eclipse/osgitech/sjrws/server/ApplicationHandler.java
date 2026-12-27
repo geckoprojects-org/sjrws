@@ -36,6 +36,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import org.eclipse.osgitech.sjrws.common.Config;
@@ -1180,10 +1181,11 @@ public final class ApplicationHandler {
 	}
 
 	private MediaType responseType(ServerRequest request, ResponseImpl response) {
+		Supplier<List<MediaType>> writable = () -> providers.producible(response.getEntity().getClass(), response.getEntityType(),
+				response.getEntityAnnotations());
 		List<MediaType> produced = request.resourceMethod == null ? List.of() : request.resourceMethod.produces();
 		if (produced.isEmpty()) {
-			produced = providers.producible(response.getEntity().getClass(), response.getEntityType(),
-					response.getEntityAnnotations());
+			produced = writable.get();
 		}
 		if (produced.isEmpty()) {
 			produced = List.of(MediaType.WILDCARD_TYPE);
@@ -1191,12 +1193,12 @@ public final class ApplicationHandler {
 		if (response.getStatus() >= 400) {
 			// an error is better reported in another format than replaced by a 406
 			try {
-				return RequestMatcher.responseType(request.getAcceptableMediaTypes(), produced);
+				return RequestMatcher.responseType(request.getAcceptableMediaTypes(), produced, writable);
 			} catch (WebApplicationException e) {
-				return RequestMatcher.responseType(List.of(MediaType.WILDCARD_TYPE), produced);
+				return RequestMatcher.responseType(List.of(MediaType.WILDCARD_TYPE), produced, writable);
 			}
 		}
-		return RequestMatcher.responseType(request.getAcceptableMediaTypes(), produced);
+		return RequestMatcher.responseType(request.getAcceptableMediaTypes(), produced, writable);
 	}
 
 	/** Sends the headers of an event stream. Returns {@code null} if another response was already sent. */
