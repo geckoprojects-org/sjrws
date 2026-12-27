@@ -15,10 +15,13 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Queue;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.LongAccumulator;
 import java.util.concurrent.atomic.LongAdder;
 
 /** Load with keep-alive connections: port path connections seconds. */
@@ -31,6 +34,8 @@ public class Load {
 	private final LongAdder ok = new LongAdder();
 	private final LongAdder busy = new LongAdder();
 	private final LongAdder failed = new LongAdder();
+	private final Map<String, LongAdder> failures = new ConcurrentHashMap<>();
+	private final LongAccumulator slowest = new LongAccumulator(Math::max, 0);
 	private final Queue<long[]> samples = new ConcurrentLinkedQueue<>();
 
 	private Load(int port, String path, int seconds) {
@@ -49,8 +54,9 @@ public class Load {
 			}
 		}
 		long[] sorted = load.samples.stream().flatMapToLong(Arrays::stream).sorted().toArray();
-		System.out.printf("%s, %d connections: %d requests/s, p50 %.1f ms, p99 %.1f ms, 503: %d, errors: %d%n", args[1], connections,
-				load.ok.sum() / seconds, quantile(sorted, 0.5), quantile(sorted, 0.99), load.busy.sum(), load.failed.sum());
+		System.out.printf("%s, %d connections: %d requests/s, p50 %.1f ms, p99 %.1f ms, slowest %.1f ms, 503: %d, errors: %d %s%n",
+				args[1], connections, load.ok.sum() / seconds, quantile(sorted, 0.5), quantile(sorted, 0.99), load.slowest.get() / 1e6,
+				load.busy.sum(), load.failed.sum(), load.failures.isEmpty() ? "" : load.failures);
 	}
 
 	private void run() {
@@ -69,6 +75,7 @@ public class Load {
 					out.write(request);
 					String status = line(in).substring(9, 12);
 					open = skip(in);
+					slowest.accumulate(System.nanoTime() - start);
 					switch (status) {
 					case "200" -> {
 						ok.increment();
@@ -80,14 +87,19 @@ public class Load {
 						}
 					}
 					case "503" -> busy.increment();
-					default -> failed.increment();
+					default -> failed(status);
 					}
 				}
 			} catch (IOException e) {
-				failed.increment();
+				failed(e.getClass().getSimpleName());
 			}
 		}
 		samples.add(Arrays.copyOf(times, count));
+	}
+
+	private void failed(String kind) {
+		failed.increment();
+		failures.computeIfAbsent(kind, k -> new LongAdder()).increment();
 	}
 
 	/** Reads headers and body, returns whether the connection stays open. */

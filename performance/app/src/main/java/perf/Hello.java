@@ -14,6 +14,8 @@ import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
+import org.osgi.framework.FrameworkUtil;
+
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -45,6 +47,17 @@ public class Hello {
 		return body;
 	}
 
+	/** Starts changes of services at run time, the result appears in the statistics. */
+	@GET
+	@Produces("text/plain")
+	@Path("churn")
+	public String churn(@QueryParam("rounds") int rounds, @QueryParam("base") String base) {
+		Thread thread = new Thread(new Churn(FrameworkUtil.getBundle(Hello.class).getBundleContext(), base, rounds), "churn");
+		thread.setDaemon(true);
+		thread.start();
+		return "started";
+	}
+
 	/** Memory after a garbage collection, threads and changes of the runtime. */
 	@GET
 	@Produces("text/plain")
@@ -61,6 +74,6 @@ public class Hello {
 				+ " threads=" + ManagementFactory.getThreadMXBean().getThreadCount() + " peak="
 				+ ManagementFactory.getThreadMXBean().getPeakThreadCount() + " classes="
 				+ ManagementFactory.getClassLoadingMXBean().getLoadedClassCount() + " changes=" + System.getProperty("perf.changes") + " uptime="
-				+ ManagementFactory.getRuntimeMXBean().getUptime();
+				+ ManagementFactory.getRuntimeMXBean().getUptime() + " churn: " + System.getProperty("perf.churn");
 	}
 }
