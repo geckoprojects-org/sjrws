@@ -10,6 +10,7 @@
 package org.eclipse.osgitech.sjrws.client.netty;
 
 import java.io.IOException;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import org.eclipse.osgitech.sjrws.client.netty.NettyConnector.Address;
@@ -92,14 +93,24 @@ final class Connection extends ChannelInboundHandlerAdapter {
 		context.close();
 	}
 
-	/** Closes the connection, unless it was already released and may be used by another request. */
+	/**
+	 * Closes the connection, unless it was already released and may be used by another request. The I/O
+	 * thread decides, as it is the one that releases: between a check and the closing in another thread
+	 * the end of the response could arrive, and the next request would get a connection that is closed
+	 * under it.
+	 */
 	void abort(Exchange owner) {
-		synchronized (this) {
-			if (exchange != owner) {
-				return;
+		if (context.executor().inEventLoop()) {
+			if (exchange() == owner) {
+				context.close();
+			}
+		} else {
+			try {
+				context.executor().execute(() -> abort(owner));
+			} catch (RejectedExecutionException e) {
+				// the connector is closed, and its connections with it
 			}
 		}
-		context.close();
 	}
 
 	/** The connection cannot be used again before the request is sent completely. */

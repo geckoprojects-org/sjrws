@@ -976,6 +976,30 @@ public class HostileServerTest {
 		});
 	}
 
+	/**
+	 * The end of the entity arrives while the application closes the response. Whoever wins, the next
+	 * request must not get a connection that is about to be closed.
+	 */
+	@Test
+	void closingAResponseWhileItsEndArrivesDoesNotBreakTheNextRequest() {
+		handler = (socket, head) -> {
+			body(socket.getInputStream(), head);
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n");
+			send(socket, "0\r\n\r\n");
+		};
+		client = builder().build();
+		// a request with an entity is not repeated, so a connection that is lost under it shows
+		for (int round = 0; round < 5000; round++) {
+			try (Response response = client.target(base()).path("p").request().post(Entity.text("x"))) {
+				assertEquals(200, response.getStatus(), "round " + round);
+				// the stream is closed as soon as the content is there, and the end follows at once
+				assertEquals(2, response.readEntity(InputStream.class).readNBytes(2).length);
+			} catch (ProcessingException | IOException e) {
+				throw new AssertionError("round " + round, e);
+			}
+		}
+	}
+
 	/** A small entity is sent with its length: chunks would cost the server a second read and more parsing. */
 	@Test
 	void smallEntityIsSentWithItsLength() {
