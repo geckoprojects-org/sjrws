@@ -15,8 +15,9 @@ import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.security.Principal;
 import java.security.cert.X509Certificate;
-import java.util.Collections;
-import java.util.Locale;
+import java.util.Enumeration;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.net.ssl.SSLSession;
@@ -55,8 +56,11 @@ final class ServletExchange implements Exchange {
 	ServletExchange(HttpServletRequest request, HttpServletResponse response) {
 		this.request = request;
 		this.response = response;
-		for (String name : Collections.list(request.getHeaderNames())) {
-			headers.addAll(name, Collections.list(request.getHeaders(name)));
+		for (Enumeration<String> names = request.getHeaderNames(); names.hasMoreElements();) {
+			String name = names.nextElement();
+			for (Enumeration<String> values = request.getHeaders(name); values.hasMoreElements();) {
+				headers.add(name, values.nextElement());
+			}
 		}
 	}
 
@@ -200,11 +204,15 @@ final class ServletExchange implements Exchange {
 	@Override
 	public OutputStream commit(int status, MultivaluedMap<String, String> responseHeaders, long length) throws IOException {
 		response.setStatus(status);
-		responseHeaders.forEach((name, values) -> values.forEach(v -> response.addHeader(name, v)));
+		for (Map.Entry<String, List<String>> header : responseHeaders.entrySet()) {
+			for (String value : header.getValue()) {
+				response.addHeader(header.getKey(), value);
+			}
+		}
 		// a client which waits for the answer to Expect has sent nothing, and reading would ask it to
 		lingering = Lingering.announced(responseHeaders) && (bodyRequested || !headers.containsKey("Expect"));
 		String type = responseHeaders.getFirst(HttpHeaders.CONTENT_TYPE);
-		if (type != null && !type.toLowerCase(Locale.ROOT).contains("charset=")) {
+		if (type != null && !hasCharset(type)) {
 			// some containers would add a default which has nothing to do with the encoding of the body
 			response.setCharacterEncoding((String) null);
 		}
@@ -228,6 +236,16 @@ final class ServletExchange implements Exchange {
 			return Lingering.unfinished(unfinished);
 		}
 		return response.getOutputStream();
+	}
+
+	private static boolean hasCharset(String contentType) {
+		String parameter = "charset=";
+		for (int i = contentType.indexOf(';'); i >= 0 && i <= contentType.length() - parameter.length(); i++) {
+			if (contentType.regionMatches(true, i, parameter, 0, parameter.length())) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override
