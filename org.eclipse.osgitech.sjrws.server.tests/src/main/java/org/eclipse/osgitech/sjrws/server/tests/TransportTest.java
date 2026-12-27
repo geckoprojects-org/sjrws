@@ -459,6 +459,42 @@ public class TransportTest {
 		assertEquals(200, target(client).request().get().getStatus());
 	}
 
+	/**
+	 * Clients may keep as many connections as the server allows and use each of them again. A server which
+	 * closes some of them between two requests, without saying so, makes the next request of the client fail.
+	 */
+	@Test
+	void everyAllowedConnectionCanBeUsedAgain() throws Exception {
+		start();
+		int count = ServerOptions.of(Map.of()).maxConnections() - 8;
+		List<Socket> sockets = new ArrayList<>();
+		try {
+			for (int i = 0; i < count; i++) {
+				sockets.add(connect());
+			}
+			for (int round = 0; round < 3; round++) {
+				for (Socket socket : sockets) {
+					send(socket, "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n");
+				}
+				int closed = 0;
+				for (Socket socket : sockets) {
+					Reply reply = reply(socket);
+					if (reply == null) {
+						closed++;
+					} else {
+						assertEquals(200, reply.status());
+						assertEquals(null, reply.headers().get("connection"));
+					}
+				}
+				assertEquals(0, closed, "connections closed by the server in round " + round + " of " + count);
+			}
+		} finally {
+			for (Socket socket : sockets) {
+				socket.close();
+			}
+		}
+	}
+
 	@Test
 	void bodiesOfAnySize() throws Exception {
 		start();
