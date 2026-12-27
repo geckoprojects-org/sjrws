@@ -21,6 +21,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -98,6 +99,8 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
 import jakarta.ws.rs.core.StreamingOutput;
 import jakarta.ws.rs.core.UriInfo;
+import jakarta.ws.rs.ext.WriterInterceptor;
+import jakarta.ws.rs.ext.WriterInterceptorContext;
 import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
 
@@ -251,6 +254,28 @@ public class TransportTest {
 			}
 		}
 
+		static final Response SHARED = Response.ok("shared").header("X-Shared", "1").build();
+
+		/** The same object for every request, as applications do with constant answers. */
+		@GET
+		@Path("shared")
+		public Response shared() {
+			return SHARED;
+		}
+
+		@GET
+		@Path("nothing")
+		public void nothing() {
+			answered.incrementAndGet();
+		}
+
+		/** Its stream is wrapped by {@link FailingClose}. */
+		@GET
+		@Path("unclosable")
+		public String unclosable() {
+			return "unclosable";
+		}
+
 		@GET
 		@Path("wait")
 		public String waiting() throws InterruptedException {
@@ -274,6 +299,33 @@ public class TransportTest {
 			if (security.isSecure()) {
 				response.getHeaders().putSingle("X-Peer", peer(session));
 			}
+		}
+	}
+
+	/** Wraps the stream of one resource method with one which cannot be flushed or closed. */
+	public static class FailingClose implements WriterInterceptor {
+
+		@Context
+		UriInfo uri;
+
+		@Override
+		public void aroundWriteTo(WriterInterceptorContext context) throws IOException {
+			if (uri.getPath().endsWith("unclosable")) {
+				context.setOutputStream(new FilterOutputStream(context.getOutputStream()) {
+
+					@Override
+					public void flush() throws IOException {
+						throw new IOException("flush fails on purpose");
+					}
+
+					@Override
+					public void close() throws IOException {
+						throw new IOException("close fails on purpose");
+					}
+				});
+			}
+			context.proceed();
+			context.getOutputStream().close();
 		}
 	}
 
@@ -321,7 +373,7 @@ public class TransportTest {
 
 			@Override
 			public Set<Object> getSingletons() {
-				return Set.of(service, new Peer());
+				return Set.of(service, new Peer(), new FailingClose());
 			}
 		}, "")));
 		secure = router.options().tls() != null;
@@ -493,6 +545,99 @@ public class TransportTest {
 				socket.close();
 			}
 		}
+	}
+
+	/**
+	 * A client which announces its entity with Expect: 100-continue is told to send it, and the connection can be
+	 * used again. Nothing of such a request may be taken for a second one.
+	 */
+	@Test
+	void expectContinueOnAReusedConnection() throws Exception {
+		start();
+		try (Socket socket = connect()) {
+			for (int round = 0; round < 3; round++) {
+				send(socket, "POST /length HTTP/1.1\r\n" + HOST + "Content-Type: application/octet-stream\r\n"
+						+ "Content-Length: 5\r\nExpect: 100-continue\r\n\r\n");
+				assertEquals("HTTP/1.1 100 Continue", line(socket.getInputStream()), "round " + round);
+				// the server of the JDK adds a header to it
+				for (String header = line(socket.getInputStream()); !header.isEmpty(); header = line(socket.getInputStream())) {
+					assertTrue(header.toLowerCase().startsWith("content-length: 0") || header.toLowerCase().startsWith("date:"), header);
+				}
+				send(socket, "12345");
+				Reply reply = reply(socket);
+				assertEquals(200, reply.status());
+				assertEquals("length 5", new String(reply.body(), StandardCharsets.UTF_8));
+			}
+			send(socket, "GET /?n=7 HTTP/1.1\r\n" + HOST + "\r\n");
+			assertEquals("7http", new String(reply(socket).body(), StandardCharsets.UTF_8));
+			assertEquals(1, service.answered.get());
+		}
+	}
+
+	/** An application may return the same response object for every request, also at the same time. */
+	@Test
+	void sameResponseObjectForManyRequests() throws Exception {
+		start();
+		Queue<String> wrong = new ConcurrentLinkedQueue<>();
+		List<Thread> callers = new ArrayList<>();
+		for (int i = 0; i < 16; i++) {
+			callers.add(Thread.startVirtualThread(() -> {
+				for (int n = 0; n < 50; n++) {
+					try (Response response = target(client).path("shared").request().get()) {
+						String seen = response.getStatus() + " " + response.getHeaders().get("X-Shared") + " "
+								+ response.getHeaders().get("Content-Type") + " " + response.readEntity(String.class);
+						if (!seen.equals("200 [1] [text/plain] shared")) {
+							wrong.add(seen);
+						}
+					} catch (RuntimeException e) {
+						wrong.add(e.toString());
+					}
+				}
+			}));
+		}
+		for (Thread caller : callers) {
+			caller.join();
+		}
+		assertEquals(List.of(), List.copyOf(wrong));
+		assertEquals(List.of("1"), Service.SHARED.getHeaders().get("X-Shared"));
+		assertEquals(1, Service.SHARED.getHeaders().size(), () -> "the response of the application was changed: " + Service.SHARED.getHeaders());
+	}
+
+	/** A response without an entity for a client which wants the connection closed: complete, and then the end. */
+	@Test
+	void emptyResponseWithConnectionClose() throws Exception {
+		start();
+		try (Socket socket = connect()) {
+			send(socket, "GET /nothing HTTP/1.1\r\n" + HOST + "Connection: close\r\n\r\n");
+			Reply reply = reply(socket);
+			assertEquals(204, reply.status());
+			assertEquals(0, reply.body().length);
+			assertEquals(-1, socket.getInputStream().read(), "the connection stays open");
+		}
+		assertEquals(1, service.answered.get());
+	}
+
+	/**
+	 * An interceptor wraps the stream with one whose flush and close fail. The client gets an answer or loses its
+	 * connection, and the server loses nothing: more such requests than it has connections, and it still answers.
+	 */
+	@Test
+	void failingCloseOfAWrappedStreamReleasesTheRequest() throws Exception {
+		start();
+		Map<String, Integer> outcomes = new HashMap<>();
+		for (int i = 0; i < ServerOptions.of(Map.of()).maxConnections() + 20; i++) {
+			String outcome;
+			try (Response response = target(client).path("unclosable").request().get()) {
+				outcome = String.valueOf(response.getStatus());
+				response.readEntity(String.class);
+			} catch (ProcessingException e) {
+				outcome = "connection lost";
+			}
+			outcomes.merge(outcome, 1, Integer::sum);
+		}
+		assertEquals("0http", target(client).request().get(String.class), () -> "after " + outcomes);
+		assertEquals(1, outcomes.size(), () -> "the same request has to end the same way each time: " + outcomes);
+		assertTrue(outcomes.containsKey("500") || outcomes.containsKey("connection lost"), () -> "the failure was hidden: " + outcomes);
 	}
 
 	@Test
