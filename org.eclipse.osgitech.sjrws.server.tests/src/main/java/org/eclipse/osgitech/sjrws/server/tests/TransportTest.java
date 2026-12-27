@@ -41,16 +41,20 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Queue;
 import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLException;
@@ -110,6 +114,7 @@ public class TransportTest {
 		final CountDownLatch entered = new CountDownLatch(1);
 		final CountDownLatch release = new CountDownLatch(1);
 		final AtomicInteger streamed = new AtomicInteger();
+		final AtomicInteger answered = new AtomicInteger();
 		final BlockingQueue<AsyncResponse> suspended = new LinkedBlockingQueue<>();
 		final CountDownLatch gone = new CountDownLatch(1);
 		final CountDownLatch completed = new CountDownLatch(1);
@@ -118,6 +123,7 @@ public class TransportTest {
 
 		@GET
 		public String get(@QueryParam("n") int n, @Context UriInfo uri) {
+			answered.incrementAndGet();
 			return n + uri.getRequestUri().getScheme();
 		}
 
@@ -1197,5 +1203,70 @@ public class TransportTest {
 		assertEquals("done", response.get(5, TimeUnit.SECONDS));
 		stop.get(10, TimeUnit.SECONDS);
 		connector = null;
+	}
+
+	/**
+	 * Many callers while the server stops: every request which reached the application gets its own complete response,
+	 * every other one is refused or finds no connection, and none waits for an answer which never comes.
+	 */
+	@Test
+	void everyRequestOfABurstIsAnsweredOrRefusedWhileStopping() throws Exception {
+		start(ServerOptions.MAX_REQUESTS, 1000);
+		int callers = 32;
+		AtomicInteger complete = new AtomicInteger();
+		AtomicInteger refused = new AtomicInteger();
+		AtomicLong slowest = new AtomicLong();
+		Queue<String> wrong = new ConcurrentLinkedQueue<>();
+		CountDownLatch running = new CountDownLatch(callers);
+		AtomicBoolean stopped = new AtomicBoolean();
+		List<CompletableFuture<Void>> all = new ArrayList<>();
+		try (Client patient = ClientBuilder.newBuilder().readTimeout(20, TimeUnit.SECONDS).build()) {
+			WebTarget target = target(patient);
+			for (int i = 0; i < callers; i++) {
+				int seed = i;
+				all.add(CompletableFuture.runAsync(() -> {
+					int afterStop = 0;
+					for (int n = 0; afterStop < 3; n++) {
+						if (n == 20) {
+							running.countDown();
+						}
+						if (stopped.get()) {
+							afterStop++;
+						}
+						int value = seed * 100_000 + n;
+						long begin = System.nanoTime();
+						try (Response response = target.queryParam("n", value).request().get()) {
+							if (response.getStatus() == 200) {
+								String body = response.readEntity(String.class);
+								if (body.equals(value + "http")) {
+									complete.incrementAndGet();
+								} else {
+									wrong.add(value + " got " + body);
+								}
+							} else if (response.getStatus() == 503) {
+								refused.incrementAndGet();
+							} else {
+								wrong.add(value + " got status " + response.getStatus());
+							}
+						} catch (ProcessingException e) {
+							refused.incrementAndGet();
+						} finally {
+							slowest.accumulateAndGet(System.nanoTime() - begin, Math::max);
+						}
+					}
+				}, Thread::startVirtualThread));
+			}
+			assertTrue(running.await(20, TimeUnit.SECONDS), "the callers did not get going");
+			connector.stop(10);
+			stopped.set(true);
+			connector = null;
+			CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).get(30, TimeUnit.SECONDS);
+		}
+		assertEquals(List.of(), List.copyOf(wrong));
+		assertTrue(slowest.get() < TimeUnit.SECONDS.toNanos(8),
+				"a request waited " + TimeUnit.NANOSECONDS.toMillis(slowest.get()) + " ms for its answer");
+		assertTrue(refused.get() >= callers, "every caller meets the stopped server");
+		assertEquals(service.answered.get(), complete.get(),
+				"responses of requests which the application answered were lost, refused: " + refused.get());
 	}
 }
