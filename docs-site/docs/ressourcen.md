@@ -87,7 +87,7 @@ Diese drei liefen gleichzeitig. Die Unterschiede sind klein, entscheidend ist eh
 
 ## Warum das so ist
 
-- Jeder Request läuft in einem virtuellen Thread. Wartende Requests kosten nur wenige Kilobyte und keinen Thread des Betriebssystems.
+- Jeder Request läuft in einem virtuellen Thread, im Servlet-Container im Thread des Containers. Wartende Requests kosten nur wenige Kilobyte und keinen Thread des Betriebssystems. Für die Wartezeit aller Requests eines Servers gibt es einen einzigen Timer.
 - Bodies werden durchgereicht, nicht zwischengespeichert, wo es die Spezifikation erlaubt.
 - Reflection findet einmal beim Registrieren statt, nicht bei jedem Request.
 - Änderungen im Whiteboard werden gesammelt. 200 Resources beim Start führen zu genau einer Änderung am `JakartarsServiceRuntime`.
