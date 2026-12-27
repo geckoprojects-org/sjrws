@@ -73,6 +73,11 @@
 									<type>json</type>
 									<classifier>inject</classifier>
 								</artifact>
+								<artifact>
+									<file>${project.build.directory}/features/launch-jdk.json</file>
+									<type>json</type>
+									<classifier>launch-jdk</classifier>
+								</artifact>
 							</artifacts>
 						</configuration>
 					</execution>

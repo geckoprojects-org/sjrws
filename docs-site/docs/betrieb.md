@@ -161,8 +161,19 @@ Für jede Variante gibt es eine Feature-Datei nach der OSGi-Spezifikation „Fea
 | `client` | nur der Client mit dem HTTP-Client des JDK | Declarative Services |
 | `json-nano` | kleines JSON für Server und Client, als Zusatz | eines der anderen Features |
 | `inject` | OSGi-Services mit `@Inject`, als Zusatz | ein Feature mit Whiteboard |
+| `launch-jdk` | alles zum Starten: `server-jdk`, `json-nano`, Declarative Services und Configuration Admin von Apache Felix | nur ein Framework |
 
-Die Koordinaten sind `org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.features:json:<Classifier>:<Version>`. Jede Datei nennt die Bundles von SJRWS in der Version des Builds und die Bibliotheken, die nur SJRWS braucht (`jakarta.ws.rs-api`, `org.osgi.util.promise`, `org.osgi.util.function`). Declarative Services, Configuration Admin und der HTTP-Dienst gehören zur Umgebung und sind nicht enthalten, die Features sind deshalb als nicht vollständig markiert (`"complete": false`). Die Konfiguration kommt wie in den Beispielen oben dazu.
+Die Koordinaten sind `org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.features:json:<Classifier>:<Version>`. Jede Datei nennt die Bundles von SJRWS in der Version des Builds und die Bibliotheken, die nur SJRWS braucht (`jakarta.ws.rs-api`, `org.osgi.util.promise`, `org.osgi.util.function`). Declarative Services, Configuration Admin und der HTTP-Dienst gehören zur Umgebung und sind in den Features oben nicht enthalten, sie sind deshalb als nicht vollständig markiert (`"complete": false`). Die Konfiguration kommt wie in den Beispielen oben dazu.
+
+Die Ausnahme ist `launch-jdk`: Es ist vollständig und bringt die Konfiguration für Port 8080 mit. Damit startet der Feature Launcher SJRWS ohne weitere Zutaten; auf dem Klassenpfad stehen nur der Launcher und ein Framework:
+
+```
+java -cp all.maven.jar:org.apache.felix.framework.jar \
+  org.eclipse.osgi.technology.featurelauncher.launch.cli.pico.FeatureLauncherCli \
+  -f launch-jdk.json -a file:///pfad/zum/maven-repository
+```
+
+Danach antwortet `http://localhost:8080/` mit 404, bis eine Anwendung oder Resource registriert ist. Wer aus den anderen Features ein eigenes baut, braucht für Declarative Services von Apache Felix auch dessen Abhängigkeiten als Bundles (`org.osgi.service.component`, `org.osgi.service.log`, `org.osgi.util.promise`, `org.osgi.util.function`) und für Konfigurationen im Feature den Configuration Admin. Fehlt etwas davon, meldet der Launcher keinen Fehler: Die Bundles sind installiert, aber Declarative Services startet nicht, und SJRWS schreibt keine Zeile. Ohne Configuration Admin bricht der Launcher nach fünf Sekunden ab, weil er die Konfiguration nicht anlegen kann.
 
 ## Läuft es?
 
