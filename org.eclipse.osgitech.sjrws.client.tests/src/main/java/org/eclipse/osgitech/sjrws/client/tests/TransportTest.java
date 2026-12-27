@@ -434,6 +434,54 @@ public class TransportTest {
 		assertEquals(200, get("/").status());
 	}
 
+	/**
+	 * The reader of the entity may notice the interrupt before the transport does, and reports it its own way.
+	 * The caller still has to learn that it was interrupted, not that the connection has failed.
+	 */
+	@Test
+	void interruptNoticedByTheReaderOfTheEntity() throws Exception {
+		for (boolean virtual : new boolean[] { true, false }) {
+			AtomicReference<Thread> caller = new AtomicReference<>();
+			InputStream body = new InputStream() {
+
+				@Override
+				public int read() throws IOException {
+					if (Thread.currentThread() != caller.get()) {
+						throw new IOException("Not read by the caller");
+					}
+					Thread.currentThread().interrupt();
+					throw new InterruptedIOException();
+				}
+			};
+			AtomicReference<Throwable> result = new AtomicReference<>();
+			Runnable task = () -> {
+				caller.set(Thread.currentThread());
+				try {
+					// with a connection which exists, more of the request is sent by the caller itself
+					get("/");
+					send("POST", "/slow", body, -1);
+				} catch (IOException | InterruptedException e) {
+					result.set(e);
+				}
+			};
+			Thread thread = virtual ? Thread.ofVirtual().start(task) : Thread.ofPlatform().start(task);
+			thread.join(10_000);
+			Throwable ended = result.get();
+			assumeTrue(ended == null || !"Not read by the caller".equals(String.valueOf(rootMessage(ended))),
+					"This transport reads the entity with another thread");
+			assertTrue(ended instanceof InterruptedException, () -> "interrupted in the entity, " + virtual + ": " + ended);
+		}
+		assertEquals(200, get("/").status());
+	}
+
+	private static String rootMessage(Throwable failure) {
+		Throwable root = failure;
+		while (root.getCause() != null) {
+			root = root.getCause();
+		}
+		return root.getMessage();
+	}
+
 	/** The time also runs while the client waits for the entity it has to send, where another thread can end that wait. */
 	@Test
 	void timeoutWhileTheEntityDoesNotCome() throws Exception {
