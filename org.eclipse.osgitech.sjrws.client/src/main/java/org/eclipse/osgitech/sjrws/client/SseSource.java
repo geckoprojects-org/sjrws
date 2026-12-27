@@ -227,7 +227,9 @@ public final class SseSource implements SseEventSource {
 
 	/** Parses the stream, see the section on interpreting an event stream in the HTML standard. */
 	private void read(Lines in) throws IOException {
-		StringBuilder data = null;
+		// most events have one line of data, which needs no copy
+		String data = null;
+		StringBuilder lines = null;
 		StringBuilder comment = null;
 		String name = null;
 		String id = null;
@@ -236,7 +238,8 @@ public final class SseSource implements SseEventSource {
 			if (line.isEmpty()) {
 				if (data != null || comment != null || name != null || id != null || delay >= 0) {
 					InboundEvent event = new InboundEvent(target, id == null ? lastEventId : id, name,
-							comment == null ? null : comment.toString(), delay, data == null ? "" : data.toString());
+							comment == null ? null : comment.toString(), delay,
+							lines != null ? lines.toString() : data == null ? "" : data);
 					if (data != null || comment != null) {
 						for (Listener listener : listeners) {
 							listener.onEvent().accept(event);
@@ -244,6 +247,7 @@ public final class SseSource implements SseEventSource {
 					}
 				}
 				data = null;
+				lines = null;
 				comment = null;
 				name = null;
 				id = null;
@@ -251,32 +255,46 @@ public final class SseSource implements SseEventSource {
 				continue;
 			}
 			int colon = line.indexOf(':');
-			String field = colon < 0 ? line : line.substring(0, colon);
-			String value = colon < 0 ? "" : line.substring(colon + 1);
-			if (value.startsWith(" ")) {
-				value = value.substring(1);
+			int length = colon < 0 ? line.length() : colon;
+			int start = colon < 0 ? line.length() : colon + 1;
+			if (start < line.length() && line.charAt(start) == ' ') {
+				start++;
 			}
-			switch (field) {
-			case "" -> comment = append(comment, value);
-			case "data" -> data = append(data, value);
-			case "event" -> name = value;
-			case "id" -> {
+			String value = line.substring(start);
+			if (length == 0) {
+				comment = append(comment, value);
+			} else if (named(line, length, "data")) {
+				if (data == null) {
+					if (value.length() > MAX_EVENT_SIZE) {
+						throw new IOException("The event is too large");
+					}
+					data = value;
+				} else {
+					if (lines == null) {
+						lines = new StringBuilder(data.length() + value.length() + 1).append(data);
+					}
+					append(lines, value);
+				}
+			} else if (named(line, length, "event")) {
+				name = value;
+			} else if (named(line, length, "id")) {
 				if (value.indexOf('\0') < 0) {
 					id = value;
 					lastEventId = value;
 				}
-			}
-			case "retry" -> {
+			} else if (named(line, length, "retry")) {
 				if (!value.isEmpty() && value.length() < 10 && value.chars().allMatch(c -> c >= '0' && c <= '9')) {
 					delay = Long.parseLong(value);
 					reconnectDelay = delay;
 				}
 			}
-			default -> {
-				// unknown fields are ignored
-			}
-			}
+			// unknown fields are ignored
 		}
+	}
+
+	/** Whether the name of the field of the line, which has the given length, is this one. */
+	private static boolean named(String line, int length, String field) {
+		return length == field.length() && line.startsWith(field);
 	}
 
 	private static StringBuilder append(StringBuilder existing, String value) throws IOException {

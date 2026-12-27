@@ -865,8 +865,10 @@ public class HostileServerTest {
 		// each piece is sent when the event before it has arrived, so they are not joined on the way
 		String[][] pieces = { { "data: one\n\n" }, { "data: t", "wo\r\n\r\n" }, { "data: three\r", "\n\r", "\n" },
 				{ "data: four\r\rdata: five\n\n" }, { ": comment\nevent: named\nid: 7\nda", "ta: six\nda", "ta: 6\n", "\n" },
-				{ "data: " + large.substring(0, 15_001), large.substring(15_001) + "\n\n" }, { "data\n\n" }, { "data: last\r\n", "\r\n" } };
-		List<String> expected = List.of("one", "two", "three", "four", "five", "named/7/six\n6", large, "", "last");
+				{ "data: " + large.substring(0, 15_001), large.substring(15_001) + "\n\n" }, { "data\n\n" },
+				// a field is known by its whole name, and only one space belongs to the colon
+				{ "database: no\ndat: no\nDATA: no\ndata:close\ndata:  wide\nevents: no\nidle: no\n\n" }, { "data: last\r\n", "\r\n" } };
+		List<String> expected = List.of("one", "two", "three", "four", "five", "named/7/six\n6", large, "", "close\n wide", "last");
 		Semaphore received = new Semaphore(0);
 		handler = (socket, head) -> {
 			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n");
