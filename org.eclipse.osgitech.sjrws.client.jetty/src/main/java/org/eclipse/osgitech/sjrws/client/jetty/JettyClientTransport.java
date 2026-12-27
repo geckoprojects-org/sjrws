@@ -59,6 +59,12 @@ public final class JettyClientTransport implements ClientTransport {
 	private static final int KEEP_ALIVE = 30_000;
 	/** Milliseconds, how long closing a completely read body waits for the end of the request. */
 	private static final int FINISH = 500;
+	/**
+	 * Milliseconds which a response gets to finish by itself if it is closed before its end was read. Often the
+	 * end is on its way: then the connection can be used again, and the request is not terminated while Jetty
+	 * reads that end in another thread.
+	 */
+	private static final int GRACE = 5;
 	private static final int MAX_HEADER_SIZE = 64 * 1024;
 
 	private static final class Tls extends SslContextFactory.Client {
@@ -103,9 +109,9 @@ public final class JettyClientTransport implements ClientTransport {
 	}
 
 	/**
-	 * Terminates the request if the body is closed before its end. After the end it waits until Jetty has finished the
-	 * request, which happens in another thread. Terminating it before that would close a connection that can be used
-	 * again.
+	 * Terminates the request if the body is closed and the response does not finish. It waits for that, because Jetty
+	 * finishes a response in another thread: long after the end was read, shortly before it. Terminating a response
+	 * which is about to finish would close a connection that can be used again.
 	 */
 	private static final class Body extends FilterInputStream {
 
@@ -140,16 +146,16 @@ public final class JettyClientTransport implements ClientTransport {
 
 		@Override
 		public void close() throws IOException {
-			if (!ended || !finished()) {
+			if (!finished(ended ? FINISH : GRACE)) {
 				request.abort(new AsynchronousCloseException());
 			}
 			super.close();
 		}
 
 		/** The time only runs out if the server has answered without reading the whole request. */
-		private boolean finished() {
+		private boolean finished(int millis) {
 			try {
-				listener.await(FINISH, TimeUnit.MILLISECONDS);
+				listener.await(millis, TimeUnit.MILLISECONDS);
 				return true;
 			} catch (TimeoutException e) {
 				return false;
