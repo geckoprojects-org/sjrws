@@ -580,6 +580,23 @@ public class TransportTest {
 		throw new AssertionError("Still running: " + left);
 	}
 
+	/** A platform thread which waits for a socket is not woken by everything that wakes a virtual one. */
+	@Test
+	void closeEndsTheRequestOfAPlatformThread() throws Exception {
+		AtomicReference<Throwable> result = new AtomicReference<>();
+		Thread thread = Thread.ofPlatform().start(() -> {
+			try {
+				get("/slow");
+			} catch (IOException | InterruptedException e) {
+				result.set(e);
+			}
+		});
+		assertTrue(waiting.tryAcquire(10, TimeUnit.SECONDS), "the request did not arrive");
+		connector.close();
+		thread.join(5000);
+		assertTrue(result.get() instanceof IOException, () -> String.valueOf(result.get()));
+	}
+
 	/** A proxy gets the whole address. The server of the JDK accepts it like a path. */
 	@Test
 	void proxy() throws Exception {
