@@ -318,6 +318,20 @@ Der Aufwand von `jdk` steckt also im HTTP-Client des JDK selbst: Er verteilt jed
 
 Läuft der Aufrufer nicht auf eigenen Kernen, sondern mit einem Prozessorkontingent wie in einem Container (zwei Kerne, Kerne nicht fest zugewiesen, sonst wie oben), dauert jeder Aufruf länger, und die Reihenfolge bleibt: ein `POST` mit 1 KiB kostet mit `apache` 76 µs Prozessorzeit bei 134 µs Dauer, mit `netty` 102 und 122 µs, mit `jetty` 172 und 130 µs, mit `jdk` 319 und 245 µs, mit `HttpURLConnection` 61 und 145 µs.
 
+Mit größeren Entities bleibt die Reihenfolge. Eine Entity, die im Speicher liegt, senden alle Transporte in einem Stück, und eine Antwort mit bekannter Länge bis 256 KiB wird in ein einziges Array gelesen. Gemessen am 27.12.2026 wie oben, ein `POST` mit einem JSON-Dokument hin und zurück:
+
+| Transport | 20 KB: Aufrufe je Sekunde | Prozessorzeit | Allokation | 200 KB: Aufrufe je Sekunde | Prozessorzeit | Allokation |
+|---|---:|---:|---:|---:|---:|---:|
+| `jdk` | 6.700 | 189 µs | 143 KB | 1.070 | 1.030 µs | 1.211 KB |
+| `apache` | 12.500 | 41 µs | 89 KB | 1.740 | 405 µs | 793 KB |
+| `jetty` | 6.400 | 147 µs | 91 KB | 1.080 | 799 µs | 799 KB |
+| `netty` | 7.100 | 150 µs | 109 KB | 1.160 | 828 µs | 994 KB |
+| zum Vergleich `HttpURLConnection` ohne SJRWS | 11.800 | 50 µs | 129 KB | 1.460 | 398 µs | 1.009 KB |
+
+Ruft ein virtueller Thread auf, kostet ein `POST` mit 1 KiB mit `apache` 89 µs Prozessorzeit und mit `HttpURLConnection` 72 µs, die Läufe streuen dabei um ein Drittel. Wer wenige Aufrufe nacheinander absetzt und Prozessorzeit sparen muss, ruft deshalb aus einem Plattform-Thread auf.
+
+Auch wer Server-Sent Events liest, spart mit `apache`: Ein Strom mit 1000 Events kostet den Client 3,1 ms Prozessorzeit, mit `jdk` 11,4 ms.
+
 Die Transporte unterscheiden sich, wenn ein fremder Server einen Upload früh ablehnt und die Verbindung zurücksetzt: `apache` und `netty` liefern den Status der Antwort trotzdem, `jdk` und `jetty` melden dann oft nur einen I/O-Fehler, weil ihre Bibliotheken die Antwort verwerfen, sobald das Senden scheitert. Gegen Server von SJRWS tritt das innerhalb der Grenzen oben nicht auf. Wo große Uploads an fremde Server gehen und der Status wichtig ist, ist `apache` oder `netty` die bessere Wahl.
 
 Liefert die Anwendung eine Entity als Stream und kommt diese nicht, beendet das Lesezeitlimit den Aufruf bei `apache` und `jetty`. `jdk` und `netty` lesen die Entity im Thread des Aufrufers und warten, bis sie kommt oder der Aufrufer unterbrochen wird.
