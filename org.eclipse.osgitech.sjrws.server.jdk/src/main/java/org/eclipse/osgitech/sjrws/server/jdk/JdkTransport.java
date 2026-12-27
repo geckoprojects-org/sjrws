@@ -102,6 +102,9 @@ public final class JdkTransport implements ServerTransport {
 		apply("sun.net.httpserver.maxReqTime", ServerOptions.REQUEST_TIMEOUT, options.requestTimeout(), ignored);
 		apply("sun.net.httpserver.idleInterval", ServerOptions.IDLE_TIMEOUT, options.idleTimeout(), ignored);
 		apply("jdk.httpserver.maxConnections", ServerOptions.MAX_CONNECTIONS, options.maxConnections(), ignored);
+		// 200 without this: the server then closes every further connection after its response without telling
+		// the client, whose next request on it fails
+		apply("sun.net.httpserver.maxIdleConnections", ServerOptions.MAX_CONNECTIONS, options.maxConnections(), ignored);
 		// not jdk.http.maxHeaderSize, that one is for the responses which clients of the JDK receive
 		apply("sun.net.httpserver.maxReqHeaderSize", ServerOptions.MAX_HEADER_SIZE, options.maxHeaderSize(), ignored);
 		if (System.getProperty("sun.net.httpserver.nodelay") == null) {

@@ -395,13 +395,14 @@ Der Server des JDK kennt einige Grenzen nur als System Property und liest sie ei
 |---|---|
 | `sjrws.request.timeout` | `sun.net.httpserver.maxReqTime` |
 | `sjrws.idle.timeout` | `sun.net.httpserver.idleInterval` |
-| `sjrws.max.connections` | `jdk.httpserver.maxConnections` |
+| `sjrws.max.connections` | `jdk.httpserver.maxConnections` und `sun.net.httpserver.maxIdleConnections` |
 | `sjrws.max.header.size` | `sun.net.httpserver.maxReqHeaderSize` |
 | keine, immer `true` | `sun.net.httpserver.nodelay` |
 
 - Ein zweiter Server im selben Prozess und jede spätere Änderung der Konfiguration laufen mit den Werten des ersten. Weicht ein Wert ab, steht beim Start eine Warnung im Log, die ihn und die System Property nennt. Abhilfe: die System Properties beim Start der JVM setzen. Wer mehrere Server mit verschiedenen Grenzen in einem Prozess braucht, nimmt Jetty oder Netty.
 - Die Properties bleiben nach dem Stoppen gesetzt, weil das JDK sie nicht noch einmal liest. So erfährt der nächste Server, was wirklich gilt.
 - `sun.net.httpserver.nodelay` sendet kleine Antworten sofort, statt auf weitere Daten zu warten. Ein Wert, der beim Start der JVM gesetzt ist, bleibt.
+- `sun.net.httpserver.maxIdleConnections` ist die Zahl der Verbindungen, die zwischen zwei Requests offen bleiben dürfen. Das JDK erlaubt von sich aus 200 und schließt jede weitere nach ihrer Antwort, ohne es dem Client mit `Connection: close` zu sagen: Dessen nächster Request auf dieser Verbindung scheitert. `server.jdk` setzt sie deshalb auf den Wert von `sjrws.max.connections`.
 - Die Zahl der Header begrenzt das JDK selbst auf 200 (`sun.net.httpserver.maxReqHeaders`). Dafür gibt es keine Einstellung in SJRWS, auf den anderen Transporten begrenzt allein `sjrws.max.header.size`.
 - Die Zeit für einen Client, der die Antwort nicht abnimmt, überwacht `server.jdk` selbst. Sie gilt je Server.
 
