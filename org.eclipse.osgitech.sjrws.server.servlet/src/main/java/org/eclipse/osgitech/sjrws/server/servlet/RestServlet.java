@@ -9,6 +9,7 @@
  */
 package org.eclipse.osgitech.sjrws.server.servlet;
 
+import java.util.function.Consumer;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.HashMap;
@@ -44,6 +45,8 @@ public class RestServlet extends HttpServlet {
 
 	private transient Application application;
 	private transient RequestLimiter requests;
+	/** Gets the path of the context when the container has added the servlet. */
+	private transient Consumer<String> contextPath;
 
 	/** Only if the servlet was created by the container, otherwise the creator ends the requests. */
 	private transient ApplicationHandler handler;
@@ -60,13 +63,17 @@ public class RestServlet extends HttpServlet {
 	}
 
 	/** Several servlets can serve different paths with the same limits. */
-	RestServlet(RequestLimiter requests) {
+	RestServlet(RequestLimiter requests, Consumer<String> contextPath) {
 		this.requests = requests;
+		this.contextPath = contextPath;
 	}
 
 	@Override
 	public void init() throws ServletException {
 		if (requests != null) {
+			if (contextPath != null) {
+				contextPath.accept(ApplicationHandler.normalizeBase(getServletContext().getContextPath()));
+			}
 			return;
 		}
 		if (application == null) {

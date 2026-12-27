@@ -91,8 +91,24 @@ final class WhiteboardTransport extends ServletTransport {
 			LOG.log(Level.INFO, "All applications share the sessions of the context which is selected by {0}context.select", PREFIX);
 		}
 		Object path = all.get(CONTEXT_PATH);
-		ServletConnector result = new ServletConnector(context, handler, options, endpoints, current, properties,
-				path == null ? "" : ApplicationHandler.normalizeBase(path.toString()), shared || given);
+		// what the container says about its path counts, the published addresses can be missing or lack a part of it
+		String key = all.get(TARGET) + " " + properties.get(PREFIX + "context.select");
+		String root = path == null ? "" : ApplicationHandler.normalizeBase(path.toString());
+		ServletConnector result = connector(handler, options, endpoints, current, properties, root, shared || given, key);
+		if (result.toldAnotherPath()) {
+			// the container has told its path while the first servlet was added, so nobody has used the wrong one
+			result.stop(0);
+			result = connector(handler, options, endpoints, current, properties, root, shared || given, key);
+		}
+		return result;
+	}
+
+	private ServletConnector connector(RequestHandler handler, ServerOptions options, List<URI> endpoints,
+			Supplier<List<URI>> current, Map<String, Object> properties, String root, boolean shared, String key) {
+		String told = runtimes.outerPath(key);
+		ServletConnector result = new ServletConnector(context, handler, options, endpoints, current, properties, root, shared,
+				told != null ? told : endpoints.isEmpty() ? "" : ApplicationHandler.normalizeBase(endpoints.get(0).getPath()),
+				seen -> runtimes.learnOuterPath(key, seen));
 		result.setApplications(List.of());
 		return result;
 	}

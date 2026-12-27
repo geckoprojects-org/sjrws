@@ -34,7 +34,7 @@ public class ServletTransport implements ServerTransport {
 	@Override
 	public <T> T createEndpoint(RequestHandler handler, ServerOptions options, Class<T> type) {
 		return type.isAssignableFrom(RestServlet.class) && Servlet.class.isAssignableFrom(type)
-				? type.cast(new RestServlet(new RequestLimiter(handler, options)))
+				? type.cast(new RestServlet(new RequestLimiter(handler, options), null))
 				: null;
 	}
 }

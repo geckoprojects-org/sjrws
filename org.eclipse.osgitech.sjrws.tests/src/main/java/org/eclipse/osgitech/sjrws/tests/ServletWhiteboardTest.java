@@ -61,6 +61,7 @@ import org.osgi.framework.PrototypeServiceFactory;
 import org.osgi.framework.ServiceFactory;
 import org.osgi.framework.ServiceReference;
 import org.osgi.framework.ServiceRegistration;
+import org.osgi.service.servlet.context.ServletContextHelper;
 import org.osgi.service.cm.Configuration;
 import org.osgi.service.cm.ConfigurationAdmin;
 import org.osgi.test.common.annotation.InjectBundleContext;
@@ -379,6 +380,35 @@ class ServletWhiteboardTest {
 			assertEquals(List.of(), log.warnings, log.warnings::toString);
 			silent.unregister();
 			await(() -> whiteboard.runtime() == null);
+		}
+	}
+
+	/**
+	 * Only the container knows the whole path in front of the applications: the path of a context of
+	 * others is in no published address, and without a network there is no address at all. So the
+	 * servlets tell it, and the applications and the published addresses follow.
+	 */
+	@Test
+	void pathOfTheContainerIsTheOneItTells() throws Exception {
+		String base = whiteboard.endpoint();
+		whiteboard.register(ServletContextHelper.class, new ServletContextHelper() {
+			// the default allows all requests
+		}, Map.of("osgi.http.whiteboard.context.name", "api", "osgi.http.whiteboard.context.path", "/api"));
+		configure("osgi.http.whiteboard.context.select", "(osgi.http.whiteboard.context.name=api)");
+		whiteboard.add(Hello.class, new Hello("a"), RESOURCE);
+		whiteboard.add(Application.class, new Resources.EmptyApplication(),
+				with(Map.of(), "osgi.jakartars.application.base", "/app", "osgi.jakartars.name", "app"));
+		whiteboard.add(Hello.class, new Hello("b"), with(RESOURCE, "osgi.jakartars.application.select", "(osgi.jakartars.name=app)"));
+		await(() -> endpoints().contains(base + "api/") && status(base + "api/app/hello") == 200);
+		assertEquals("200 a", body(base + "api/hello"));
+		assertEquals("200 b", body(base + "api/app/hello"));
+	}
+
+	private int status(String address) {
+		try {
+			return Integer.parseInt(body(address).substring(0, 3));
+		} catch (Exception e) {
+			throw new AssertionError(e);
 		}
 	}
 

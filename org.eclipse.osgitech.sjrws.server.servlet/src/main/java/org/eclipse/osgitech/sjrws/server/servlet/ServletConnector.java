@@ -9,6 +9,10 @@
  */
 package org.eclipse.osgitech.sjrws.server.servlet;
 
+import java.lang.System.Logger.Level;
+import java.lang.System.Logger;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -64,6 +68,8 @@ final class ServletConnector implements Connector {
 		}
 	}
 
+	private static final Logger LOG = System.getLogger(ServletConnector.class.getName());
+
 	/** Makes the names unique for all connectors of this bundle. */
 	private static final AtomicInteger COUNTER = new AtomicInteger();
 
@@ -75,6 +81,12 @@ final class ServletConnector implements Connector {
 	/** The path in front of all applications, behind the one of the container. */
 	private final String root;
 	private final boolean shared;
+	/** The path of the container in front of everything here. */
+	private final String outer;
+	/** Called with another path of the container than the expected one, tells whether it is used from now on. */
+	private final Predicate<String> learn;
+	private volatile boolean stale;
+	private final AtomicBoolean contradiction = new AtomicBoolean();
 	/** By the path. Guarded by this, like the three below. */
 	private final Map<String, Registration> registrations = new HashMap<>();
 	/** The paths which some thread registers right now. */
@@ -88,9 +100,14 @@ final class ServletConnector implements Connector {
 	 * @param given     service properties from the configuration
 	 * @param root      the context path of the whiteboard, "" for none
 	 * @param shared    whether one servlet serves all applications
+	 * @param outer     the path of the container as far as it is known, "" for none
+	 * @param learn     gets the path which the container really has, if it is another one
 	 */
 	ServletConnector(BundleContext context, RequestHandler handler, ServerOptions options, List<URI> endpoints,
-			Supplier<List<URI>> current, Map<String, Object> given, String root, boolean shared) {
+			Supplier<List<URI>> current, Map<String, Object> given, String root, boolean shared, String outer,
+			Predicate<String> learn) {
+		this.outer = outer;
+		this.learn = learn;
 		this.context = context;
 		this.requests = new RequestLimiter(handler, options);
 		this.endpoints = endpoints;
@@ -113,7 +130,38 @@ final class ServletConnector implements Connector {
 	/** The paths of the applications contain the path of the container, and the addresses are published. */
 	@Override
 	public boolean isStale() {
-		return !endpoints.equals(current.get());
+		return stale || !endpoints.equals(current.get());
+	}
+
+	boolean toldAnotherPath() {
+		return stale;
+	}
+
+	@Override
+	public String outerPath() {
+		return outer;
+	}
+
+	/**
+	 * Called by a servlet when the container has added it. Only the container knows its path for sure:
+	 * without a network it publishes no address, and the path of a context of others is in no address.
+	 *
+	 * @param own  the path of the context which was registered for the servlet, "" for none
+	 * @param real the path of the context as the container sees it
+	 */
+	private void told(String own, String real) {
+		String told = real.endsWith(own) ? real.substring(0, real.length() - own.length()) : real;
+		if (told.equals(outer)) {
+			return;
+		}
+		if (learn.test(told)) {
+			// the paths of the applications were built with the wrong one
+			stale = true;
+		} else if (contradiction.compareAndSet(false, true)) {
+			LOG.log(Level.WARNING, "The servlet containers have different paths in front of the applications: \"{0}\" is in use, "
+					+ "another one has \"{1}\". The applications can only be reached under the first. Select one container "
+					+ "with osgi.http.whiteboard.target or give all the same path", outer, told);
+		}
 	}
 
 	/**
@@ -124,7 +172,6 @@ final class ServletConnector implements Connector {
 	 */
 	@Override
 	public void setApplications(Collection<String> basePaths) {
-		String outer = endpoints.isEmpty() ? "" : withoutSlash(endpoints.get(0).getPath());
 		// the root answers requests which belong to no application, and must not wait for one
 		Set<String> paths = new TreeSet<>(Set.of(root));
 		if (!shared) {
@@ -166,10 +213,6 @@ final class ServletConnector implements Connector {
 		}
 	}
 
-	private static String withoutSlash(String path) {
-		return path == null ? "" : path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
-	}
-
 	/**
 	 * The names are unique for all whiteboards on an HTTP whiteboard, which would otherwise ignore
 	 * all but one of the servlets or contexts with the same name.
@@ -190,7 +233,7 @@ final class ServletConnector implements Connector {
 			properties.put(Constants.SERVICE_RANKING, Integer.MIN_VALUE);
 		}
 		if (path.isEmpty() || shared) {
-			return new Registration(null, context.registerService(Servlet.class, new RestServlet(requests), properties));
+			return new Registration(null, context.registerService(Servlet.class, new RestServlet(requests, real -> told("", real)), properties));
 		}
 		Hashtable<String, Object> helper = new Hashtable<>(given);
 		helper.put(PREFIX + "context.name", name);
@@ -200,7 +243,7 @@ final class ServletConnector implements Connector {
 		}, helper);
 		properties.put(PREFIX + "context.select", "(" + PREFIX + "context.name=" + name + ")");
 		try {
-			return new Registration(own, context.registerService(Servlet.class, new RestServlet(requests), properties));
+			return new Registration(own, context.registerService(Servlet.class, new RestServlet(requests, real -> told(path, real)), properties));
 		} catch (RuntimeException e) {
 			Registration.unregister(own);
 			throw e;

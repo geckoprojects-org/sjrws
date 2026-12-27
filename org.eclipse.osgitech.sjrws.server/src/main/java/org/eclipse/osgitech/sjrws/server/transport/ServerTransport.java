@@ -58,6 +58,19 @@ public interface ServerTransport {
 		}
 
 		/**
+		 * The path of the web server in front of the paths of all applications, if the server is the one
+		 * of others. The default is the path of the first of the {@link #endpoints()}.
+		 *
+		 * @return "" for none, otherwise with a leading and without a trailing slash
+		 */
+		default String outerPath() {
+			List<URI> all = endpoints();
+			String path = all.isEmpty() ? null : all.get(0).getPath();
+			return path == null || path.equals("/") ? "" : path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+		}
+
+
+		/**
 		 * Stops the server and releases all of its threads and ports before it returns.
 		 *
 		 * @param graceSeconds how long running requests may take to complete

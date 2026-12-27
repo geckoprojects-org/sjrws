@@ -117,9 +117,7 @@ final class Server {
 
 	/** The path in front of the paths of all applications. */
 	String context() {
-		List<URI> given = connector.endpoints();
-		String outer = given.isEmpty() ? "" : ApplicationHandler.normalizeBase(given.get(0).getPath());
-		return outer + settings.context();
+		return connector.outerPath() + settings.context();
 	}
 
 	void setApplications(Collection<ApplicationHandler> applications) {

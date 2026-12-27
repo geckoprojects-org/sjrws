@@ -3,6 +3,7 @@ Test-Cases: ${classes;HIERARCHY_INDIRECTLY_ANNOTATED;org.junit.platform.commons.
 Import-Package: \
 	jakarta.ws.rs*;${ws.rs.range},\
 	jakarta.servlet*;resolution:=optional,\
+	org.osgi.service.servlet.*;resolution:=optional,\
 	*
 # the servlet API is optional, without a container the tests which need it are skipped
 -contract: !JakartaServlet

@@ -58,6 +58,12 @@ public final class WhiteboardTransports {
 	/** The HTTP runtimes with their properties as they were seen last. Guarded by this, like the two below. */
 	private final Map<ServiceReference<?>, Map<String, Object>> runtimes = new HashMap<>();
 	private long changes;
+	/**
+	 * The paths which the containers have told for the servlets of one configuration, the last one is
+	 * in use. All of them are kept until the runtimes change, so that containers with different paths
+	 * cannot make the whiteboard start again and again.
+	 */
+	private final Map<String, Set<String>> outerPaths = new HashMap<>();
 	private ServiceRegistration<ServerTransport> registration;
 
 	@Activate
@@ -139,9 +145,32 @@ public final class WhiteboardTransports {
 			if (same(previous, seen)) {
 				return;
 			}
+			outerPaths.clear();
 			changes++;
 		}
 		announce();
+	}
+
+	/** @return the path which the container has told for servlets with this key, {@code null} if it has not yet */
+	synchronized String outerPath(String key) {
+		Set<String> seen = outerPaths.get(key);
+		return seen == null ? null : List.copyOf(seen).getLast();
+	}
+
+	/**
+	 * Remembers the path which a container has in front of the servlets and tells the whiteboards.
+	 *
+	 * @return whether it is used from now on, {@code false} if it contradicts what another container has told
+	 */
+	boolean learnOuterPath(String key, String path) {
+		synchronized (this) {
+			if (!outerPaths.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(path)) {
+				return false;
+			}
+			changes++;
+		}
+		announce();
+		return true;
 	}
 
 	/** Values can be arrays, which are only equal to themselves. */
