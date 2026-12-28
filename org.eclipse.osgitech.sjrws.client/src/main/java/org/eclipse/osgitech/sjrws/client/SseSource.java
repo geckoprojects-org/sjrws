@@ -236,6 +236,10 @@ public final class SseSource implements SseEventSource {
 		long delay = -1;
 		for (String line = in.next(); line != null && !closed; line = in.next()) {
 			if (line.isEmpty()) {
+				if (id != null) {
+					// only now: an event which is cut off is not delivered, and the server has to send it again
+					lastEventId = id;
+				}
 				if (data != null || comment != null || name != null || id != null || delay >= 0) {
 					InboundEvent event = new InboundEvent(target, id == null ? lastEventId : id, name,
 							comment == null ? null : comment.toString(), delay,
@@ -280,7 +284,6 @@ public final class SseSource implements SseEventSource {
 			} else if (named(line, length, "id")) {
 				if (value.indexOf('\0') < 0) {
 					id = value;
-					lastEventId = value;
 				}
 			} else if (named(line, length, "retry")) {
 				if (!value.isEmpty() && value.length() < 10 && value.chars().allMatch(c -> c >= '0' && c <= '9')) {
