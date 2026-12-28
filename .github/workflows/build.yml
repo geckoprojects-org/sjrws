@@ -18,8 +18,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# All jobs start at the same time. After a change of a pom.xml none of them finds its cache, they all download
-# everything at once, and Maven Central answers some of that with 429: more attempts than the default of 3.
+# All jobs start at the same time, and Maven Central answers too many downloads at once with 429. So each job
+# has a cache of its own: one cache for all held only what the job needed which saved it first, and the others
+# downloaded the rest in every run. After a change of a pom.xml a job starts from its previous cache
+# (restore-keys) and downloads only what is new. For what is still downloaded: more attempts than the default of 3.
 env:
   MAVEN_ARGS: -Daether.connector.http.retryHandler.count=10
 
@@ -38,7 +40,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-build-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-build-
       - name: Build, unit and OSGi tests
         run: mvn -B -ntp verify -fae -Ppublish
       - if: always()
@@ -63,7 +69,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-codec-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-codec-
       - run: mvn -B -ntp verify -Pcodec -pl org.eclipse.osgitech.sjrws.codec.tests -am
       # Jenkins publishes this module with Javadoc, so its Javadoc has to build before the merge
       - run: mvn -B -ntp package -Ppublish,codec -DskipTests -pl org.eclipse.osgitech.sjrws.codec -am
@@ -76,13 +86,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: REST 4 JDK, module: rest, args: '-Ptck' }
-          - { name: REST 4 Jetty, module: rest, args: '-Ptck -Dtck.transport=jetty -Dtck.client=jetty' }
-          - { name: REST 4 Netty, module: rest, args: '-Ptck -Dtck.transport=netty -Dtck.client=netty' }
-          - { name: REST 4 Servlet, module: rest, args: '-Ptck -Dtck.transport=servlet' }
-          - { name: REST 4 Apache client, module: rest, args: '-Ptck -Dtck.client=apache' }
-          - { name: REST 5 JDK, module: rest, args: '-Ptck,tck5' }
-          - { name: OSGi, module: osgi, args: '-Ptck' }
+          - { name: REST 4 JDK, id: rest4-jdk, module: rest, args: '-Ptck' }
+          - { name: REST 4 Jetty, id: rest4-jetty, module: rest, args: '-Ptck -Dtck.transport=jetty -Dtck.client=jetty' }
+          - { name: REST 4 Netty, id: rest4-netty, module: rest, args: '-Ptck -Dtck.transport=netty -Dtck.client=netty' }
+          - { name: REST 4 Servlet, id: rest4-servlet, module: rest, args: '-Ptck -Dtck.transport=servlet' }
+          - { name: REST 4 Apache client, id: rest4-apache, module: rest, args: '-Ptck -Dtck.client=apache' }
+          - { name: REST 5 JDK, id: rest5-jdk, module: rest, args: '-Ptck,tck5' }
+          - { name: OSGi, id: osgi, module: osgi, args: '-Ptck' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,7 +101,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-tck-${{ matrix.id }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-tck-${{ matrix.id }}-
       - name: Run the TCK
         env:
           MODULE: org.eclipse.osgitech.sjrws.tck.${{ matrix.module }}
