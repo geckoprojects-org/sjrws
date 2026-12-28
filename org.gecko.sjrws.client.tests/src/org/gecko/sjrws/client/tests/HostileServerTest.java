@@ -723,6 +723,75 @@ public class HostileServerTest {
 		assertTrue(read.get(5, TimeUnit.SECONDS) < 0);
 	}
 
+	/** What the reader below is asked for. */
+	public record Broken() {
+	}
+
+	public static final class BrokenReader implements MessageBodyReader<Broken> {
+
+		@Override
+		public boolean isReadable(Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType) {
+			return type == Broken.class;
+		}
+
+		@Override
+		public Broken readFrom(Class<Broken> type, Type genericType, Annotation[] annotations, MediaType mediaType,
+				MultivaluedMap<String, String> headers, InputStream in) throws IOException {
+			throw new IOException("cannot read this");
+		}
+	}
+
+	/**
+	 * A reader which fails must not keep the connection of its response. In Jersey a pool with one
+	 * connection was used up this way, and the next request waited for ever (Jersey issue 2873).
+	 */
+	@Test
+	void failingReaderOfTheEntityReleasesTheConnection() throws Exception {
+		Invocation.Builder request = request(builder().register(new BrokenReader()));
+		for (int i = 0; i < 20; i++) {
+			assertThrows(ProcessingException.class, () -> request.get(Broken.class));
+			Response response = request.get();
+			assertThrows(ProcessingException.class, () -> response.readEntity(Broken.class));
+			assertEquals("ok", request.get(String.class), "after " + i + " failed readers");
+		}
+		// 60 requests: a transport may keep a few connections for the next ones, but not one for each failure
+		await(() -> sockets.size() <= 3, "connections of failed readers stay open");
+		assertTrue(sockets.size() <= 3, () -> "open connections after 40 failed readers: " + sockets.size());
+	}
+
+	/**
+	 * Cancelling an asynchronous call ends its request: the connection is closed, nothing waits for a
+	 * response nobody wants any more, and the client keeps working.
+	 */
+	@Test
+	void cancellingAnAsynchronousCallEndsItsRequest() throws Exception {
+		AtomicInteger ended = new AtomicInteger();
+		handler = (socket, head) -> {
+			try {
+				// returns when the client closes the connection
+				socket.getInputStream().read();
+			} finally {
+				ended.incrementAndGet();
+			}
+		};
+		Invocation.Builder request = request(builder());
+
+		Future<Response> future = request.async().get();
+		await(() -> heads.size() == 1, "the request did not arrive");
+		assertTrue(future.cancel(true));
+		assertTrue(future.isCancelled());
+		await(() -> ended.get() == 1, "the connection of a cancelled Future stays open");
+
+		CompletableFuture<Response> stage = request.rx().get().toCompletableFuture();
+		await(() -> heads.size() == 2, "the request did not arrive");
+		assertTrue(stage.cancel(true));
+		await(() -> ended.get() == 2, "the connection of a cancelled CompletionStage stays open");
+
+		handler = (socket, head) -> send(socket, OK);
+		assertEquals("ok", request.get(String.class));
+		assertEquals("ok", request.async().get().get(5, TimeUnit.SECONDS).readEntity(String.class));
+	}
+
 	/** An answer nobody asked for must not become the answer to the next request (CWE-444). */
 	@Test
 	void secondResponseIsNotUsedForTheNextRequest() {

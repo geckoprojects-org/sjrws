@@ -14,7 +14,9 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.function.Supplier;
 
 import org.gecko.sjrws.common.Types;
@@ -34,7 +36,31 @@ public final class Invoker implements InvocationHandler {
 	/** Conversion to the return type of the invoker. */
 	public interface Result {
 		Result FUTURE = (call, executor) -> executor.submit(call::get);
-		Result STAGE = CompletableFuture::supplyAsync;
+		/**
+		 * Not {@link CompletableFuture#supplyAsync}: cancelling its result leaves the task running, and
+		 * the request would wait for a response nobody wants any more. Here the task is cancelled with
+		 * the stage, which interrupts its thread and so ends the request.
+		 */
+		Result STAGE = (call, executor) -> {
+			CompletableFuture<Object> stage = new CompletableFuture<>();
+			Future<?> task = executor.submit(() -> {
+				try {
+					Object value = call.get();
+					if (!stage.complete(value) && value instanceof Response unwanted) {
+						unwanted.close();
+					}
+				} catch (Throwable e) {
+					// as supplyAsync reports it, so that dependent stages see the same as before
+					stage.completeExceptionally(e instanceof CompletionException ? e : new CompletionException(e));
+				}
+			});
+			stage.whenComplete((value, error) -> {
+				if (stage.isCancelled()) {
+					task.cancel(true);
+				}
+			});
+			return stage;
+		};
 
 		Object start(Supplier<Object> call, ExecutorService executor);
 	}
