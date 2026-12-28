@@ -359,6 +359,7 @@ class ReloadTest {
 					with(RESOURCE, "osgi.jakartars.application.select", "(osgi.jakartars.name=" + name + ")"));
 		}
 		Map<String, Integer> outcomes = new ConcurrentHashMap<>();
+		Map<String, String> details = new ConcurrentHashMap<>();
 		AtomicBoolean done = new AtomicBoolean();
 		List<Thread> callers = new ArrayList<>();
 		for (int i = 0; i < 8; i++) {
@@ -369,6 +370,13 @@ class ReloadTest {
 						try {
 							HttpResponse<String> response = whiteboard.getAsync(path).get(20, TimeUnit.SECONDS);
 							outcome = response.statusCode() == 200 ? response.body() : String.valueOf(response.statusCode());
+							if (response.statusCode() == 500 && response.headers().firstValue("X-Error-Id").isEmpty()) {
+								outcome = "500 of the container";
+							}
+							if (response.statusCode() != 200 && response.statusCode() != 404) {
+								// what the server or its container says about it
+								details.putIfAbsent(path + " " + outcome, response.headers().map() + " " + response.body());
+							}
 						} catch (Exception e) {
 							outcome = String.valueOf(e.getCause() == null ? e : e.getCause());
 						}
@@ -401,11 +409,18 @@ class ReloadTest {
 		for (Thread caller : callers) {
 			caller.join(TimeUnit.SECONDS.toMillis(30));
 		}
-		String summary = outcomes + ", milliseconds for a change: " + millis.stream().mapToLong(Long::longValue).summaryStatistics();
+		String summary = outcomes + ", milliseconds for a change: " + millis.stream().mapToLong(Long::longValue).summaryStatistics()
+				+ (details.isEmpty() ? "" : ", " + details);
 		Set<String> allowed = Set.of("main/hello main", "stable/hello stable", "main/other other", "main/other 404",
 				"extra/hello extra", "extra/hello 404");
-		assertEquals(Set.of(), outcomes.keySet().stream().filter(o -> !allowed.contains(o)).collect(Collectors.toSet()), summary);
-		assertEquals(allowed, outcomes.keySet(), "every state has to be seen by the callers: " + summary);
+		// In a servlet container each application has a servlet of its own. A request which the container has
+		// assigned to that servlet while the application is removed gets the status 500 from Apache Felix HTTP
+		// ("Servlet has been unregistered") instead of 404. It was sent to an application which is gone either way.
+		Set<String> tolerated = Set.of("extra/hello 500 of the container");
+		assertEquals(Set.of(), outcomes.keySet().stream().filter(o -> !allowed.contains(o) && !tolerated.contains(o))
+				.collect(Collectors.toSet()), summary);
+		assertTrue(outcomes.keySet().containsAll(allowed), "every state has to be seen by the callers: " + summary);
+		assertTrue(outcomes.getOrDefault("extra/hello 500 of the container", 0) <= rounds, summary);
 		assertTrue(millis.stream().allMatch(m -> m < TimeUnit.SECONDS.toMillis(CHANGE_SECONDS)), summary);
 		// nothing which is processed later than the change it belongs to
 		Thread.sleep(300);
