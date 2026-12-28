@@ -1,6 +1,6 @@
 # Konfiguration
 
-Diese Seite ist die Referenz für alle Einstellungen von SJRWS: Namen, Standardwerte, Bereiche und Gründe stehen nur hier. Jede Gruppe hat eine Tabelle zum Nachschlagen und darunter eine Tabelle mit dem Grund für den Standardwert und den Folgen einer Änderung. Wie man ein System damit aufbaut, überwacht und Fehler behebt, steht unter [Betrieb](./betrieb). Die Benutzung von TLS in der Anwendung steht unter [TLS](./tls), das Verhalten des Whiteboards unter [Whiteboard](./osgi).
+Diese Seite ist die Referenz für alle Einstellungen von SJRWS: Namen, Standardwerte, Bereiche und Gründe stehen nur hier. Jede Gruppe hat eine Tabelle zum Nachschlagen und darunter eine Tabelle mit dem Grund für den Standardwert und den Folgen einer Änderung. Wie man ein System damit aufbaut, überwacht und Fehler behebt, steht unter [Betrieb](./operations). Die Benutzung von TLS in der Anwendung steht unter [TLS](./tls), das Verhalten des Whiteboards unter [Whiteboard](./osgi).
 
 ## Wo die Einstellungen stehen
 
@@ -49,7 +49,7 @@ Die Namen sind Konstanten in `org.gecko.sjrws.server.transport.ServerOptions` im
 |---|---|---|
 | `sjrws.host` | Ein Dienst, den niemand konfiguriert hat, ist nicht aus dem Netz erreichbar | `0.0.0.0` oder eine feste Adresse für Zugriffe von anderen Rechnern und in jedem Container. Danach ist der Server ohne weiteren Schutz im Netz: Anmeldung, TLS und `sjrws.allowed.hosts` prüfen |
 | `sjrws.port` | üblicher Port für HTTP ohne besondere Rechte | bei einem Konflikt oder für mehrere Server. Mit `0` steht der gewählte Port nur in `osgi.jakartars.endpoint`, Clients müssen ihn dort lesen. Mit TLS ist `8443` üblich, ohne OSGi ist das der Standard |
-| `sjrws.context.path` | Ohne Angabe liegt jede Anwendung genau unter ihrem `osgi.jakartars.application.base` | wenn mehrere Dienste sich eine Adresse teilen oder beim [Umstieg](./umstieg), dort war `/rest` die Vorgabe. Alle Adressen ändern sich, Clients bekommen sonst 404 |
+| `sjrws.context.path` | Ohne Angabe liegt jede Anwendung genau unter ihrem `osgi.jakartars.application.base` | wenn mehrere Dienste sich eine Adresse teilen oder beim [Umstieg](./migration), dort war `/rest` die Vorgabe. Alle Adressen ändern sich, Clients bekommen sonst 404 |
 | `sjrws.allowed.hosts` | schützt einen Server auf Loopback vor DNS-Rebinding: Eine fremde Webseite kann den Browser sonst an `localhost` schicken | hinter einem Reverse Proxy auf demselben Rechner den öffentlichen Namen eintragen. Für einen Server im Netz die echten Namen eintragen, wenn Browser ihn benutzen. `*` schaltet die Prüfung ab |
 
 ::: warning Nur vom selben Rechner erreichbar
@@ -77,7 +77,7 @@ Der Standard von `sjrws.allowed.hosts` hängt von `sjrws.host` ab:
 |---|---|---|
 | `sjrws.max.entity.size` | Ein Megabyte reicht für JSON und Formulare. Die Grenze schützt den Speicher: Wer einen Body als `String`, `byte[]` oder Objekt liest, hält ihn ganz im Heap | erhöhen für Uploads. Im ungünstigsten Fall liegen `sjrws.max.requests` × `sjrws.max.entity.size` Bytes gleichzeitig im Heap, mit den Standardwerten 64 MiB. Große Uploads deshalb als `InputStream` lesen. Auf kleinen Geräten senken, zum Beispiel auf `65536`. Mit `0` sind nur leere Bodies erlaubt |
 | `sjrws.max.header.size` | Die Header liegen im Speicher, bevor die Anwendung den Request sieht. 32 KiB reichen für Cookies und Tokens üblicher Größe | erhöhen, wenn Clients große Tokens oder viele Cookies senden und 431 bekommen (beim Server des JDK: Verbindung ohne Antwort geschlossen). Jede Verbindung kann so viel Speicher belegen, also zusammen mit `sjrws.max.connections` betrachten |
-| `sjrws.max.requests` | Jeder bearbeitete Request braucht einen virtuellen Thread und den Speicher für seinen Body und sein Ergebnis. 64 hält die Last begrenzt, eine schnelle Absage ist besser als ein voller Heap | erhöhen, wenn Clients 503 mit `Retry-After: 1` bekommen, obwohl Prozessor und Speicher frei sind, etwa weil die Requests lange auf eine Datenbank warten. Der Heap muss dann für mehr gleichzeitige Bodies reichen (siehe `sjrws.max.entity.size`). Auf einem kleinen Gerät mit `-Xmx32m` senken, zum Beispiel auf `16`, siehe [Ressourcenverbrauch](./ressourcen#einstellungen-fur-kleine-gerate) |
+| `sjrws.max.requests` | Jeder bearbeitete Request braucht einen virtuellen Thread und den Speicher für seinen Body und sein Ergebnis. 64 hält die Last begrenzt, eine schnelle Absage ist besser als ein voller Heap | erhöhen, wenn Clients 503 mit `Retry-After: 1` bekommen, obwohl Prozessor und Speicher frei sind, etwa weil die Requests lange auf eine Datenbank warten. Der Heap muss dann für mehr gleichzeitige Bodies reichen (siehe `sjrws.max.entity.size`). Auf einem kleinen Gerät mit `-Xmx32m` senken, zum Beispiel auf `16`, siehe [Ressourcenverbrauch](./resources#einstellungen-fur-kleine-gerate) |
 | `sjrws.max.suspended` | Wartende Requests und Event-Streams brauchen keinen Thread, aber je eine Verbindung und Speicher. Ohne Grenze könnten beliebig viele den Speicher füllen | erhöhen, wenn viele Clients gleichzeitig einen Event-Stream offen halten oder lange auf Antworten warten. Jeder belegt eine der `sjrws.max.connections`, diese also mit erhöhen. `0`, wenn die Anwendung weder `AsyncResponse` noch `CompletionStage` noch SSE benutzt |
 | `sjrws.max.connections` | Jede Verbindung kostet einen Socket und Puffer des Webservers. 256 lassen neben den bearbeiteten und den wartenden Requests (64 + 64) Platz für unbenutzte Keep-Alive-Verbindungen | erhöhen bei vielen Clients mit Keep-Alive oder vielen Event-Streams. Mindestens `sjrws.max.requests` + `sjrws.max.suspended`. Die Grenze für offene Dateien des Prozesses muss dazu passen. Auf kleinen Geräten senken, zum Beispiel auf `32` |
 
@@ -99,7 +99,7 @@ Alle Werte sind Sekunden.
 | `sjrws.request.timeout` | schützt vor Clients, die absichtlich langsam senden oder lesen und so Verbindungen und Requests belegen | erhöhen, wenn große Uploads oder Downloads über langsame Leitungen in 30 Sekunden nicht fertig werden. Ein langsamer Client hält seine Verbindung dann entsprechend länger |
 | `sjrws.idle.timeout` | Eine unbenutzte Verbindung belegt eine der `sjrws.max.connections`. 30 Sekunden decken Clients ab, die in kurzen Abständen fragen | erhöhen, wenn Clients seltener fragen und der neue Verbindungsaufbau stört, etwa mit TLS. Senken, wenn die Verbindungen knapp sind |
 | `sjrws.suspend.timeout` | Eine Anwendung, die eine `AsyncResponse` nie fortsetzt, würde Request und Verbindung für immer halten | erhöhen für Long Polling, das länger als eine Minute warten darf, oder dort `AsyncResponse.setTimeout` setzen. Mit `0` erkennt niemand vergessene Requests, sie belegen ihren Platz in `sjrws.max.suspended` weiter |
-| `sjrws.shutdown.timeout` | Fünf Sekunden reichen für übliche Requests und halten das Stoppen kurz | erhöhen, wenn Requests länger laufen und nicht abgebrochen werden dürfen. Das Stoppen des Whiteboards, jede Änderung der Konfiguration und das Abmelden eines Service warten dann bis zu so lange, das Stoppen insgesamt höchstens doppelt so lange, siehe [Dynamik](./dynamik) |
+| `sjrws.shutdown.timeout` | Fünf Sekunden reichen für übliche Requests und halten das Stoppen kurz | erhöhen, wenn Requests länger laufen und nicht abgebrochen werden dürfen. Das Stoppen des Whiteboards, jede Änderung der Konfiguration und das Abmelden eines Service warten dann bis zu so lange, das Stoppen insgesamt höchstens doppelt so lange, siehe [Dynamik](./dynamics) |
 
 Abweichungen je Transport stehen unter [Eigene Transporte](./transport#unterschiede-der-mitgelieferten-transporte).
 
@@ -205,11 +205,11 @@ SeBootstrap.start(App.class, configuration);
 
 Adresse, Port, Pfad und TLS kommen aus den Methoden der Jakarta-API. Als `property` gelesen werden `sjrws.max.entity.size`, `sjrws.max.header.size`, `sjrws.max.requests`, `sjrws.max.suspended`, `sjrws.suspend.timeout`, `sjrws.max.connections`, `sjrws.request.timeout`, `sjrws.idle.timeout`, `sjrws.shutdown.timeout`, `sjrws.allowed.hosts` und `sjrws.security.headers`. Andere Namen haben hier keine Wirkung, auch `sjrws.host`, `sjrws.port`, `sjrws.context.path` und `sjrws.netty.threads` nicht. Eine `sjrws.tls.*`-Eigenschaft wird abgelehnt, damit niemand TLS für eingeschaltet hält: TLS schaltet hier nur `protocol("HTTPS")` ein, mit `sslContext(...)` und `sslClientAuthentication(...)`. Ohne Angabe ist der Port `8080`, mit `protocol("HTTPS")` ist er `8443`.
 
-Ein `RestServlet` in einem Servlet-Container liest dieselben Namen aus seinen Init-Parametern und aus `Application.getProperties()`, siehe [Erste Schritte](./start#servlet-container).
+Ein `RestServlet` in einem Servlet-Container liest dieselben Namen aus seinen Init-Parametern und aus `Application.getProperties()`, siehe [Erste Schritte](./getting-started#servlet-container).
 
 ### Mit OSGi
 
-Dieselben Namen stehen in der Konfiguration mit der PID `org.gecko.sjrws.whiteboard`, siehe [Whiteboard](./osgi) und die Beispiele unter [Betrieb](./betrieb#varianten).
+Dieselben Namen stehen in der Konfiguration mit der PID `org.gecko.sjrws.whiteboard`, siehe [Whiteboard](./osgi) und die Beispiele unter [Betrieb](./operations#varianten).
 
 - Eigenschaften, deren Name nicht mit `sjrws.`, `.`, `service.` oder `component.` beginnt, veröffentlicht das Whiteboard als Service Properties am `JakartarsServiceRuntime`. Damit wählt `osgi.jakartars.whiteboard.target` ein Whiteboard aus. Die `sjrws.*`-Eigenschaften werden nie veröffentlicht, denn sie können Passwörter enthalten und jedes Bundle kann Service Properties lesen.
 - Ändern sich nur diese veröffentlichten Eigenschaften, läuft der Server weiter. Jede Änderung an `sjrws.*` startet ihn neu.
@@ -317,7 +317,7 @@ Für das Ende einer Entity wartet der Client auf den Server. Ein Server, der das
 
 Für Entities, die als Stream gesendet werden (`InputStream`, `StreamingOutput`, `File`), benutzt der Client eigene virtuelle Threads. Ein mit `executorService(...)` übergebener Executor wird nur für die asynchronen Aufrufe der Anwendung benutzt, er darf also beliebig klein sein.
 
-Schlägt ein Request fehl, sagt die Meldung der `ProcessingException` bei jedem Transport dasselbe: was passiert ist, ob der Request den Server erreicht haben kann und was zu prüfen ist. Die Exception des HTTP-Clients ist die Ursache (`getCause()`). Die Meldungen und was zu tun ist, stehen unter [Betrieb](./betrieb#meldungen-des-clients).
+Schlägt ein Request fehl, sagt die Meldung der `ProcessingException` bei jedem Transport dasselbe: was passiert ist, ob der Request den Server erreicht haben kann und was zu prüfen ist. Die Exception des HTTP-Clients ist die Ursache (`getCause()`). Die Meldungen und was zu tun ist, stehen unter [Betrieb](./operations#meldungen-des-clients).
 
 Ein `SseEventSource` meldet Fehler über `onError`. Bei `503` mit `Retry-After` wartet er so lange wie verlangt, höchstens eine Stunde, und danach wieder mit dem eingestellten Abstand.
 
@@ -437,4 +437,4 @@ Der Server des JDK kennt einige Grenzen nur als System Property und liest sie ei
 - Die Zahl der Header begrenzt das JDK selbst auf 200 (`sun.net.httpserver.maxReqHeaders`). Dafür gibt es keine Einstellung in SJRWS, auf den anderen Transporten begrenzt allein `sjrws.max.header.size`.
 - Die Zeit für einen Client, der die Antwort nicht abnimmt, überwacht `server.jdk` selbst. Sie gilt je Server.
 
-Temporäre Dateien für Parameter vom Typ `File` oder `Path` liegen im Verzeichnis der System Property `java.io.tmpdir`, siehe [Sicherheit](./sicherheit).
+Temporäre Dateien für Parameter vom Typ `File` oder `Path` liegen im Verzeichnis der System Property `java.io.tmpdir`, siehe [Sicherheit](./security).

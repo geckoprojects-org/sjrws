@@ -17,11 +17,11 @@ SJRWS ersetzt `org.eclipse.osgitech.rest` samt Jersey und HK2. Resources, Extens
 
 - **Das API-Bundle `org.osgi.service.jakartars` 2.0.0 muss entfernt werden.** Die Pakete `org.osgi.service.jakartars.runtime`, `.runtime.dto`, `.whiteboard`, `.whiteboard.annotations` und `.whiteboard.propertytypes` exportiert `whiteboard` selbst, `org.osgi.service.jakartars.client` exportiert `client`. Das veröffentlichte Bundle lässt sich mit Jakarta REST 4 nicht auflösen. Zum Kompilieren bleibt es als Abhängigkeit brauchbar.
 - Bundles, die `jakarta.ws.rs` nur bis Version 4 importieren (`[3.1,4)`), müssen neu gebaut werden. Die Bundles von SJRWS importieren `[4.0,6)`.
-- Welche Bundles jede Variante genau braucht, steht unter [Betrieb](./betrieb#varianten).
+- Welche Bundles jede Variante genau braucht, steht unter [Betrieb](./operations#varianten).
 
 ## Konfiguration
 
-Die alten PIDs haben keine Wirkung, und keine `jersey.*`-Eigenschaft wird ausgewertet. SJRWS kennt eine PID für alle Transporte: `org.gecko.sjrws.whiteboard`. Ohne Konfiguration startet der Server nicht, sie darf aber leer sein. Alle neuen Einstellungen mit Standardwert und Grund stehen unter [Konfiguration](./konfiguration).
+Die alten PIDs haben keine Wirkung, und keine `jersey.*`-Eigenschaft wird ausgewertet. SJRWS kennt eine PID für alle Transporte: `org.gecko.sjrws.whiteboard`. Ohne Konfiguration startet der Server nicht, sie darf aber leer sein. Alle neuen Einstellungen mit Standardwert und Grund stehen unter [Konfiguration](./configuration).
 
 | Bisher | Mit SJRWS |
 |---|---|
@@ -126,7 +126,7 @@ Servlet Whiteboard mit Apache Felix HTTP. Der Block `org.apache.felix.http~demo`
 }
 ```
 
-Ob der Umstieg gelungen ist, zeigen die Schritte unter [Betrieb](./betrieb#lauft-es).
+Ob der Umstieg gelungen ist, zeigen die Schritte unter [Betrieb](./operations#lauft-es).
 
 ## Code
 
@@ -134,7 +134,7 @@ Ob der Umstieg gelungen ist, zeigen die Schritte unter [Betrieb](./betrieb#lauft
 |---|---|
 | `AbstractBinder`, `Factory`, `@RequestScoped` | [`ContextValueProvider`](./json#eigene-typen-fur-context) |
 | `@Inject` mit HK2 | [`@Inject` für OSGi-Services](./inject), `@Reference` oder `@Context` |
-| `ResourceConfig`, `ServerProperties`, `ClientProperties` | `Application`, `Feature` und die [Einstellungen](./konfiguration) |
+| `ResourceConfig`, `ServerProperties`, `ClientProperties` | `Application`, `Feature` und die [Einstellungen](./configuration) |
 | `org.glassfish.jersey.media.multipart` | `EntityPart` aus Jakarta REST |
 | Clients über `ClientBuilder` als Service | unverändert, dazu [eigene Clients per Konfiguration](./osgi-client) |
 

@@ -1,6 +1,6 @@
-# OSGi-Services mit @Inject
+# OSGi services with @Inject
 
-Resources und Extensions, die selbst OSGi-Services sind, benutzen `@Reference`. Für Klassen, die SJRWS erzeugt, etwa aus `Application.getClasses()`, gibt es das Bundle `org.gecko.sjrws.inject`. Es braucht nur `jakarta.inject-api` und ist kein CDI-Container.
+Resources and extensions that are OSGi services themselves use `@Reference`. For classes that SJRWS creates, for example from `Application.getClasses()`, there is the bundle `org.gecko.sjrws.inject`. It needs only `jakarta.inject-api` and is not a CDI container.
 
 ```java
 @Path("rooms")
@@ -23,30 +23,30 @@ public class RoomResource {
 }
 ```
 
-- `@Inject` geht an Feldern, an Methoden mit einem Parameter und an einem Konstruktor.
-- `@Named` enthält einen OSGi-Filter. Ohne Filter gewinnt der Service mit dem höchsten Ranking.
-- `Optional` erlaubt, dass der Service fehlt.
-- Nicht dabei sind Scopes, Events, Producer, Interceptors und `Provider<T>`.
+- `@Inject` works on fields, on methods with one parameter and on one constructor.
+- `@Named` contains an OSGi filter. Without a filter, the service with the highest ranking wins.
+- `Optional` allows the service to be missing.
+- Not included are scopes, events, producers, interceptors and `Provider<T>`.
 
-## Lebensdauer
+## Lifetime
 
-SJRWS holt den Service beim ersten Gebrauch im Request und gibt ihn zurück, sobald die Antwort vollständig ist, auch nach Fehlern, Zeitüberschreitungen und Verbindungsabbrüchen. Services mit Prototype-Scope bekommt jeder Request als eigene Instanz. Zwischen den Requests ist nichts belegt.
+SJRWS obtains the service on first use in the request and returns it as soon as the response is complete, also after errors, timeouts and aborted connections. Every request gets its own instance of services with prototype scope. Nothing is held between requests.
 
-Das hat einen Preis bei Komponenten von Declarative Services, die nicht `immediate` sind und die sonst niemand benutzt: Sie werden mit jedem Request aktiviert und danach wieder deaktiviert. Ist das Aktivieren teuer, hilft `immediate = true` an der Komponente oder eine Resource als OSGi-Service mit `@Reference`, die den Service hält, solange sie selbst lebt.
+This has a price for Declarative Services components that are not `immediate` and that nobody else uses: they are activated with every request and deactivated again afterwards. If activation is expensive, `immediate = true` on the component helps, or a resource as an OSGi service with `@Reference` that holds the service as long as it lives itself.
 
-Filter, Interceptors und andere Provider gibt es nur einmal für alle Requests. Sie bekommen einen Stellvertreter, der den Service des jeweiligen Requests benutzt. Deshalb muss der Typ dort ein Interface sein. `Optional` ist eine Klasse und geht dort nicht: Die Anwendung startet dann nicht, und die Meldung nennt die Stelle. In einem Provider injiziert man das Interface des Service selbst, fehlt er, endet der Request mit 503. `Optional` bleibt den Klassen vorbehalten, die es für jeden Request neu gibt.
+Filters, interceptors and other providers exist only once for all requests. They get a proxy that uses the service of the current request. That is why the type must be an interface there. `Optional` is a class and does not work there: the application then does not start, and the message names the place. In a provider, you inject the interface of the service itself; if the service is missing, the request ends with 503. `Optional` is reserved for the classes that are created anew for every request.
 
-Wird ein Service während eines Requests abgemeldet, wartet niemand auf das Ende dieses Requests. Muss das so sein, ist eine Resource als OSGi-Service die bessere Wahl.
+If a service is unregistered during a request, nobody waits for the end of this request. If that is required, a resource as an OSGi service is the better choice.
 
-## Wenn etwas fehlt
+## When something is missing
 
-| Lage | Verhalten |
+| Situation | Behavior |
 |---|---|
-| Der Service fehlt gerade | Status 503 für Requests, die ihn brauchen, dazu eine Warnung im Log. Sobald er da ist, geht es ohne Neustart weiter |
-| Der Service eines Filters fehlt | Status 503. Kein Request kommt ungeprüft durch |
-| Die Injektion ist nie möglich, etwa wegen eines falschen Filters | Die Anwendung ist gesperrt, der Grund steht im DTO und im Log |
-| Das Bundle `inject` fehlt | Die Anwendung ist gesperrt, bis es da ist |
+| The service is missing at the moment | Status 503 for requests that need it, plus a warning in the log. As soon as it is there, things continue without a restart |
+| The service of a filter is missing | Status 503. No request gets through unchecked |
+| The injection is never possible, for example because of a wrong filter | The application is locked, the reason is in the DTO and in the log |
+| The bundle `inject` is missing | The application is locked until it is there |
 
-Damit eine Anwendung beim Start ohne Fehlermeldung auf das Bundle wartet, verlangt sie es: `osgi.jakartars.extension.select=(osgi.jakartars.name=sjrws.inject)`.
+So that an application waits for the bundle at startup without an error message, it requires it: `osgi.jakartars.extension.select=(osgi.jakartars.name=sjrws.inject)`.
 
-Ohne OSGi oder mit einem anderen Verfahren lässt sich `InjectionProvider` aus `org.gecko.sjrws.spi` selbst implementieren und wie jeder andere Provider registrieren.
+Without OSGi or with another mechanism, you can implement `InjectionProvider` from `org.gecko.sjrws.spi` yourself and register it like any other provider.

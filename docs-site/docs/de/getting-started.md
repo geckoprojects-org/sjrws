@@ -6,7 +6,7 @@ SJRWS braucht Java 25. Die groupId ist `org.geckoprojects.sjrws`, alle artifactI
 
 | Aufgabe | Module |
 |---|---|
-| Nur Client | `client.jdk` oder ein anderer [Client-Transport](./konfiguration#transporte) |
+| Nur Client | `client.jdk` oder ein anderer [Client-Transport](./configuration#transporte) |
 | Nur Server | `server` und ein Transport |
 | OSGi Whiteboard | `whiteboard` und ein Transport, der Client mit `client.jdk` ist dabei |
 | JSON | zusätzlich `json.nano` oder `json.b` |
@@ -51,7 +51,7 @@ public class App extends Application {
 SeBootstrap.Instance server = SeBootstrap.start(App.class).toCompletableFuture().join();
 ```
 
-Der Server ist jetzt unter `http://localhost:8080/hello` erreichbar, aber nur vom selben Rechner. Wie man das ändert, steht unter [Konfiguration](./konfiguration).
+Der Server ist jetzt unter `http://localhost:8080/hello` erreichbar, aber nur vom selben Rechner. Wie man das ändert, steht unter [Konfiguration](./configuration).
 
 ## Client
 

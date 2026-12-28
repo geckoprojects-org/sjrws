@@ -1,27 +1,29 @@
-# Mitarbeiten
+# Contributing
 
-Beiträge sind willkommen. Das Projekt steht unter der [Eclipse Public License 2.0](LICENSE).
+[Deutsch](CONTRIBUTING.de.md)
 
-## Ablauf
+Contributions are welcome. The project is licensed under the [Eclipse Public License 2.0](LICENSE).
 
-1. Für größere Änderungen zuerst ein Issue anlegen und den Ansatz abstimmen. Entscheidungen mit Alternativen stehen als Issues mit dem Label `decision` im Repository.
-2. Einen Branch von `snapshot` anlegen und einen Pull Request gegen `snapshot` stellen. Direkte Pushes auf `snapshot` sind nicht vorgesehen.
-3. Der Pull Request braucht eine grüne CI (Job `verify`: Build, eigene Tests, OSGi-TCK und Jakarta-REST-TCK).
+## How it works
 
-## Regeln für Code
+1. For larger changes, open an issue first and agree on the approach. Decisions with their alternatives are issues with the label `decision` in the repository.
+2. Create a branch from `snapshot` and open a pull request against `snapshot`. Direct pushes to `snapshot` are not intended.
+3. The pull request needs a green CI (job `verify`: build, own tests, OSGi TCK and Jakarta REST TCK).
 
-- Java 25, Maven, bnd. Bauen und Testen: `mvn verify`, siehe `README.md` und `docs-site/docs/tests.md`
-- Zu jedem behobenen Fehler gehört ein Test, der ihn vorher zeigt
-- Keine neue Abhängigkeit ohne Entscheidung. Ziel sind wenig Speicher, wenige Threads und wenige Bundles
-- Sicher voreingestellt: Eine unsichere Einstellung muss bewusst gesetzt werden und ist dokumentiert
-- Jede Fehlermeldung nennt Ursache, Folge und Abhilfe. Nach außen gehen keine Einzelheiten
-- Importe statt voll qualifizierter Klassennamen, Kommentare auf Englisch, Dokumentation unter `docs-site/docs` auf Deutsch
-- Jede Datei trägt den Lizenz-Header (`.licenserc.yaml`), die CI prüft das
+## Rules for code
 
-## Herkunft von Beiträgen
+- Java 25, Maven, bnd. Building and testing: `mvn verify`, see `README.md` and `docs-site/docs/tests.md`
+- Every fixed defect comes with a test which shows it before the fix
+- No new dependency without a decision. The goals are little memory, few threads and few bundles
+- Secure by default: an insecure setting has to be set on purpose and is documented
+- Every error message names cause, consequence and remedy. No details go to the outside
+- Imports instead of fully qualified class names, comments in English, documentation in `docs-site/docs` in English and in `docs-site/docs/de` in German; both are changed together
+- Every file carries the license header (`.licenserc.yaml`), the CI checks that
 
-Mit einem Beitrag bestätigst du, dass du ihn unter der EPL-2.0 einbringen darfst. Übernommener Code braucht Quelle, Autoren und Lizenz und einen Eintrag in `NOTICE.md`. Das Projekt soll möglicherweise ein Eclipse-Projekt werden. Dann gelten zusätzlich das [Eclipse Contributor Agreement](https://www.eclipse.org/legal/eca/) und die Regeln der Eclipse Foundation.
+## Origin of contributions
 
-## Sicherheitslücken
+With a contribution you confirm that you may contribute it under the EPL-2.0. Code taken over from elsewhere needs its source, authors and license and an entry in `NOTICE.md`. The project may become an Eclipse project. Then the [Eclipse Contributor Agreement](https://www.eclipse.org/legal/eca/) and the rules of the Eclipse Foundation apply as well.
 
-Bitte nicht als Issue oder Pull Request, sondern wie in [SECURITY.md](SECURITY.md) beschrieben.
+## Vulnerabilities
+
+Please do not report them as an issue or pull request, but as described in [SECURITY.md](SECURITY.md).

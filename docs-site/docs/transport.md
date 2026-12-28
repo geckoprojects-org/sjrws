@@ -1,6 +1,6 @@
-# Eigene Transporte
+# Custom transports
 
-Server und Client kennen HTTP nur über je eine kleine Schnittstelle. Ein weiterer Webserver oder Client, zum Beispiel Apache HttpClient, ist ein eigenes Bundle.
+Server and client each know HTTP only through one small interface. Another web server or client, for example Apache HttpClient, is a bundle of its own.
 
 ## Server
 
@@ -11,30 +11,30 @@ public final class MyTransport implements ServerTransport {
 }
 ```
 
-Für jeden Request erzeugt der Transport ein `Exchange` und ruft `handler.handle(exchange)` in einem virtuellen Thread auf.
+For every request the transport creates an `Exchange` and calls `handler.handle(exchange)` in a virtual thread.
 
-| Pflicht des Transports | Hilfe |
+| Duty of the transport | Help |
 |---|---|
-| alle Werte aus `ServerOptions` anwenden | |
-| höchstens `maxRequests` gleichzeitig | `RequestLimiter` übernimmt das und die Antwort 503. Beim Stoppen lehnt er neue Requests ab. Gezählt wird, solange `handle` läuft. `maxSuspended` und `suspendTimeout` wendet der Kern an |
-| `requestTimeout` für Header, Body und für Clients, die die Antwort nicht abnehmen | `Watchdog` beendet mit einem virtuellen Thread je Server, was zu lange dauert, falls der Webserver dafür kein Zeitlimit hat |
-| setzt die Antwort `Connection: close`, die Verbindung danach schließen | der Kern verlangt das bei jedem 400, weil das Ende eines solchen Requests nicht feststeht |
-| nach einer Antwort mit `Connection: close` weiterlesen, was der Client noch sendet, und es verwerfen (`lingers()` liefert `true`) | `Lingering`. Wer mit ungelesenen Bytes schließt, setzt die Verbindung zurück, und der Client verliert die Antwort. Kann der Webserver das nicht, bleibt es bei `false`: der Kern verwirft den Rest dann vor der Antwort |
-| `rawPath()` unverändert liefern | der Kern prüft und normalisiert |
-| `flush()` sendet bis zum Client | wichtig für Event-Streams |
-| `abort()` beendet die Verbindung, auch während ein anderer Thread schreibt | der Client muss eine unvollständige Antwort erkennen |
-| `suspend()`: Antwort kommt später oder von einem anderen Thread | nur nötig, wenn der Server das wissen muss |
-| `onDisconnect(listener)`: den Listener einmal aufrufen, wenn der Client die Verbindung schließt, bevor die Antwort fertig ist | wird nach `suspend()` aufgerufen. Der Listener blockiert nicht und darf aus einem I/O-Thread kommen. Rückgabe `true` nur, wenn der Transport es auch bemerkt, während nichts geschrieben wird. Bei `false` beendet der Kern wartende Requests mit ihrem Zeitlimit und schreibt in stille Event-Streams Kommentarzeilen |
-| `commit(status, headers, length)`: `length` ist die Länge des Bodys, `0` für einen leeren Body mit `Content-Length: 0`, `-1` für unbekannt | bei `Exchange.NO_BODY` (Antwort auf `HEAD`, Status 1xx, 204, 304) die Header unverändert senden: kein Body, kein eigenes `Content-Length` oder `Transfer-Encoding`. Nur dann enthalten die Header ein `Content-Length`, falls die Länge bekannt ist |
-| `sslSession()`: die TLS-Sitzung der Verbindung | nur mit TLS. Daraus liest der Kern das geprüfte Client-Zertifikat für `SecurityContext` und die Request-Property, siehe [TLS](./tls#client-zertifikate-in-der-anwendung). Ein Transport ohne `SSLSession` überschreibt `clientCertificates()`. Nie den Inhalt eines Headers liefern |
-| vor dem Schließen der Verbindungen in `stop()` wartende Requests und Event-Streams beenden | `RequestLimiter.awaitIdle` ruft dafür `RequestHandler.endSuspended` auf und wartet auf ihre Antworten |
-| `stop()` lässt weder Threads noch Ports zurück | |
+| apply all values from `ServerOptions` | |
+| at most `maxRequests` at the same time | `RequestLimiter` takes care of this and of the 503 response. When stopping, it rejects new requests. Counting lasts as long as `handle` runs. `maxSuspended` and `suspendTimeout` are applied by the core |
+| `requestTimeout` for headers, body and for clients that do not take the response | `Watchdog` ends what takes too long with one virtual thread per server, in case the web server has no timeout for it |
+| if the response sets `Connection: close`, close the connection afterwards | the core requires this for every 400, because the end of such a request is not certain |
+| after a response with `Connection: close`, keep reading what the client still sends and discard it (`lingers()` returns `true`) | `Lingering`. Whoever closes with unread bytes resets the connection, and the client loses the response. If the web server cannot do this, it stays at `false`: the core then discards the rest before the response |
+| return `rawPath()` unchanged | the core checks and normalizes |
+| `flush()` sends all the way to the client | important for event streams |
+| `abort()` ends the connection, even while another thread is writing | the client must recognize an incomplete response |
+| `suspend()`: the response comes later or from another thread | only needed if the server has to know this |
+| `onDisconnect(listener)`: call the listener once when the client closes the connection before the response is finished | is called after `suspend()`. The listener does not block and may come from an I/O thread. Return `true` only if the transport also notices it while nothing is being written. With `false` the core ends waiting requests with their timeout and writes comment lines into silent event streams |
+| `commit(status, headers, length)`: `length` is the length of the body, `0` for an empty body with `Content-Length: 0`, `-1` for unknown | with `Exchange.NO_BODY` (response to `HEAD`, status 1xx, 204, 304) send the headers unchanged: no body, no `Content-Length` or `Transfer-Encoding` of your own. Only then do the headers contain a `Content-Length`, if the length is known |
+| `sslSession()`: the TLS session of the connection | only with TLS. From it the core reads the verified client certificate for `SecurityContext` and the request property, see [TLS](./tls#client-certificates-in-the-application). A transport without `SSLSession` overrides `clientCertificates()`. Never return the content of a header |
+| end waiting requests and event streams in `stop()` before closing the connections | `RequestLimiter.awaitIdle` calls `RequestHandler.endSuspended` for this and waits for their responses |
+| `stop()` leaves neither threads nor ports behind | |
 
-`createEndpoint` ist optional und liefert einen Endpunkt für einen Server, den jemand anderes gestartet hat.
+`createEndpoint` is optional and returns an endpoint for a server that someone else has started.
 
-**Bekannt gemacht** wird der Transport in OSGi als Service vom Typ `ServerTransport`, sonst über `META-INF/services/org.gecko.sjrws.server.transport.ServerTransport`.
+The transport is **made known** in OSGi as a service of type `ServerTransport`, otherwise through `META-INF/services/org.gecko.sjrws.server.transport.ServerTransport`.
 
-**Prüfen** lässt er sich mit den gemeinsamen Tests aus `org.gecko.sjrws.server.tests`. Alle mitgelieferten Transporte bestehen sie:
+It can be **checked** with the shared tests from `org.gecko.sjrws.server.tests`. All supplied transports pass them:
 
 ```xml
 <plugin>
@@ -47,48 +47,48 @@ Für jeden Request erzeugt der Transport ein `Exchange` und ruft `handler.handle
 </plugin>
 ```
 
-Das Modul wird nicht veröffentlicht, sondern gehört zum Quellcode.
+The module is not published, but is part of the source code.
 
-### Unterschiede der mitgelieferten Transporte
+### Differences between the supplied transports
 
-Alle bestehen dieselben Tests. Wo HTTP Spielraum lässt oder der Webserver selbst antwortet, bevor SJRWS den Request sieht, verhalten sie sich verschieden:
+All of them pass the same tests. Where HTTP leaves room or the web server itself responds before SJRWS sees the request, they behave differently:
 
-| Fall | `server.jdk` | `server.jetty` | `server.netty` |
+| Case | `server.jdk` | `server.jetty` | `server.netty` |
 |---|---|---|---|
-| Request, den der Webserver nicht lesen kann | 400 mit einer kurzen englischen Seite des JDK, ohne die Header aus [Sicherheit](./sicherheit). Sie nennt den Fehler und manchmal eine Java-Exception, aber keine Daten der Anwendung | 400 ohne Body | 400 ohne Body |
-| Header größer als `sjrws.max.header.size` | Verbindung wird ohne Antwort geschlossen | 431 | 431 |
-| Client nimmt die Antwort nicht ab | Ende nach `sjrws.request.timeout` | Ende nach `sjrws.idle.timeout` | Ende nach `sjrws.request.timeout` |
-| Client schließt die Verbindung, während sein Request wartet oder sein Event-Stream schweigt | wird erst beim Schreiben bemerkt | wie `server.jdk`. Nur einen Reset des Streams mit HTTP/2 an einem eigenen Jetty meldet Jetty sofort | wird sofort bemerkt, solange der Client nicht schon den nächsten Request geschickt hat |
-| `HEAD` für eine Antwort unbekannter Länge | weder `Content-Length` noch `Transfer-Encoding` | `Transfer-Encoding: chunked` | weder `Content-Length` noch `Transfer-Encoding` |
-| HTTP/1.0 | Verbindung endet nach der Antwort, außer mit `Connection: keep-alive` und bekannter Länge | wie `server.jdk` | Verbindung endet immer nach der Antwort |
-| andere Version als HTTP/1.x, etwa `HTTP/9.9` | wird wie HTTP/1.1 behandelt | 505 | 505 |
-| `Expect` mit anderem Wert als `100-continue` | wird ignoriert | 417 | wird ignoriert |
-| `Expect: 100-continue`, die Anwendung liest den Body nicht | sendet `100 Continue` und liest den Body | Antwort mit `Connection: close` | Antwort mit `Connection: close` |
-| Trailer nach dem letzten Chunk | 500 | werden ignoriert | werden ignoriert |
-| ungültige Chunk-Größe | 400 | 400 | Verbindung wird ohne Antwort geschlossen |
-| Header über mehrere Zeilen (obs-fold) | wird zusammengefügt | 400 | wird zusammengefügt |
+| Request that the web server cannot read | 400 with a short English page of the JDK, without the headers from [Security](./security). It names the error and sometimes a Java exception, but no data of the application | 400 without a body | 400 without a body |
+| Headers larger than `sjrws.max.header.size` | connection is closed without a response | 431 | 431 |
+| Client does not take the response | ends after `sjrws.request.timeout` | ends after `sjrws.idle.timeout` | ends after `sjrws.request.timeout` |
+| Client closes the connection while its request is waiting or its event stream is silent | is only noticed when writing | like `server.jdk`. Only a reset of the stream with HTTP/2 on a standalone Jetty is reported by Jetty immediately | is noticed immediately, as long as the client has not already sent the next request |
+| `HEAD` for a response of unknown length | neither `Content-Length` nor `Transfer-Encoding` | `Transfer-Encoding: chunked` | neither `Content-Length` nor `Transfer-Encoding` |
+| HTTP/1.0 | connection ends after the response, except with `Connection: keep-alive` and a known length | like `server.jdk` | connection always ends after the response |
+| version other than HTTP/1.x, for example `HTTP/9.9` | is treated like HTTP/1.1 | 505 | 505 |
+| `Expect` with a value other than `100-continue` | is ignored | 417 | is ignored |
+| `Expect: 100-continue`, the application does not read the body | sends `100 Continue` and reads the body | response with `Connection: close` | response with `Connection: close` |
+| Trailers after the last chunk | 500 | are ignored | are ignored |
+| invalid chunk size | 400 | 400 | connection is closed without a response |
+| Header across several lines (obs-fold) | is joined | 400 | is joined |
 | `OPTIONS *` | 404 | 400 | 400 |
-| `CONNECT` | Verbindung wird ohne Antwort geschlossen | 405 | 400 |
+| `CONNECT` | connection is closed without a response | 405 | 400 |
 
-Meldet ein `Content-Length` einen zu großen Body, kommt 413 auf allen Transporten erst, wenn der Body da ist oder `sjrws.request.timeout` abläuft. Bis zu einer Grenze wird er gelesen, damit der Client die Antwort sieht.
+If a `Content-Length` announces a body that is too large, 413 comes on all transports only when the body has arrived or `sjrws.request.timeout` expires. It is read up to a limit, so that the client sees the response.
 
-Liest die Anwendung den Body eines Requests nicht, überspringt ihn der Kern bis zum Doppelten von `sjrws.max.entity.size`, höchstens 4 MiB. Ist er größer, trägt die Antwort `Connection: close`, damit der Client die Verbindung nicht für den nächsten Request nimmt. Das gilt für jeden Status. Beginnt die Antwort, bevor sie vollständig ist (mehr als 8 KiB oder ein `StreamingOutput`), und hat die Anwendung bis dahin nichts vom Body gelesen, kommt `Connection: close` ohne Überspringen, denn sie könnte ihn noch lesen.
+If the application does not read the body of a request, the core skips it up to twice `sjrws.max.entity.size`, at most 4 MiB. If it is larger, the response carries `Connection: close`, so that the client does not use the connection for the next request. This applies to every status. If the response begins before it is complete (more than 8 KiB or a `StreamingOutput`), and the application has not read anything of the body until then, `Connection: close` comes without skipping, because the application could still read it.
 
-Nach einer Antwort mit `Connection: close` lesen Netty, Jetty und Servlet weiter, was der Client noch sendet, und verwerfen es: bis der Request vollständig ist, der Client schließt, die Zeit für den Request abläuft oder 64 MiB gelesen sind. Der Client bekommt die Antwort also sofort und kann zu Ende senden. Jetty und Servlet beenden eine Antwort ohne Länge vorher und lesen danach nur, solange der Client ohne Pause sendet. Der Webserver des JDK schließt die Verbindung mit der Antwort, deshalb verwirft der Kern dort den Rest vor der Antwort: sie kommt erst, wenn der Client fertig ist. Sendet der Client mehr oder länger, wird die Verbindung zurückgesetzt, und er sieht die Antwort nur, wenn er sie trotz des gescheiterten Sendens liest.
+After a response with `Connection: close`, Netty, Jetty and Servlet keep reading what the client still sends and discard it: until the request is complete, the client closes, the time for the request expires or 64 MiB have been read. So the client gets the response immediately and can finish sending. Jetty and Servlet end a response without a length before that and afterwards only read as long as the client sends without a pause. The web server of the JDK closes the connection with the response, so the core discards the rest there before the response: it only comes when the client is finished. If the client sends more or for longer, the connection is reset, and it only sees the response if it reads it despite the failed sending.
 
-In einem Servlet-Container gilt, was der Container tut.
+In a servlet container, whatever the container does applies.
 
-Die virtuellen Threads für Requests brauchen keine eigenen Plattform-Threads. Diese hier startet der jeweilige Webserver, und `stop()` beendet sie:
+The virtual threads for requests need no platform threads of their own. The following ones are started by the respective web server, and `stop()` ends them:
 
-| Transport | Plattform-Threads | Wozu |
+| Transport | Platform threads | What for |
 |---|---|---|
-| `server.jdk` | `HTTP-Dispatcher` | nimmt Verbindungen an und wartet auf Requests |
-| | `idle-timeout-task`, `req-rsp-timeout-task` | Timer des JDK für unbenutzte Verbindungen und für `sjrws.request.timeout` |
-| `server.jetty` | `Scheduler` | Zeitlimits von Jetty |
-| | `jetty-virtual-thread-pool-keepalive` | hält die JVM am Leben, denn virtuelle Threads tun das nicht |
-| `server.netty` | `sjrws-netty` (Daemon) | der eine I/O-Thread, mehr mit `sjrws.netty.threads` |
+| `server.jdk` | `HTTP-Dispatcher` | accepts connections and waits for requests |
+| | `idle-timeout-task`, `req-rsp-timeout-task` | timers of the JDK for unused connections and for `sjrws.request.timeout` |
+| `server.jetty` | `Scheduler` | timeouts of Jetty |
+| | `jetty-virtual-thread-pool-keepalive` | keeps the JVM alive, because virtual threads do not |
+| `server.netty` | `sjrws-netty` (daemon) | the one I/O thread, more with `sjrws.netty.threads` |
 
-Die Threads des JDK und der Keepalive-Thread von Jetty sind keine Daemons. Die JVM endet deshalb erst, wenn der Server gestoppt ist.
+The threads of the JDK and the keepalive thread of Jetty are not daemons. The JVM therefore only ends when the server is stopped.
 
 ## Client
 
@@ -102,8 +102,8 @@ public final class MyClientTransport implements ClientTransport {
 }
 ```
 
-`Connector.send` überträgt einen Request, wartet auf die Header und liefert den Body als Stream. Er darf keinen Redirects folgen, keine Cookies speichern und muss Zertifikat und Hostnamen prüfen. Ausgewählt wird der Transport mit `sjrws.client.transport`. Verschwindet er in OSGi, schließt der Client alle seine Verbindungen, bevor der Service zurückgegeben wird. Der Transport muss sie nicht selbst verwalten.
+`Connector.send` transmits a request, waits for the headers and returns the body as a stream. It must not follow redirects, must not store cookies and must check certificate and host name. The transport is selected with `sjrws.client.transport`. If it disappears in OSGi, the client closes all its connections before the service is returned. The transport does not have to manage them itself.
 
-Antwortet ein Server, ohne den Body zu lesen, und setzt die Verbindung zurück, scheitert das Senden. Die Transporte Apache und Netty lesen danach die Antwort und liefern sie. Die HTTP-Clients des JDK und von Jetty verwerfen eine Antwort, die sie beim Scheitern noch nicht gelesen haben: dort bleibt es bei der `ProcessingException`.
+If a server responds without reading the body and resets the connection, the sending fails. The transports Apache and Netty then read the response and return it. The HTTP clients of the JDK and of Jetty discard a response that they have not yet read at the time of the failure: there it stays with the `ProcessingException`.
 
-Das Modul `client.tests` enthält die Tests, die jeder Client-Transport bestehen muss.
+The module `client.tests` contains the tests that every client transport must pass.

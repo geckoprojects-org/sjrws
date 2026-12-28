@@ -1,18 +1,18 @@
 # TLS
 
-Die Einstellungen sind für Server und Client gleich, nur der Präfix unterscheidet sich: `sjrws.tls.` für den Server und `sjrws.client.tls.` für den Client. Bereiche, Gründe und Fehlermeldungen jeder Einstellung stehen unter [Konfiguration](./konfiguration#tls).
+The settings are the same for server and client, only the prefix differs: `sjrws.tls.` for the server and `sjrws.client.tls.` for the client. Ranges, reasons and error messages of every setting are listed under [Configuration](./configuration#tls).
 
-| Eigenschaft | Standard | Bedeutung |
+| Property | Default | Meaning |
 |---|---|---|
-| `keystore` | keiner | Pfad zum Schlüssel und Zertifikat, schaltet beim Server TLS ein |
-| `keystore.type` | `PKCS12` | Format |
-| `keystore.password` | | besser: `keystore.password.file` |
-| `keystore.password.file` | | Datei, in der nur das Passwort steht |
-| `truststore` | Zertifizierungsstellen des JDK | wem vertraut wird |
-| `truststore.type`, `truststore.password`, `truststore.password.file` | | wie beim Key Store |
-| `client.auth` | `none` | `optional` oder `mandatory`: Clients weisen sich mit einem Zertifikat aus. Braucht `truststore` |
-| `protocols` | `TLSv1.3,TLSv1.2` | ältere Versionen werden abgelehnt |
-| `ciphers` | die des JDK | |
+| `keystore` | none | path to the key and certificate, switches TLS on for the server |
+| `keystore.type` | `PKCS12` | format |
+| `keystore.password` | | better: `keystore.password.file` |
+| `keystore.password.file` | | file that contains only the password |
+| `truststore` | certificate authorities of the JDK | who is trusted |
+| `truststore.type`, `truststore.password`, `truststore.password.file` | | as for the key store |
+| `client.auth` | `none` | `optional` or `mandatory`: clients identify themselves with a certificate. Needs `truststore` |
+| `protocols` | `TLSv1.3,TLSv1.2` | older versions are rejected |
+| `ciphers` | those of the JDK | |
 
 ```properties
 sjrws.host=0.0.0.0
@@ -21,20 +21,20 @@ sjrws.tls.keystore=/etc/sjrws/server.p12
 sjrws.tls.keystore.password.file=/etc/sjrws/password
 ```
 
-`client.auth` ohne `truststore` wird abgelehnt und der Server startet nicht. Sonst würde jedes Zertifikat genügen, das irgendeine öffentliche Zertifizierungsstelle ausgestellt hat. In den Trust Store gehören die Zertifikate der erlaubten Clients oder die eigene Zertifizierungsstelle.
+`client.auth` without `truststore` is rejected and the server does not start. Otherwise any certificate issued by any public certificate authority would be enough. The trust store should contain the certificates of the allowed clients or your own certificate authority.
 
-## Client-Zertifikate in der Anwendung
+## Client certificates in the application
 
-Mit `client.auth=optional` oder `mandatory` prüft der Server das Zertifikat des Clients im TLS-Handshake gegen den Trust Store. Die Anwendung erfährt danach, wer der Client ist:
+With `client.auth=optional` or `mandatory` the server checks the certificate of the client in the TLS handshake against the trust store. After that the application learns who the client is:
 
-| Zugriff | Inhalt |
+| Access | Content |
 |---|---|
-| `SecurityContext.getUserPrincipal()` | der Inhaber (Subject) des Client-Zertifikats als `X500Principal`, ohne Zertifikat `null` |
-| `SecurityContext.getAuthenticationScheme()` | `CLIENT_CERT`, ohne Zertifikat `null` |
-| `ContainerRequestContext.getProperty("jakarta.servlet.request.X509Certificate")` | die geprüfte Kette als `X509Certificate[]`, das Zertifikat des Clients zuerst. Ohne Zertifikat `null` |
-| `@Context SSLSession` | die TLS-Sitzung der Verbindung, als Parameter oder Feld |
+| `SecurityContext.getUserPrincipal()` | the holder (subject) of the client certificate as `X500Principal`, `null` without a certificate |
+| `SecurityContext.getAuthenticationScheme()` | `CLIENT_CERT`, `null` without a certificate |
+| `ContainerRequestContext.getProperty("jakarta.servlet.request.X509Certificate")` | the verified chain as `X509Certificate[]`, the certificate of the client first. `null` without a certificate |
+| `@Context SSLSession` | the TLS session of the connection, as a parameter or field |
 
-`isUserInRole` liefert immer `false`, Rollen vergibt die Anwendung selbst. Ein Filter, der mit `setSecurityContext` einen eigenen Kontext setzt, ersetzt den des Zertifikats.
+`isUserInRole` always returns `false`, the application assigns roles itself. A filter that sets a context of its own with `setSecurityContext` replaces the one of the certificate.
 
 ```java
 @Provider
@@ -49,19 +49,19 @@ public class CertificateFilter implements ContainerRequestFilter {
 			return;
 		}
 		X509Certificate[] chain = (X509Certificate[]) request.getProperty("jakarta.servlet.request.X509Certificate");
-		// client.getName() ist zum Beispiel "CN=sensor-17,O=Example", chain[0] das Zertifikat dazu
+		// client.getName() is for example "CN=sensor-17,O=Example", chain[0] is the matching certificate
 	}
 }
 ```
 
-Das gilt für `server.jdk`, `server.jetty` und `server.netty`. Es zählt nur, was der Server selbst im Handshake geprüft hat. Header wie `X-Client-Cert`, die ein Reverse Proxy setzen kann, wertet SJRWS nicht aus, denn jeder Client kann sie senden.
+This applies to `server.jdk`, `server.jetty` and `server.netty`. Only what the server itself has checked in the handshake counts. SJRWS does not evaluate headers such as `X-Client-Cert`, which a reverse proxy can set, because any client can send them.
 
-Ohne TLS gibt es keine `SSLSession`. Injiziert wird dann ein Stellvertreter, der bei der ersten Benutzung eine `IllegalStateException` mit dem Grund meldet. Wer beide Fälle bedient, fragt vorher `SecurityContext.isSecure()`.
+Without TLS there is no `SSLSession`. A stand-in is injected then, which reports an `IllegalStateException` with the reason on first use. Whoever serves both cases asks `SecurityContext.isSecure()` beforehand.
 
-In einem Servlet-Container prüft der Container das Zertifikat. Hat sein eigener Sicherheitskontext einen Benutzer, gilt dieser. Sonst liefert SJRWS Principal und Kette aus dem Attribut `jakarta.servlet.request.X509Certificate` wie oben. Eine `SSLSession` gibt es dort nur, wenn der Container sie als Attribut `jakarta.servlet.request.ssl_session` anbietet. Jetty tut das nicht.
+In a servlet container the container checks the certificate. If its own security context has a user, that one applies. Otherwise SJRWS supplies principal and chain from the attribute `jakarta.servlet.request.X509Certificate` as above. An `SSLSession` exists there only if the container offers it as the attribute `jakarta.servlet.request.ssl_session`. Jetty does not do that.
 
-Kann ein Store oder eine Passwortdatei nicht gelesen werden, nennt die Meldung die betroffene Eigenschaft.
+If a store or a password file cannot be read, the message names the affected property.
 
-Ohne OSGi gelten die Methoden der Jakarta-API: `protocol("HTTPS")` und `sslContext(...)` für den Server, `trustStore(...)`, `keyStore(...)` und `sslContext(...)` für den Client.
+Without OSGi the methods of the Jakarta API apply: `protocol("HTTPS")` and `sslContext(...)` for the server, `trustStore(...)`, `keyStore(...)` and `sslContext(...)` for the client.
 
-Der Client prüft Zertifikat und Hostnamen immer. Einen `HostnameVerifier` lehnt er mit einer `UnsupportedOperationException` ab, statt ihn zu ignorieren. Für ein eigenes Zertifikat im Testbetrieb genügt ein Trust Store.
+The client always checks certificate and host name. It rejects a `HostnameVerifier` with an `UnsupportedOperationException` instead of ignoring it. For a certificate of your own in test operation a trust store is enough.

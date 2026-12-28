@@ -1,47 +1,90 @@
 import { defineConfig } from 'vitepress'
 
+// The pages have the same file names in both languages, so the language switch leads to the same page.
+const pages = (prefix: string, t: Record<string, string>) => [
+  { text: t.use, items: [
+    { text: t.start, link: `${prefix}/getting-started` },
+    { text: t.configuration, link: `${prefix}/configuration` },
+    { text: t.operations, link: `${prefix}/operations` },
+    { text: 'TLS', link: `${prefix}/tls` },
+    { text: 'JSON', link: `${prefix}/json` },
+  ] },
+  { text: 'OSGi', items: [
+    { text: 'Whiteboard', link: `${prefix}/osgi` },
+    { text: t.client, link: `${prefix}/osgi-client` },
+    { text: t.inject, link: `${prefix}/inject` },
+    { text: t.dynamics, link: `${prefix}/dynamics` },
+    { text: t.troubleshooting, link: `${prefix}/troubleshooting` },
+    { text: t.migration, link: `${prefix}/migration` },
+  ] },
+  { text: t.background, items: [
+    { text: t.architecture, link: `${prefix}/architecture` },
+    { text: t.security, link: `${prefix}/security` },
+    { text: t.resources, link: `${prefix}/resources` },
+    { text: t.transport, link: `${prefix}/transport` },
+    { text: t.tests, link: `${prefix}/tests` },
+  ] },
+]
+
+const en = {
+  use: 'Using it', start: 'Getting started', configuration: 'Configuration', operations: 'Operations',
+  client: 'Clients and client binding', inject: 'Services with @Inject', dynamics: 'Service dynamics',
+  troubleshooting: 'Troubleshooting', migration: 'Migrating from Jersey', background: 'Background',
+  architecture: 'Architecture', security: 'Security', resources: 'Resource consumption',
+  transport: 'Custom transports', tests: 'Compatibility and tests',
+}
+
+const de = {
+  use: 'Benutzen', start: 'Erste Schritte', configuration: 'Konfiguration', operations: 'Betrieb',
+  client: 'Clients und Client-Bindung', inject: 'Services mit @Inject', dynamics: 'Dynamik der Services',
+  troubleshooting: 'Fehler finden', migration: 'Umstieg von Jersey', background: 'Hintergrund',
+  architecture: 'Architektur', security: 'Sicherheit', resources: 'Ressourcenverbrauch',
+  transport: 'Eigene Transporte', tests: 'Kompatibilität und Tests',
+}
+
 export default defineConfig({
   title: 'SJRWS',
-  description: 'Small Jakarta RESTful Web Services: Client, Server und OSGi Whiteboard',
-  lang: 'de-DE',
   base: '/sjrws/',
   cleanUrls: true,
   lastUpdated: true,
+  locales: {
+    root: {
+      label: 'English',
+      lang: 'en',
+      description: 'Small Jakarta RESTful Web Services: client, server and OSGi whiteboard',
+      themeConfig: {
+        nav: [
+          { text: en.start, link: '/getting-started' },
+          { text: en.configuration, link: '/configuration' },
+          { text: 'OSGi', link: '/osgi' },
+        ],
+        sidebar: pages('', en),
+      },
+    },
+    de: {
+      label: 'Deutsch',
+      lang: 'de-DE',
+      description: 'Small Jakarta RESTful Web Services: Client, Server und OSGi Whiteboard',
+      themeConfig: {
+        nav: [
+          { text: de.start, link: '/de/getting-started' },
+          { text: de.configuration, link: '/de/configuration' },
+          { text: 'OSGi', link: '/de/osgi' },
+        ],
+        sidebar: pages('/de', de),
+        outline: { label: 'Auf dieser Seite' },
+        docFooter: { prev: 'Zurück', next: 'Weiter' },
+        lastUpdated: { text: 'Stand' },
+        langMenuLabel: 'Sprache wechseln',
+        returnToTopLabel: 'Nach oben',
+        sidebarMenuLabel: 'Menü',
+        darkModeSwitchLabel: 'Darstellung',
+      },
+    },
+  },
   themeConfig: {
-    nav: [
-      { text: 'Erste Schritte', link: '/start' },
-      { text: 'Konfiguration', link: '/konfiguration' },
-      { text: 'OSGi', link: '/osgi' },
-    ],
-    sidebar: [
-      { text: 'Benutzen', items: [
-        { text: 'Erste Schritte', link: '/start' },
-        { text: 'Konfiguration', link: '/konfiguration' },
-        { text: 'Betrieb', link: '/betrieb' },
-        { text: 'TLS', link: '/tls' },
-        { text: 'JSON', link: '/json' },
-      ] },
-      { text: 'OSGi', items: [
-        { text: 'Whiteboard', link: '/osgi' },
-        { text: 'Clients und Client-Bindung', link: '/osgi-client' },
-        { text: 'Services mit @Inject', link: '/inject' },
-        { text: 'Dynamik der Services', link: '/dynamik' },
-        { text: 'Fehler finden', link: '/fehler' },
-        { text: 'Umstieg von Jersey', link: '/umstieg' },
-      ] },
-      { text: 'Hintergrund', items: [
-        { text: 'Architektur', link: '/architektur' },
-        { text: 'Sicherheit', link: '/sicherheit' },
-        { text: 'Ressourcenverbrauch', link: '/ressourcen' },
-        { text: 'Eigene Transporte', link: '/transport' },
-        { text: 'Kompatibilität und Tests', link: '/tests' },
-      ] },
-    ],
     socialLinks: [{ icon: 'github', link: 'https://github.com/geckoprojects-org/sjrws' }],
     search: { provider: 'local' },
-    outline: { label: 'Auf dieser Seite' },
-    docFooter: { prev: 'Zurück', next: 'Weiter' },
-    lastUpdated: { text: 'Stand' },
     footer: { message: 'Eclipse Public License 2.0' },
   },
 })

@@ -1,28 +1,30 @@
-# Sicherheit
+# Security
 
-## Eine Lücke melden
+[Deutsch](SECURITY.de.md)
 
-Bitte **kein öffentliches Issue** für Sicherheitslücken anlegen. Der Weg für vertrauliche Meldungen ist „Report a vulnerability“ im Reiter *Security* dieses Repositories (GitHub Private Vulnerability Reporting).
+## Reporting a vulnerability
 
-Hilfreich sind: betroffene Version und Bundles, Transport, Konfiguration, ein möglichst kleines Beispiel und die Auswirkung.
+Please do **not open a public issue** for vulnerabilities. The way for confidential reports is "Report a vulnerability" on the *Security* tab of this repository (GitHub Private Vulnerability Reporting).
 
-Was danach passiert:
+Helpful are: the affected version and bundles, the transport, the configuration, an example as small as possible and the impact.
 
-- Eingangsbestätigung innerhalb von 5 Werktagen
-- Bewertung und Rückmeldung, ob und wie die Lücke behoben wird
-- Korrektur zuerst in `snapshot`, danach als Release. Die Veröffentlichung der Einzelheiten stimmen wir mit der meldenden Person ab
+What happens next:
 
-## Unterstützte Versionen
+- confirmation of receipt within 5 working days
+- assessment and an answer whether and how the vulnerability is fixed
+- the fix first in `snapshot`, then as a release. We agree on the publication of the details with the person who reported it
 
-Solange es kein Release 1.0 gibt, wird nur der aktuelle Stand von `snapshot` und das jeweils letzte Release gepflegt.
+## Supported versions
 
-## Was zum Projekt gehört
+As long as there is no release 1.0, only the current state of `snapshot` and the latest release are maintained.
 
-- alle Bundles `org.gecko.sjrws.*`
-- die Voreinstellungen: Ein Server ohne weitere Konfiguration darf nicht unsicher sein, siehe `docs-site/docs/sicherheit.md`
+## What belongs to the project
 
-Lücken in Abhängigkeiten (Jetty, Netty, Apache HttpComponents, JDK) bitte dort melden. Betrifft eine solche Lücke SJRWS in besonderer Weise, freuen wir uns trotzdem über einen Hinweis.
+- all bundles `org.gecko.sjrws.*`
+- the defaults: a server without further configuration must not be insecure, see `docs-site/docs/security.md`
 
-## Prüfungen im Projekt
+Please report vulnerabilities in dependencies (Jetty, Netty, Apache HttpComponents, JDK) there. If such a vulnerability affects SJRWS in a particular way, we are still glad about a hint.
 
-Jeder Push läuft durch CodeQL, eine Prüfung der Abhängigkeiten und eine SBOM mit Trivy (`.github/workflows/security.yml`). Der Stand des Reviews steht in `docs/review.md`.
+## Checks in the project
+
+Every push runs through CodeQL, a check of the dependencies and an SBOM with Trivy (`.github/workflows/security.yml`). The state of the review is in `docs/review.md` (German).
