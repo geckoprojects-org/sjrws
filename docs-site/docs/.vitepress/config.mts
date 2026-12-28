@@ -30,6 +30,7 @@ export default defineConfig({
         { text: 'Umstieg von Jersey', link: '/umstieg' },
       ] },
       { text: 'Hintergrund', items: [
+        { text: 'Architektur', link: '/architektur' },
         { text: 'Sicherheit', link: '/sicherheit' },
         { text: 'Ressourcenverbrauch', link: '/ressourcen' },
         { text: 'Eigene Transporte', link: '/transport' },
