@@ -150,6 +150,21 @@ Passt der Filter in `osgi.http.whiteboard.target` auf keinen `HttpServiceRuntime
 
 In einem Servlet-Container entscheidet der Container über Adresse, Verbindungen, Zeitlimits, die Größe der Header und TLS. Seine Threads warten bei erreichtem `sjrws.max.requests` nicht eine Sekunde, sondern bekommen sofort 503, es sei denn, der Container bearbeitet Requests in virtuellen Threads. Im Servlet Whiteboard von OSGi meldet `server.servlet` ein Servlet mit dem Muster `/*` im Standard-Kontext an, das Requests ohne passende Anwendung mit 404 beantwortet, und je Anwendung einen eigenen Kontext. Mit `sjrws.context.path` liegt auch dieses Servlet in einem eigenen Kontext unter diesem Pfad: SJRWS belegt dann nur Pfade darunter, und Servlets anderer im selben Container, auch eines mit dem Muster `/*`, behalten alle übrigen. Ohne `sjrws.context.path` konkurriert es mit einem solchen Servlet um `/*`, und nach den Regeln des Servlet Whiteboards gewinnt der Service mit dem höheren Ranking, bei gleichem der ältere. Die Namen der Servlets und Kontexte beginnen mit `sjrws.` und sind je Whiteboard eindeutig.
 
+### Grenze je Anwendung {#grenze-je-anwendung}
+
+`sjrws.max.requests` gilt für den ganzen Server. Eine Anwendung mit langsamen Requests kann deshalb alle Plätze belegen, und die anderen Anwendungen bekommen 503. Dagegen hilft eine eigene Grenze für diese Anwendung:
+
+| Name | Standard | Erlaubt | Bedeutung |
+|---|---|---|---|
+| `sjrws.application.max.requests` | keine eigene Grenze | ab `1` | so viele Requests dieser Anwendung werden gleichzeitig bearbeitet. Weitere bekommen sofort 503 mit `Retry-After: 1` |
+
+- **Wo sie steht:** in `Application.getProperties()`, in OSGi auch als Service-Property der Anwendung. Sie ist keine Einstellung des Servers.
+- **Was zählt:** wie bei `sjrws.max.requests` ein Request, solange ein Thread für ihn arbeitet. Wartende Requests und Event-Streams zählen nicht mehr, sobald ihre Methode zurückgekehrt ist.
+- **Kein Warten:** Anders als an der Grenze des Servers wartet ein Request hier nicht eine Sekunde auf einen Platz, denn währenddessen würde er einen Platz des Servers belegen.
+- **Zusätzlich, nicht stattdessen:** Die Grenze des Servers gilt weiter. Sinnvoll ist ein Wert unter `sjrws.max.requests`.
+- **Ungültiger Wert:** Die Anwendung startet nicht, in OSGi steht sie mit der Ursache unter den fehlgeschlagenen Anwendungen. Ein Tippfehler soll die Grenze nicht unbemerkt aufheben.
+- **Im Log:** Wird die Grenze zum ersten Mal erreicht, steht dort einmal eine Warnung mit dem Pfad der Anwendung.
+
 ### Wartende Requests und Event-Streams
 
 Ein Request mit `@Suspended AsyncResponse`, eine Methode, die eine `CompletionStage` zurückgibt, und ein Event-Stream (SSE) brauchen keinen Thread, solange sie warten. Sie zählen deshalb nicht zu `sjrws.max.requests`, sobald ihre Methode zurückgekehrt ist. Wenige Clients, die lange warten, halten so die übrigen Requests nicht auf. Damit beliebig viele von ihnen nicht den Speicher füllen, haben sie mit `sjrws.max.suspended` eine eigene Grenze. Ist sie erreicht, wird die Methode nicht aufgerufen, der Client bekommt 503 mit `Retry-After: 1`, und im Log steht das einmal als `WARNING`. Gleichzeitig offen sind also höchstens `sjrws.max.requests` + `sjrws.max.suspended` Requests.
