@@ -11,6 +11,11 @@ updates:
     directory: /
     schedule: { interval: weekly }
     commit-message: { prefix: "build(deps)" }
+    ignore:
+      # the test tools of bnd 7.4 and org.osgi.test are built for JUnit 5: with JUnit 6 the OSGi tests
+      # and the OSGi TCK do not resolve. Remove this when they support it
+      - dependency-name: "org.junit:junit-bom"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /docs-site
     schedule: { interval: weekly }
