@@ -1,6 +1,7 @@
 .DS_Store
 /.metadata/
 /.m2/
+/.m2-bnd/
 
 # Gradle and bnd. The Eclipse files (.project, .classpath, .settings) are in the repository:
 # without them Bndtools does not take a folder for a project.
