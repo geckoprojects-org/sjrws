@@ -155,7 +155,7 @@ public abstract class BaseJakartaCodecMessageBodyReaderWriter<R, W> extends Abst
 			// The Jakarta REST runtime treats a WAE with a prepared response as handled and
 			// logs nothing, so this is the only place the real cause can surface (issue #165).
 			LOGGER.log(Level.SEVERE, String.format("[%s] Error serializing outgoing object as [%s]",
-					genericType.getTypeName(), determinContentType(mediaType, annotations)), e);
+					genericType.getTypeName(), printable(determinContentType(mediaType, annotations))), e);
 			// The body stays generic: exception details in the response would leak internals.
 			String errorText = String.format("[%s] Error serializing outgoing object", genericType.getTypeName());
 			Response r = Response.serverError().entity(errorText).type(MediaType.TEXT_PLAIN).build();
@@ -213,7 +213,7 @@ public abstract class BaseJakartaCodecMessageBodyReaderWriter<R, W> extends Abst
 		} catch (Exception e) {
 			// Same reasoning as in writeResourceTo: log the cause here (issue #165)
 			LOGGER.log(Level.SEVERE, String.format("[%s] Error de-serializing incoming data as [%s]",
-					genericType.getTypeName(), determinContentType(mediaType, annotations)), e);
+					genericType.getTypeName(), printable(determinContentType(mediaType, annotations))), e);
 			// A failure caused by the document is the client's: 400 with what is wrong with it.
 			// Anything else keeps the generic body, details would leak internals (issue #265).
 			String documentError = DocumentErrors.describe(e);
@@ -322,6 +322,16 @@ public abstract class BaseJakartaCodecMessageBodyReaderWriter<R, W> extends Abst
 				.map(ResourceOverwriteContentType::value).findFirst()
 				.orElseGet(() -> mediatype.getType() + "/" + mediatype.getSubtype());
 
+	}
+
+/**
+	 * The content type can come from the request. In a log, a line break in it would look like the
+	 * start of a new entry, so control characters are replaced.
+	 */
+	private static String printable(String text) {
+		StringBuilder result = new StringBuilder(text.length());
+		text.codePoints().forEach(c -> result.appendCodePoint(Character.isISOControl(c) ? '_' : c));
+		return result.toString();
 	}
 
 }
