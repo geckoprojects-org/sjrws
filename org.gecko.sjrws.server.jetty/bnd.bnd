@@ -1,3 +1,23 @@
+Bundle-Name: SJRWS - Server Jetty
+Bundle-Description: Transport on Jetty Core, without servlets
+
+-buildpath: \
+	osgi.annotation;version=latest,\
+	org.osgi.framework;version=latest,\
+	jakarta.ws.rs-api;version=latest,\
+	org.gecko.sjrws.common;version=snapshot,\
+	org.gecko.sjrws.server;version=snapshot,\
+	org.eclipse.jetty:jetty-server;version=latest,\
+	org.eclipse.jetty:jetty-http;version=latest,\
+	org.eclipse.jetty:jetty-io;version=latest,\
+	org.eclipse.jetty:jetty-util;version=latest,\
+	org.slf4j:slf4j-api;version=latest
+
+-testpath: \
+	org.gecko.sjrws.server.tests;version=snapshot,\
+	org.gecko.sjrws.client;version=snapshot,\
+	org.gecko.sjrws.client.jdk;version=snapshot
+
 Import-Package: \
 	jakarta.ws.rs*;${ws.rs.range},\
 	*

@@ -1,3 +1,12 @@
+Bundle-Name: SJRWS - Common
+Bundle-Description: Parts shared by client and server: RuntimeDelegate, headers, URIs, providers
+
+-buildpath: \
+	osgi.annotation;version=latest,\
+	org.osgi.framework;version=latest,\
+	jakarta.ws.rs-api;version=latest,\
+	jakarta.activation-api;version=latest
+
 # The delegate reads the service file directly, java.util.ServiceLoader is only used outside of OSGi
 Import-Package: \
 	jakarta.activation;resolution:=optional,\

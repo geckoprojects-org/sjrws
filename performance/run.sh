@@ -2,7 +2,7 @@
 # Compares SJRWS with the OSGi whiteboard on Jersey, in containers with little memory and few processors.
 # Usage: ./run.sh [memory] [cpus], for example ./run.sh 96m 0.5
 # For a real device without containers see device.sh.
-# Needs Java 25, Maven and podman or docker. Before that: mvn package -DskipTests in the parent folder.
+# Needs Java 25, Maven for the measured application and podman or docker. Before that: ./gradlew jar in the parent folder.
 set -euo pipefail
 cd "$(dirname "$0")"
 memory=${1:-128m} cpus=${2:-1} image=docker.io/library/eclipse-temurin:25-jre-noble
@@ -27,7 +27,7 @@ get jakarta.ws.rs:jakarta.ws.rs-api:4.0.0 "$work/sjrws"
 get org.osgi:org.osgi.service.component:1.5.1 "$work/sjrws"
 cp "$work"/all/org.apache.felix.configadmin* "$work"/all/org.apache.felix.scr* "$work/sjrws"
 for module in common client client.jdk server server.jdk whiteboard; do
-	cp ../org.gecko.sjrws.$module/target/org.gecko.sjrws.$module-*[TS0-9].jar "$work/sjrws"
+	cp ../org.gecko.sjrws.$module/generated/org.gecko.sjrws.$module.jar "$work/sjrws"
 done
 cp app/target/perf.app-1.0.0.jar "$work/sjrws/zz-app.jar"
 cp app/target/perf.app-1.0.0.jar "$work/jersey/zz-app.jar"

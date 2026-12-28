@@ -1,0 +1,15 @@
+pluginManagement {
+  plugins {
+    id 'biz.aQute.bnd.workspace' version bnd_version
+  }
+  repositories {
+    mavenCentral()
+    gradlePluginPortal()
+  }
+}
+plugins {
+  id 'biz.aQute.bnd.workspace'
+}
+
+// the name comes from gradle.properties, the one place for the coordinates of the project
+rootProject.name = github_repository

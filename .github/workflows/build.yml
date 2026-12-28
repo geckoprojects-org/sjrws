@@ -18,12 +18,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# All jobs start at the same time, and Maven Central answers too many downloads at once with 429. So each job
-# has a cache of its own: one cache for all held only what the job needed which saved it first, and the others
-# downloaded the rest in every run. After a change of a pom.xml a job starts from its previous cache
-# (restore-keys) and downloads only what is new. For what is still downloaded: more attempts than the default of 3.
 env:
-  MAVEN_ARGS: -Daether.connector.http.retryHandler.count=10
+  GRADLE: ./gradlew --no-daemon --stacktrace
 
 jobs:
   build:
@@ -40,20 +36,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.m2/repository
-          key: maven-build-${{ hashFiles('**/pom.xml') }}
-          restore-keys: maven-build-
+      # the Gradle distribution and the cache of what Gradle and bnd download
+      - uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
+      # "build" runs the OSGi tests as well, on all four transports. The OSGi TCK has a job of its own.
       - name: Build, unit and OSGi tests
-        run: mvn -B -ntp verify -fae -Ppublish
+        run: $GRADLE build -x :org.gecko.sjrws.tck.osgi:testOSGi
+      # What Jenkins does for a release, into a folder instead of a repository: bnd only writes the
+      # Javadoc and the sources then, so an error in them would otherwise show after the merge.
+      - name: Release into a folder
+        env:
+          DO_RELEASE: 'true'
+          NEXUS_RELEASE: 'false'
+        run: |
+          $GRADLE release -x test -x testOSGi
+          # an empty Javadoc JAR only holds its manifest
+          for jar in dist/bundles/org/geckoprojects/sjrws/org.gecko.sjrws.{common,server,client,whiteboard}/*/*-javadoc.jar; do
+            unzip -l "$jar" | grep -q index.html || { echo "no Javadoc in $jar"; exit 1; }
+          done
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results
-          path: |
-            **/target/surefire-reports/TEST-*.xml
-            **/target/test-reports/**/*.xml
+          path: '**/generated/test-reports/**/TEST-*.xml'
           if-no-files-found: ignore
           retention-days: 7
 
@@ -69,14 +73,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.m2/repository
-          key: maven-codec-${{ hashFiles('**/pom.xml') }}
-          restore-keys: maven-codec-
-      - run: mvn -B -ntp verify -Pcodec -pl org.gecko.sjrws.codec.tests -am
+      # the Gradle distribution and the cache of what Gradle and bnd download
+      - uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
+      - run: $GRADLE :org.gecko.sjrws.codec:build :org.gecko.sjrws.codec.tests:build -Pcodec
       # Jenkins publishes this module with Javadoc, so its Javadoc has to build before the merge
-      - run: mvn -B -ntp package -Ppublish,codec -DskipTests -pl org.gecko.sjrws.codec -am
+      - env:
+          DO_RELEASE: 'true'
+          NEXUS_RELEASE: 'false'
+        run: $GRADLE :org.gecko.sjrws.codec:release -x test -x testOSGi -Pcodec
 
   tck:
     name: TCK ${{ matrix.name }}
@@ -86,13 +90,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: REST 4 JDK, id: rest4-jdk, module: rest, args: '-Ptck' }
-          - { name: REST 4 Jetty, id: rest4-jetty, module: rest, args: '-Ptck -Dtck.transport=jetty -Dtck.client=jetty' }
-          - { name: REST 4 Netty, id: rest4-netty, module: rest, args: '-Ptck -Dtck.transport=netty -Dtck.client=netty' }
-          - { name: REST 4 Servlet, id: rest4-servlet, module: rest, args: '-Ptck -Dtck.transport=servlet' }
-          - { name: REST 4 Apache client, id: rest4-apache, module: rest, args: '-Ptck -Dtck.client=apache' }
-          - { name: REST 5 JDK, id: rest5-jdk, module: rest, args: '-Ptck,tck5' }
-          - { name: OSGi, id: osgi, module: osgi, args: '-Ptck' }
+          - { name: REST 4 JDK, task: ':org.gecko.sjrws.tck.rest:tck' }
+          - { name: REST 4 Jetty, task: ':org.gecko.sjrws.tck.rest:tck -Ptck.transport=jetty -Ptck.client=jetty' }
+          - { name: REST 4 Netty, task: ':org.gecko.sjrws.tck.rest:tck -Ptck.transport=netty -Ptck.client=netty' }
+          - { name: REST 4 Servlet, task: ':org.gecko.sjrws.tck.rest:tck -Ptck.transport=servlet' }
+          - { name: REST 4 Apache client, task: ':org.gecko.sjrws.tck.rest:tck -Ptck.client=apache' }
+          - { name: REST 5 JDK, task: ':org.gecko.sjrws.tck.rest:tck -Ptck5' }
+          - { name: OSGi, task: ':org.gecko.sjrws.tck.osgi:testOSGi' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,25 +105,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.m2/repository
-          key: maven-tck-${{ matrix.id }}-${{ hashFiles('**/pom.xml') }}
-          restore-keys: maven-tck-${{ matrix.id }}-
+      # the Gradle distribution and the cache of what Gradle and bnd download
+      - uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
       - name: Run the TCK
         env:
-          MODULE: org.gecko.sjrws.tck.${{ matrix.module }}
-          TCK_ARGS: ${{ matrix.args }}
-        # A few tests of the TCK race against the server, for example "the future must not be done yet".
-        # They get a second chance and are reported as flakes.
-        run: mvn -B -ntp verify $TCK_ARGS -pl "$MODULE" -am -fae -Dsurefire.rerunFailingTestsCount=1
+          TCK_TASK: ${{ matrix.task }}
+        # the unit tests of the bundles ran in the job "build"
+        run: $GRADLE $TCK_TASK -x test
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tck-${{ matrix.name }}
-          path: |
-            org.gecko.sjrws.tck.*/target/surefire-reports/TEST-*.xml
-            org.gecko.sjrws.tck.*/target/test-reports/**/*.xml
+          path: org.gecko.sjrws.tck.*/generated/test-reports/**/TEST-*.xml
           if-no-files-found: ignore
           retention-days: 7
 

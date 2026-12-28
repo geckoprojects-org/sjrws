@@ -1,3 +1,24 @@
+Bundle-Name: SJRWS - Client Jetty
+Bundle-Description: Client transport on the Jetty HttpClient
+
+-buildpath: \
+	osgi.annotation;version=latest,\
+	org.osgi.framework;version=latest,\
+	jakarta.ws.rs-api;version=latest,\
+	org.gecko.sjrws.common;version=snapshot,\
+	org.gecko.sjrws.client;version=snapshot,\
+	org.eclipse.jetty:jetty-client;version=latest,\
+	org.eclipse.jetty:jetty-alpn-client;version=latest,\
+	org.eclipse.jetty:jetty-http;version=latest,\
+	org.eclipse.jetty:jetty-io;version=latest,\
+	org.eclipse.jetty:jetty-util;version=latest,\
+	org.eclipse.jetty.compression:jetty-compression-common;version=latest,\
+	org.eclipse.jetty.compression:jetty-compression-gzip;version=latest,\
+	org.slf4j:slf4j-api;version=latest
+
+-testpath: \
+	org.gecko.sjrws.client.tests;version=snapshot
+
 Import-Package: \
 	jakarta.ws.rs*;${ws.rs.range},\
 	org.eclipse.jetty.compression;version="[12.1,13)",\

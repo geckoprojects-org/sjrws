@@ -1,3 +1,38 @@
+Bundle-Name: SJRWS - OSGi TCK
+Bundle-Description: Runs the TCK of the OSGi Jakarta RESTful Web Services Whiteboard
+
+-buildpath: \
+	osgi.annotation;version=latest,\
+	org.osgi.framework;version=latest,\
+	jakarta.ws.rs-api;version=latest,\
+	org.osgi.service.cm;version=latest,\
+	org.osgi.service.jakartars;version=latest,\
+	org.osgi.util.promise;version=latest,\
+	org.osgi.util.function;version=latest,\
+	org.osgi.util.tracker;version=latest,\
+	org.osgi.dto;version=latest,\
+	org.osgi.namespace.implementation;version=latest,\
+	org.osgi.namespace.service;version=latest,\
+	org.osgi.test.common;version=latest,\
+	org.osgi.test.junit5;version=latest,\
+	junit-jupiter-api;version=latest,\
+	junit-jupiter-params;version=latest,\
+	junit-platform-commons;version=latest,\
+	org.opentest4j;version=latest,\
+	org.apiguardian:apiguardian-api;version=latest,\
+	assertj-core;version=latest,\
+	org.osgi.tck:org.osgi.test.cases.jakartars;version=latest,\
+	jakarta.servlet:jakarta.servlet-api;version=latest,\
+	org.osgi.resource;version=latest,\
+	org.gecko.sjrws.common;version=snapshot,\
+	org.gecko.sjrws.client;version=snapshot,\
+	org.gecko.sjrws.server;version=snapshot,\
+	org.gecko.sjrws.whiteboard;version=snapshot
+
+# The published TCK only accepts jakarta.ws.rs 3, so its classes get a new manifest
+-includeresource.tck: @${repo;org.osgi.tck:org.osgi.test.cases.jakartars;latest}
+-includepackage: org.gecko.sjrws.tck.osgi
+
 J: org.osgi.test.cases.jakartars.junit
 Test-Cases: ${J}.ApplicationLifecyleTestCase,${J}.CapabilityTestCase,${J}.ClientTestCase,\
 	${J}.ExtensionLifecyleTestCase,${J}.JakartarsServiceRuntimeTestCase,${J}.ResourceLifecyleTestCase,\
@@ -13,3 +48,24 @@ Import-Package: \
 -contract: !JavaServlet,!JakartaServlet,*
 DynamicImport-Package: jakarta.servlet.http
 -fixupmessages: "Unused *";is:=ignore
+
+# nothing of this project is published
+-releaserepo:
+
+# The run files name the bundles of the other projects. This makes them part of a build which only
+# asks for this project, and builds them first.
+-dependson: \
+	org.gecko.sjrws.common,\
+	org.gecko.sjrws.server,\
+	org.gecko.sjrws.server.jdk,\
+	org.gecko.sjrws.server.jetty,\
+	org.gecko.sjrws.server.netty,\
+	org.gecko.sjrws.server.servlet,\
+	org.gecko.sjrws.whiteboard,\
+	org.gecko.sjrws.client,\
+	org.gecko.sjrws.client.jdk,\
+	org.gecko.sjrws.client.apache,\
+	org.gecko.sjrws.client.jetty,\
+	org.gecko.sjrws.client.netty,\
+	org.gecko.sjrws.inject,\
+	org.gecko.sjrws.json.nano

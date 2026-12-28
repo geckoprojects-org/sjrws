@@ -25,16 +25,25 @@ The code is compiled against Jakarta REST 4.0. The same bundles also run with 5.
 
 One test of both REST TCKs has a return value and is therefore never executed by JUnit. In the OSGi TCK the test of the session isolation is omitted without a servlet container, and one requires the capability `osgi.contract`, which the API of Jakarta REST does not have.
 
-For the Servlet column the Jakarta REST TCK runs with `-Dtck.transport=servlet` against `RestServlet` in a Jetty that the tests of `server.servlet` start. The 40 tests of the TCK that presuppose a servlet container with `web.xml` and user management stay excluded there as well. The own tests in OSGi and the OSGi TCK run in the Servlet Whiteboard of Apache Felix HTTP, there also with several `HttpServiceRuntime`, a foreign servlet on `/*` and client certificates that the container checks.
+For the Servlet column the Jakarta REST TCK runs with `-Ptck.transport=servlet` against `RestServlet` in a Jetty that the tests of `server.servlet` start. The 40 tests of the TCK that presuppose a servlet container with `web.xml` and user management stay excluded there as well. The own tests in OSGi and the OSGi TCK run in the Servlet Whiteboard of Apache Felix HTTP, there also with several `HttpServiceRuntime`, a foreign servlet on `/*` and client certificates that the container checks.
 
 Because of the excluded tests SJRWS is not certified as compliant with Jakarta REST.
 
 ```sh
-mvn verify                                  # build, own tests with and without OSGi
-mvn verify -Ptck                            # plus OSGi TCK and Jakarta REST TCK 4
-mvn verify -Ptck,tck5                       # with Jakarta REST 5
-mvn verify -Ptck -Dtck.transport=netty -Dtck.client=apache   # with other transports
-mvn verify -Ptck -Dtck.transport=servlet    # Jakarta REST TCK in the servlet container
+./gradlew build                                   # bundles, own tests with and without OSGi, OSGi TCK
+./gradlew test                                    # only the tests without OSGi
+./gradlew :org.gecko.sjrws.tests:testOSGi         # only the own tests in OSGi, on all four transports
+./gradlew :org.gecko.sjrws.tck.osgi:testOSGi      # only the OSGi TCK
+./gradlew :org.gecko.sjrws.tck.rest:tck           # Jakarta REST TCK 4
+./gradlew :org.gecko.sjrws.tck.rest:tck -Ptck5    # with Jakarta REST 5
+./gradlew :org.gecko.sjrws.tck.rest:tck -Ptck.transport=netty -Ptck.client=apache   # with other transports
+./gradlew :org.gecko.sjrws.tck.rest:tck -Ptck.transport=servlet                     # in the servlet container
+```
+
+The build is a bnd workspace driven by Gradle; the wrapper downloads Gradle, only Java 25 has to be installed. The reports are in the folder `generated/test-reports` of each project. The module for Fennec Codec depends on snapshots and is only built on request:
+
+```sh
+./gradlew :org.gecko.sjrws.codec.tests:build -Pcodec
 ```
 
 ## Differences from the Jersey-based whiteboard

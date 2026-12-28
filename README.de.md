@@ -24,11 +24,12 @@ Die Anforderungen stehen in [`docs/requirements.md`](docs/requirements.md), die 
 ## Bauen
 
 ```sh
-mvn verify            # Build, eigene Tests mit und ohne OSGi
-mvn verify -Ptck      # dazu OSGi-TCK und Jakarta REST TCK
-mvn verify -Pcodec    # dazu das Modul für Fennec Codec (Snapshots)
-performance/run.sh    # Vergleich mit dem Whiteboard auf Basis von Jersey
+./gradlew build                            # Bundles, eigene Tests mit und ohne OSGi, OSGi-TCK
+./gradlew :org.gecko.sjrws.tck.rest:tck    # das Jakarta REST TCK
+performance/run.sh                         # Vergleich mit dem Whiteboard auf Basis von Jersey
 ```
+
+Der Build ist ein [bnd-Workspace](https://bnd.bndtools.org), den Gradle antreibt, und braucht nur Java 25. Weitere Aufrufe, zum Beispiel für die anderen Transporte und für das Modul für Fennec Codec, stehen in [Tests und Konformität](docs-site/docs/de/tests.md). Der frühere Maven-Build bleibt auf dem Branch `maven` erhalten und wird nicht gepflegt.
 
 ## Lizenz
 

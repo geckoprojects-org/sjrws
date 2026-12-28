@@ -1,3 +1,22 @@
+Bundle-Name: SJRWS - JSON-B
+Bundle-Description: JSON-B and JSON-P entities, for clients and servers. An implementation of both is needed at runtime
+
+-buildpath: \
+	osgi.annotation;version=latest,\
+	org.osgi.framework;version=latest,\
+	jakarta.ws.rs-api;version=latest,\
+	org.gecko.sjrws.common;version=snapshot,\
+	jakarta.json:jakarta.json-api;version=latest,\
+	jakarta.json.bind:jakarta.json.bind-api;version=latest
+
+-testpath: \
+	org.gecko.sjrws.server;version=snapshot,\
+	org.gecko.sjrws.server.jdk;version=snapshot,\
+	org.gecko.sjrws.client;version=snapshot,\
+	org.gecko.sjrws.client.jdk;version=snapshot,\
+	org.eclipse.yasson:yasson;version=latest,\
+	org.eclipse.parsson:parsson;version=latest
+
 Import-Package: \
 	jakarta.ws.rs*;${ws.rs.range},\
 	*

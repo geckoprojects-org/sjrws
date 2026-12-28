@@ -1,10 +1,15 @@
 .DS_Store
 /.metadata/
-target/
-bin/
-/dist/
 /.m2/
-.classpath
-.project
-.settings/
+
+# Gradle and bnd. The Eclipse files (.project, .classpath, .settings) are in the repository:
+# without them Bndtools does not take a folder for a project.
+/.gradle/
+/build/
 generated/
+bin/
+bin_test/
+target/
+/cnf/cache
+/cnf/build
+/dist/

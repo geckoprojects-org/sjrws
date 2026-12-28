@@ -1,3 +1,18 @@
+Bundle-Name: SJRWS - Server JDK
+Bundle-Description: Transport on the HttpServer of the JDK
+
+-buildpath: \
+	osgi.annotation;version=latest,\
+	org.osgi.framework;version=latest,\
+	jakarta.ws.rs-api;version=latest,\
+	org.gecko.sjrws.common;version=snapshot,\
+	org.gecko.sjrws.server;version=snapshot
+
+-testpath: \
+	org.gecko.sjrws.server.tests;version=snapshot,\
+	org.gecko.sjrws.client;version=snapshot,\
+	org.gecko.sjrws.client.jdk;version=snapshot
+
 Import-Package: \
 	jakarta.ws.rs*;${ws.rs.range},\
 	*

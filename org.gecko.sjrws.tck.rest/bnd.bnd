@@ -1,2 +1,24 @@
+Bundle-Name: SJRWS - Jakarta REST TCK
+Bundle-Description: Runs the TCK of Jakarta RESTful Web Services. The project has no bundle, only tests; \
+	their class path is in build.gradle, because it depends on the transport and the version of the API.
+
 -resourceonly: true
 -fixupmessages: "The JAR is empty"
+
+# The class path names the bundles as files. This makes them part of a build which only asks for this project.
+-dependson: \
+	org.gecko.sjrws.common,\
+	org.gecko.sjrws.server,\
+	org.gecko.sjrws.server.jdk,\
+	org.gecko.sjrws.server.jetty,\
+	org.gecko.sjrws.server.netty,\
+	org.gecko.sjrws.server.servlet,\
+	org.gecko.sjrws.client,\
+	org.gecko.sjrws.client.jdk,\
+	org.gecko.sjrws.client.apache,\
+	org.gecko.sjrws.client.jetty,\
+	org.gecko.sjrws.client.netty,\
+	org.gecko.sjrws.json.b
+
+# nothing of this project is published
+-releaserepo:

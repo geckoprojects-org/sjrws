@@ -1,0 +1,16 @@
+Bundle-Name: SJRWS - Bnd Project Library
+Bundle-Description: Bnd project library of SJRWS: '-library: enableSJRWS' in a project puts the API of \
+	Jakarta REST and of the Jakarta REST Whiteboard on its build path, 'enableSJRWSClient' the API of the client
+
+-resourceonly: true
+-includeresource: resources
+
+Provide-Capability: \
+	bnd.library; \
+		bnd.library = enableSJRWS; \
+		version     = 1.0.0; \
+		path        = sjrws,\
+	bnd.library; \
+		bnd.library = enableSJRWSClient; \
+		version     = 1.0.0; \
+		path        = sjrws-client

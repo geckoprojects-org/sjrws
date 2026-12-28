@@ -1,3 +1,13 @@
+Bundle-Name: SJRWS - Injection
+Bundle-Description: OSGi services for @Inject in the classes of an application
+
+-buildpath: \
+	osgi.annotation;version=latest,\
+	org.osgi.framework;version=latest,\
+	jakarta.ws.rs-api;version=latest,\
+	org.gecko.sjrws.common;version=snapshot,\
+	jakarta.inject:jakarta.inject-api;version=latest
+
 Import-Package: \
 	jakarta.ws.rs*;${ws.rs.range},\
 	*

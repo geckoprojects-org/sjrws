@@ -14,6 +14,23 @@ The whiteboard implements chapter 151 of the OSGi Compendium. In OSGi, SJRWS con
 
 `whiteboard` and `client` bring the API packages `org.osgi.service.jakartars.*` themselves. The bundle `org.osgi.service.jakartars` 2.0.0 is not needed and also cannot be resolved with Jakarta REST 4.
 
+## In a bnd workspace {#bnd-library}
+
+For bnd workspaces SJRWS brings two libraries. The bundle `org.gecko.sjrws.library.workspace` has to be in a repository of the workspace, for example in its Maven index as `org.geckoprojects.sjrws:org.gecko.sjrws.library.workspace:<version>`. Then one line in `cnf/build.bnd` adds a repository with all bundles of SJRWS in that version and with the libraries they need at run time (Jakarta REST API, promises, Jetty, Netty, Apache HttpClient, JSON):
+
+```
+-library: geckoSJRWS
+```
+
+In the `bnd.bnd` of a project, a second library puts the APIs on the build path, and nothing of the implementation:
+
+```
+-library: enableSJRWS          # Jakarta REST and the Jakarta REST Whiteboard, for resources and extensions
+-library: enableSJRWSClient    # Jakarta REST and the client API of the OSGi specification
+```
+
+Which bundles run is decided by the `.bndrun` file as usual, see [Bundles](#bundles) above.
+
 ## Starting the server
 
 **The server starts only when there is a configuration.** It may be empty, then the [default values](./configuration) apply. This way no port opens without being asked for, and the server does not start first with default values and then once more with the right ones.

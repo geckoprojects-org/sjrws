@@ -1,0 +1,6 @@
+# For a bundle with resources, applications or extensions of the Jakarta REST Whiteboard. Only APIs:
+# the implementation comes at run time, from the repository of the workspace library geckoSJRWS.
+# The whiteboard bundle of SJRWS exports the API of the OSGi specification, so it stands for it here.
+-buildpath.sjrws: \
+	jakarta.ws.rs-api;version=latest,\
+	org.gecko.sjrws.whiteboard;version=latest

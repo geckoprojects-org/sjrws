@@ -7,14 +7,18 @@ updates:
     commit-message: { prefix: "build(deps)" }
     groups:
       actions: { patterns: ["*"] }
-  - package-ecosystem: maven
+  # Gradle: the plugins and what the build.gradle files name. The dependencies of the bundles are in
+  # cnf/ext/central.mvn, which Dependabot does not read.
+  - package-ecosystem: gradle
     directory: /
     schedule: { interval: weekly }
     commit-message: { prefix: "build(deps)" }
     ignore:
-      # the test tools of bnd 7.4 and org.osgi.test are built for JUnit 5: with JUnit 6 the OSGi tests
+      # the test tools of bnd and org.osgi.test are built for JUnit 5: with JUnit 6 the OSGi tests
       # and the OSGi TCK do not resolve. Remove this when they support it
-      - dependency-name: "org.junit:junit-bom"
+      - dependency-name: "org.junit.jupiter:*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.junit.platform:*"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /docs-site

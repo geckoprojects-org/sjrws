@@ -12,7 +12,7 @@ Beiträge sind willkommen. Das Projekt steht unter der [Eclipse Public License 2
 
 ## Regeln für Code
 
-- Java 25, Maven, bnd. Bauen und Testen: `mvn verify`, siehe `README.md` und `docs-site/docs/de/tests.md`
+- Java 25, ein bnd-Workspace, den Gradle baut. Bauen und Testen: `./gradlew build`, siehe `README.md` und `docs-site/docs/de/tests.md`
 - Zu jedem behobenen Fehler gehört ein Test, der ihn vorher zeigt
 - Keine neue Abhängigkeit ohne Entscheidung. Ziel sind wenig Speicher, wenige Threads und wenige Bundles
 - Sicher voreingestellt: Eine unsichere Einstellung muss bewusst gesetzt werden und ist dokumentiert

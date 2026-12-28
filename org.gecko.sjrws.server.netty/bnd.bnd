@@ -1,3 +1,28 @@
+Bundle-Name: SJRWS - Server Netty
+Bundle-Description: Transport on Netty
+
+-buildpath: \
+	osgi.annotation;version=latest,\
+	org.osgi.framework;version=latest,\
+	jakarta.ws.rs-api;version=latest,\
+	org.gecko.sjrws.common;version=snapshot,\
+	org.gecko.sjrws.server;version=snapshot,\
+	io.netty:netty-buffer;version=latest,\
+	io.netty:netty-codec-base;version=latest,\
+	io.netty:netty-codec-compression;version=latest,\
+	io.netty:netty-codec-http;version=latest,\
+	io.netty:netty-common;version=latest,\
+	io.netty:netty-handler;version=latest,\
+	io.netty:netty-resolver;version=latest,\
+	io.netty:netty-transport-native-unix-common;version=latest,\
+	io.netty:netty-transport;version=latest,\
+	io.netty:netty-transport-classes-epoll;version=latest
+
+-testpath: \
+	org.gecko.sjrws.server.tests;version=snapshot,\
+	org.gecko.sjrws.client;version=snapshot,\
+	org.gecko.sjrws.client.jdk;version=snapshot
+
 Import-Package: \
 	jakarta.ws.rs*;${ws.rs.range},\
 	io.netty.channel.epoll;resolution:=optional,\
