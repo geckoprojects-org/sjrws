@@ -171,8 +171,9 @@ class ApplicationsTest {
 			public Set<Object> getSingletons() {
 				return Set.of(waiting, new Hello("slow"));
 			}
-		}, application("slow", "/slow", "sjrws.application.max.requests", 1));
-		assertChanged("application with a limit");
+		}, application(".default", "/slow", "sjrws.application.max.requests", 1));
+		// the default application of the whiteboard has no properties, so an own one is the way to limit it
+		assertChanged("default application with a limit");
 		whiteboard.register(Application.class, new Greeting("fast"), application("fast", "/fast"));
 		assertChanged("application without a limit");
 

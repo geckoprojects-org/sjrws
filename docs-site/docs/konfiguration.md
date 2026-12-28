@@ -165,6 +165,22 @@ In einem Servlet-Container entscheidet der Container über Adresse, Verbindungen
 - **Ungültiger Wert:** Die Anwendung startet nicht, in OSGi steht sie mit der Ursache unter den fehlgeschlagenen Anwendungen. Ein Tippfehler soll die Grenze nicht unbemerkt aufheben.
 - **Im Log:** Wird die Grenze zum ersten Mal erreicht, steht dort einmal eine Warnung mit dem Pfad der Anwendung.
 
+::: warning Standardanwendung des Whiteboards
+Die Standardanwendung `.default`, zu der alle Resources ohne `osgi.jakartars.application.select` gehören, hat keine eigenen Service-Properties. Für sie lässt sich die Grenze deshalb nicht in der Konfiguration des Whiteboards setzen.
+
+Als Ausweg registriert man eine eigene Anwendung unter dem Namen `.default`. Sie ersetzt die des Whiteboards und trägt die Grenze als Service-Property:
+
+```java
+@Component(service = Application.class, property = "sjrws.application.max.requests:Integer=16")
+@JakartarsName(".default")
+@JakartarsApplicationBase("/")
+public class DefaultApplication extends Application {
+}
+```
+
+Die Resources und Extensions bleiben, wie sie sind. Was beim Ersetzen der Standardanwendung gilt, steht unter [Die Standardanwendung](./osgi#die-standardanwendung).
+:::
+
 ### Wartende Requests und Event-Streams
 
 Ein Request mit `@Suspended AsyncResponse`, eine Methode, die eine `CompletionStage` zurückgibt, und ein Event-Stream (SSE) brauchen keinen Thread, solange sie warten. Sie zählen deshalb nicht zu `sjrws.max.requests`, sobald ihre Methode zurückgekehrt ist. Wenige Clients, die lange warten, halten so die übrigen Requests nicht auf. Damit beliebig viele von ihnen nicht den Speicher füllen, haben sie mit `sjrws.max.suspended` eine eigene Grenze. Ist sie erreicht, wird die Methode nicht aufgerufen, der Client bekommt 503 mit `Retry-After: 1`, und im Log steht das einmal als `WARNING`. Gleichzeitig offen sind also höchstens `sjrws.max.requests` + `sjrws.max.suspended` Requests.
