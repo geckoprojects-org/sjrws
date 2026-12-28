@@ -133,6 +133,8 @@ public final class Router implements RequestHandler {
 			} while (result == Result.RETIRED);
 			if (result == Result.INVALID) {
 				reject(exchange, 400);
+			} else if (result == Result.BUSY) {
+				reject(exchange, 503);
 			}
 		} catch (IOException e) {
 			LOG.log(Level.DEBUG, "The request was aborted", e);
@@ -204,6 +206,9 @@ public final class Router implements RequestHandler {
 		Headers<String> headers = new Headers<>();
 		if (options.securityHeaders()) {
 			SecurityHeaders.add(headers, exchange.secure());
+		}
+		if (status == 503) {
+			headers.putSingle(HttpHeaders.RETRY_AFTER, "1");
 		}
 		if (status == 405) {
 			headers.putSingle(HttpHeaders.ALLOW, "GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS");

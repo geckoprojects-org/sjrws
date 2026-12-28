@@ -252,6 +252,7 @@ Für Clients lauten die Meldungen `The … is not available: …` und `The probl
 | `Unexpected error <ID> in <Methode>` | `ERROR` | Eine Resource oder ein Provider hat eine Exception geworfen, die niemand abbildet. Der Client bekommt 500 mit derselben ID im Header `X-Error-Id` | mit der ID aus der Antwort die Stelle im Log suchen, dort steht der Stacktrace |
 | `Unexpected error <ID>: the exception mapper … failed` | `ERROR` | Ein `ExceptionMapper` ist selbst gescheitert | den Mapper berichtigen |
 | `A request failed with status <Status>` | `WARNING` | Eine Exception mit Ursache wurde auf einen Status ab 500 abgebildet | die angehängte Ursache prüfen |
+| `The application at "<Pfad>" processes <N> requests at the same time, which is its limit sjrws.application.max.requests. …` | `WARNING`, nur einmal | Die [Grenze der Anwendung](./konfiguration#grenze-je-anwendung) ist erreicht, weitere Requests an sie bekommen 503 |
 | `There are <N> suspended requests and event streams, which is the limit sjrws.max.suspended. …` | `WARNING`, nur einmal | Die Grenze für wartende Requests und Event-Streams ist erreicht, weitere bekommen 503 | siehe [503](#_503-woher-er-kommt) |
 | `A request to <Methode> got no response within <N> seconds and is answered with the status 503. …` | `WARNING` | Eine `AsyncResponse` wurde nicht fortgesetzt oder eine `CompletionStage` nicht abgeschlossen | die Methode berichtigen, mit `AsyncResponse.setTimeout` ein eigenes Zeitlimit setzen oder `sjrws.suspend.timeout` ändern |
 | `The method … failed after its response was sent. The client does not learn about it. …` | `WARNING` | Fehler nach dem Senden der Antwort | die Ursache in der Methode beheben |
@@ -266,6 +267,7 @@ Query, Header, Bodies und Client-Adressen stehen nie im Log, siehe [Sicherheit](
 | Ursache | Erkennbar an | Was tun |
 |---|---|---|
 | `sjrws.max.requests` gleichzeitige Requests sind in Arbeit, und nach einer Sekunde Warten wurde keiner fertig | `Retry-After: 1`, keine Zeile im Log | prüfen, warum Requests lange dauern. Wenn Prozessor und Speicher frei sind, `sjrws.max.requests` erhöhen |
+| Eine Anwendung bearbeitet `sjrws.application.max.requests` Requests gleichzeitig | `Retry-After: 1` sofort, einmal `WARNING` im Log mit dem Pfad der Anwendung. Andere Anwendungen antworten | prüfen, warum die Requests dieser Anwendung lange dauern, oder ihre [Grenze](./konfiguration#grenze-je-anwendung) erhöhen |
 | `sjrws.max.suspended` wartende Requests und Event-Streams sind offen | `Retry-After: 1`, einmal `WARNING` im Log | Clients schließen ihre Event-Streams nicht, oder es sind wirklich so viele. Dann `sjrws.max.suspended` und `sjrws.max.connections` erhöhen |
 | Ein wartender Request bekam `sjrws.suspend.timeout` Sekunden lang keine Antwort | kein `Retry-After`, `WARNING` mit der Methode | die Methode berichtigen oder das Zeitlimit ändern |
 | Der Server stoppt oder startet nach einer geänderten Konfiguration neu | `Retry-After: 1` und `Connection: close` für neue Requests. Wartende Requests bekommen 503 sofort | nichts, der Client versucht es erneut. Laufende Requests bekommen `sjrws.shutdown.timeout` Sekunden |

@@ -257,6 +257,7 @@ Für Requests gibt es keinen Pool und keinen Executor zum Einstellen. Begrenzt w
 
 - `sjrws.max.requests` begrenzt, wie viele Requests gleichzeitig in `handle` sind (`RequestLimiter`).
 - `sjrws.max.suspended` begrenzt Requests, die ohne Thread auf ihre Antwort warten, und Event-Streams zusammen (`Router`).
+- `sjrws.application.max.requests` begrenzt zusätzlich die Requests einer einzelnen Anwendung (`ApplicationHandler`), damit eine langsame Anwendung den anderen nicht alle Plätze nimmt. Siehe [Grenze je Anwendung](./konfiguration#grenze-je-anwendung).
 
 Ein Request mit `@Suspended AsyncResponse`, eine Methode mit `CompletionStage` als Ergebnis und ein Event-Stream geben ihren Thread zurück, sobald die Methode zurückkehrt. Die Antwort schreibt später der Thread, der `resume` aufruft oder das Ergebnis liefert. Das gemeinsame Zeitlimit dafür verwaltet `SuspendTimer` ohne eigenen Thread: Alle warten gleich lange, also läuft immer der älteste zuerst ab, und ein Timer für diesen genügt.
 

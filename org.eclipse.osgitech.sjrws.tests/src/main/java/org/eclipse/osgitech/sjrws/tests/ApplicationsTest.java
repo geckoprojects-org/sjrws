@@ -20,6 +20,9 @@ import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import org.eclipse.osgitech.sjrws.tests.Resources.Hello;
@@ -33,6 +36,8 @@ import org.osgi.service.jakartars.runtime.dto.DTOConstants;
 import org.osgi.service.jakartars.runtime.dto.RuntimeDTO;
 import org.osgi.test.common.annotation.InjectBundleContext;
 
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.container.ContainerResponseFilter;
@@ -141,6 +146,58 @@ class ApplicationsTest {
 	}
 
 	/** Extensions find their applications by any property of the application service, also when it changes later. */
+	/** A resource whose requests take as long as the test wants. */
+	@Path("wait")
+	public static class Waiting {
+
+		final CountDownLatch entered = new CountDownLatch(1);
+		final CountDownLatch release = new CountDownLatch(1);
+
+		@GET
+		public String get() throws InterruptedException {
+			entered.countDown();
+			release.await(20, TimeUnit.SECONDS);
+			return "waited";
+		}
+	}
+
+	/** An application with slow requests must not take the places of the server from the others. */
+	@Test
+	void applicationWithALimitOfItsOwn() throws Exception {
+		Waiting waiting = new Waiting();
+		whiteboard.register(Application.class, new Application() {
+
+			@Override
+			public Set<Object> getSingletons() {
+				return Set.of(waiting, new Hello("slow"));
+			}
+		}, application(".default", "/slow", "sjrws.application.max.requests", 1));
+		// the default application of the whiteboard has no properties, so an own one is the way to limit it
+		assertChanged("default application with a limit");
+		whiteboard.register(Application.class, new Greeting("fast"), application("fast", "/fast"));
+		assertChanged("application without a limit");
+
+		CompletableFuture<String> held = CompletableFuture.supplyAsync(() -> whiteboard.get("slow/wait").body());
+		try {
+			assertTrue(waiting.entered.await(10, TimeUnit.SECONDS), "not processed");
+			assertEquals(503, whiteboard.status("slow/hello"));
+			assertEquals("fast", whiteboard.get("fast/hello").body());
+		} finally {
+			waiting.release.countDown();
+		}
+		assertEquals("waited", held.get(10, TimeUnit.SECONDS));
+
+		// a typing error must not remove the limit without anybody noticing
+		whiteboard.register(Application.class, new Greeting("wrong"),
+				application("wrong", "/wrong", "sjrws.application.max.requests", "many"));
+		assertChanged("application with an invalid limit");
+		assertEquals(404, whiteboard.status("wrong/hello"));
+		RuntimeDTO runtime = whiteboard.runtime().getRuntimeDTO();
+		assertEquals(List.of("wrong"), Stream.of(runtime.failedApplicationDTOs).map(a -> a.name).toList());
+		assertTrue(String.valueOf(runtime.failedApplicationDTOs[0].getClass().getField("message").get(runtime.failedApplicationDTOs[0]))
+				.contains("sjrws.application.max.requests"), "the failure has to name the property");
+	}
+
 	@Test
 	void extensionsFollowThePropertiesOfTheApplications() {
 		ServiceRegistration<Application> blue = whiteboard.register(Application.class, new Greeting("one"),

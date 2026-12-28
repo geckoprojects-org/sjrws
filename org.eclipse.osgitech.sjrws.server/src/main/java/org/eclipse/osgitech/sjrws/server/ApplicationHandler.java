@@ -36,6 +36,8 @@ import java.util.UUID;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -58,6 +60,7 @@ import org.eclipse.osgitech.sjrws.server.ResourceMethod.Chain;
 import org.eclipse.osgitech.sjrws.server.ResourceMethod.Kind;
 import org.eclipse.osgitech.sjrws.spi.ContextValueProvider;
 import org.eclipse.osgitech.sjrws.spi.InjectionProvider;
+import org.eclipse.osgitech.sjrws.spi.Settings;
 
 import jakarta.ws.rs.ApplicationPath;
 import jakarta.ws.rs.BadRequestException;
@@ -109,6 +112,9 @@ public final class ApplicationHandler {
 	/** Replaces the entity of the answer to a HEAD request. */
 	private static final StreamingOutput NOTHING = out -> {
 	};
+
+	/** Property with the service properties of an application in OSGi, as the whiteboard specification names it. */
+	private static final String SERVICE_PROPERTIES = "osgi.jakartars.application.serviceProperties";
 
 	/** Standard property which disables the search for features with the {@link ServiceLoader}. */
 	private static final String LOAD_SERVICES = "jakarta.ws.rs.loadServices";
@@ -163,8 +169,22 @@ public final class ApplicationHandler {
 		/** This handler was replaced a moment ago, so that the caller has to use the new one. */
 		RETIRED,
 		/** The request target is not valid, the caller has to reject the request. */
-		INVALID
+		INVALID,
+		/** The application processes as many requests as it is allowed to, the caller has to reject the request. */
+		BUSY
 	}
+
+	/**
+	 * Property of an application: so many of its requests are processed at the same time, further ones
+	 * get the status 503. Without it only the limit of the server applies, which all applications share.
+	 * In OSGi it can also be a service property of the application.
+	 */
+	public static final String MAX_REQUESTS = "sjrws.application.max.requests";
+
+	/** One permit for each request a thread works for, {@code null} if the application has no limit of its own. */
+	private final Semaphore permits;
+	private final int maxRequests;
+	private final AtomicBoolean limitReported = new AtomicBoolean();
 
 	private final String basePath;
 	private final String templateBase;
@@ -224,6 +244,8 @@ public final class ApplicationHandler {
 		this.resources = List.copyOf(resources);
 		this.asyncReturnAdapters = Stream.concat(Stream.of(AsyncReturnAdapter.COMPLETION_STAGE), asyncReturnAdapters.stream())
 				.toList();
+		maxRequests = maxRequests(config);
+		permits = maxRequests > 0 ? new Semaphore(maxRequests) : null;
 		injector = new Injector(this::lookup, injectionProvider(config), true);
 		injector.inject(application);
 		config.configureFeatures(injector);
@@ -249,6 +271,18 @@ public final class ApplicationHandler {
 			}
 		}
 		matcher = new RequestMatcher(this, this.resources);
+	}
+
+	/**
+	 * @return 0 if the application has no limit of its own
+	 * @throws IllegalArgumentException if the value is not a number of at least 1: a typing error must not remove the limit
+	 */
+	private static int maxRequests(Config config) {
+		Object value = config.getProperty(MAX_REQUESTS);
+		if (value == null && config.getProperty(SERVICE_PROPERTIES) instanceof Map<?, ?> service) {
+			value = service.get(MAX_REQUESTS);
+		}
+		return value == null ? 0 : (int) new Settings(Map.of(MAX_REQUESTS, value), "").number(MAX_REQUESTS, 0, 1, Integer.MAX_VALUE);
 	}
 
 	/** Must be known before anything is created. */
@@ -776,25 +810,47 @@ public final class ApplicationHandler {
 		if (!enter()) {
 			return Result.RETIRED;
 		}
-		ServerRequest request;
-		try {
-			request = new ServerRequest(this, exchange, path, server.options());
-			request.server = server;
-		} catch (BadRequestException e) {
-			// rejected by the caller like every other request which is not valid
+		if (permits != null && !permits.tryAcquire()) {
+			// no waiting: the thread would keep a place of the server, which the other applications need
 			leave();
-			return Result.INVALID;
-		} catch (RuntimeException e) {
-			leave();
-			throw e;
+			reportLimit();
+			return Result.BUSY;
 		}
-		active.add(request);
 		try {
-			ScopedValue.where(ContextLookup.CURRENT, request).run(() -> process(request));
+			ServerRequest request;
+			try {
+				request = new ServerRequest(this, exchange, path, server.options());
+				request.server = server;
+			} catch (BadRequestException e) {
+				// rejected by the caller like every other request which is not valid
+				leave();
+				return Result.INVALID;
+			} catch (RuntimeException e) {
+				leave();
+				throw e;
+			}
+			active.add(request);
+			try {
+				ScopedValue.where(ContextLookup.CURRENT, request).run(() -> process(request));
+			} finally {
+				finished(request);
+			}
+			return Result.HANDLED;
 		} finally {
-			finished(request);
+			// like the limit of the server: a request which waits without a thread does not count
+			if (permits != null) {
+				permits.release();
+			}
 		}
-		return Result.HANDLED;
+	}
+
+	private void reportLimit() {
+		if (limitReported.compareAndSet(false, true)) {
+			LOG.log(Level.WARNING, "The application at \"" + (basePath.isEmpty() ? "/" : basePath) + "\" processes " + maxRequests
+					+ " requests at the same time, which is its limit " + MAX_REQUESTS + ". Further ones get the status 503 "
+					+ "with Retry-After until one of them ends. Raise the limit if the load is wanted, or look for requests "
+					+ "which take too long. This is reported only once");
+		}
 	}
 
 	/** A request ends when the response is complete and the resource method has returned, in any order. */
