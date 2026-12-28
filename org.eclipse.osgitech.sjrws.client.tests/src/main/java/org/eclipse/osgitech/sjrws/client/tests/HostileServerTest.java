@@ -573,6 +573,101 @@ public class HostileServerTest {
 		}
 	}
 
+	private static final String EVENTS = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n";
+
+	/** Sends an event stream and ends the connection, so that the source connects again. */
+	private static void events(Socket socket, String body) throws IOException {
+		send(socket, EVENTS + body);
+		socket.close();
+	}
+
+	/** The status 204 is how a server tells an event source to stop, see the HTML standard. */
+	@Test
+	void eventSourceEndsWithTheStatus204() throws Exception {
+		handler = (socket, head) -> {
+			if (heads.size() == 1) {
+				events(socket, "data: first\n\n");
+			} else {
+				send(socket, "HTTP/1.1 204 No Content\r\n\r\n");
+			}
+		};
+		client = builder().build();
+		Seen seen = new Seen();
+		List<String> received = new CopyOnWriteArrayList<>();
+		try (SseEventSource source = SseEventSource.target(client.target(base())).reconnectingEvery(20, TimeUnit.MILLISECONDS).build()) {
+			source.register(event -> received.add(event.readData()), seen.errors::add, seen.complete::countDown);
+			source.open();
+			assertTrue(seen.complete.await(10, TimeUnit.SECONDS), "the source did not end");
+			assertFalse(source.isOpen());
+			assertEquals(List.of("first"), received);
+			assertEquals(List.of(), seen.errors, "the end which the server asked for is no error");
+			Thread.sleep(300);
+			assertEquals(2, heads.size(), "the source must not connect again");
+		}
+	}
+
+	/**
+	 * The source tells the server the last event it has delivered, so that the server continues behind
+	 * it. An event which was cut off was not delivered: its id must not be used, or the event is lost.
+	 * The server sets the time until the next attempt with a line "retry".
+	 */
+	@Test
+	void eventSourceContinuesBehindTheLastDeliveredEvent() throws Exception {
+		handler = (socket, head) -> {
+			if (heads.size() == 1) {
+				events(socket, "retry: 30\n\nid: 1\ndata: one\n\nid: 2\ndata: cut o");
+			} else if (heads.size() == 2) {
+				events(socket, "id: 2\ndata: two\n\n");
+			} else {
+				send(socket, "HTTP/1.1 204 No Content\r\n\r\n");
+			}
+		};
+		client = builder().build();
+		Seen seen = new Seen();
+		List<String> received = new CopyOnWriteArrayList<>();
+		long start = System.nanoTime();
+		// without the line "retry" the test would take a minute
+		try (SseEventSource source = SseEventSource.target(client.target(base())).reconnectingEvery(30, TimeUnit.SECONDS).build()) {
+			source.register(event -> received.add(event.getId() + " " + event.readData()), seen.errors::add, seen.complete::countDown);
+			source.open();
+			assertTrue(seen.complete.await(20, TimeUnit.SECONDS), "the source did not use the time of the server: " + heads.size());
+		}
+		assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(15));
+		assertEquals(List.of("1 one", "2 two"), received);
+		assertEquals(3, heads.size());
+		assertFalse(heads.get(0).toLowerCase(Locale.ROOT).contains("last-event-id"), heads.get(0));
+		assertTrue(heads.get(1).contains("Last-Event-ID: 1\r\n"), "the cut off event 2 was not delivered: " + heads.get(1));
+		assertTrue(heads.get(2).contains("Last-Event-ID: 2\r\n"), heads.get(2));
+	}
+
+	/** While the source waits for its next attempt nothing holds it, so closing must not take that time. */
+	@Test
+	void eventSourceIsClosedWhileItWaitsForTheNextAttempt() throws Exception {
+		handler = (socket, head) -> events(socket, "data: first\n\n");
+		client = builder().build();
+		Seen seen = new Seen();
+		CountDownLatch received = new CountDownLatch(1);
+		AtomicInteger completed = new AtomicInteger();
+		SseEventSource source = SseEventSource.target(client.target(base())).reconnectingEvery(60, TimeUnit.SECONDS).build();
+		source.register(event -> received.countDown(), seen.errors::add, completed::incrementAndGet);
+		source.open();
+		assertTrue(received.await(10, TimeUnit.SECONDS));
+		// the connection has ended and the source waits now
+		for (long begin = System.nanoTime(); !sockets.isEmpty();) {
+			assertTrue(System.nanoTime() - begin < TimeUnit.SECONDS.toNanos(10), "the connection did not end");
+			Thread.sleep(10);
+		}
+		Thread.sleep(100);
+		long start = System.nanoTime();
+		assertTrue(source.close(10, TimeUnit.SECONDS));
+		assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(3), "closing waited for the next attempt");
+		assertFalse(source.isOpen());
+		assertEquals(1, completed.get(), "told once that it is over");
+		Thread.sleep(200);
+		assertEquals(1, heads.size(), "a closed source must not connect again");
+		assertEquals(1, completed.get());
+	}
+
 	@Test
 	void eventSourceOfAClosedClientReportsIt() throws Exception {
 		client = builder().build();
