@@ -49,10 +49,6 @@ sjrws.release: pom,${sjrws.sign}javadoc;-classpath="${project.buildpath}"
 	server; \
 		id=production.portal.central.sonatype.com; \
 		username="${env;CS_USERNAME;}"; \
-		password="${env;CS_PASSWORD;}",\
-	server; \
-		id=central.sonatype.com; \
-		username="${env;CS_USERNAME;}"; \
 		password="${env;CS_PASSWORD;}"
 
 # The keyring is the one of the Jenkins node (GNUPGHOME), the passphrase comes in GPG_PASSPHRASE.

@@ -141,7 +141,7 @@ pipeline {
     environment {
         JAVA_OPTS = "-Xms2048m -Xmx2048m -XX:MaxMetaspaceSize=1024m ${sh(script:'echo $JAVA_OPTS', returnStdout: true).trim()}"
         // A workspace-local artifact cache, so concurrent jobs cannot corrupt each other's.
-        COMMON_ARGS = "--no-daemon --stacktrace -Dmaven.repo.local=${WORKSPACE}/.m2"
+        COMMON_ARGS = "--no-daemon --stacktrace -Dmaven.repo.local=${WORKSPACE}/.m2-bnd"
     }
 
     stages {
@@ -157,7 +157,8 @@ pipeline {
             steps {
                 // Projects removed from git leave their ignored bin/ and generated/ folders
                 // behind, and the bnd workspace plugin takes every root folder for a project.
-                sh 'git clean -ffdx -e .m2'
+                // .m2 was the repository of the Maven build and is removed here: bnd must not read what Maven left
+                sh 'git clean -ffdx -e .m2-bnd'
             }
         }
 
