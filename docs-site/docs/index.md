@@ -2,16 +2,16 @@
 layout: home
 hero:
   name: SJRWS
-  text: Kleines Jakarta REST
-  tagline: Client, Server und OSGi Whiteboard ohne Jersey und HK2, auch für den Raspberry Pi.
+  text: Small Jakarta REST
+  tagline: Client, server and OSGi whiteboard without Jersey and HK2, also for the Raspberry Pi.
   actions:
-    - { theme: brand, text: Erste Schritte, link: /start }
-    - { theme: alt, text: OSGi Whiteboard, link: /osgi }
+    - { theme: brand, text: Getting started, link: /getting-started }
+    - { theme: alt, text: OSGi whiteboard, link: /osgi }
 features:
-  - title: Sparsam
-    details: Kern und Client hängen nur von der Jakarta-REST-API ab. Jeder Request läuft in einem virtuellen Thread.
-  - title: Mit und ohne OSGi
-    details: Dieselben Bundles laufen in reinem Java SE. In OSGi kommen und gehen Resources, Extensions und Transporte im laufenden Betrieb.
-  - title: Sicher voreingestellt
-    details: Loopback als Standard, Grenzen für alles, was ein Client schicken kann, und Fehler ohne interne Details.
+  - title: Lean
+    details: Core and client depend only on the Jakarta REST API. Every request runs in a virtual thread.
+  - title: With and without OSGi
+    details: The same bundles run in plain Java SE. In OSGi, resources, extensions and transports come and go at runtime.
+  - title: Secure by default
+    details: Loopback as the default, limits for everything a client can send, and errors without internal details.
 ---

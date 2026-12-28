@@ -1,55 +1,55 @@
-# Kompatibilität und Tests
+# Compatibility and tests
 
-Kompiliert wird gegen Jakarta REST 4.0. Dieselben Bundles laufen auch mit 5.0, das noch nicht final ist (geprüft mit Milestone 2).
+The code is compiled against Jakarta REST 4.0. The same bundles also run with 5.0, which is not final yet (checked with Milestone 2).
 
 | Test | JDK | Jetty | Netty | Servlet |
 |---|---|---|---|---|
-| Eigene Tests ohne OSGi | ✓ | ✓ | ✓ | ✓ |
-| Eigene Tests in OSGi | ✓ | ✓ | ✓ | ✓ |
-| OSGi-TCK 151 | ✓ | ✓ | ✓ | ✓ |
+| Own tests without OSGi | ✓ | ✓ | ✓ | ✓ |
+| Own tests in OSGi | ✓ | ✓ | ✓ | ✓ |
+| OSGi TCK 151 | ✓ | ✓ | ✓ | ✓ |
 | Jakarta REST TCK 4.0 | ✓ | ✓ | ✓ | ✓ |
 | Jakarta REST TCK 5.0-M2 | ✓ | | | |
 
-## Umfang der TCKs
+## Scope of the TCKs
 
 | | Jakarta REST 4.0.1 | Jakarta REST 5.0-M2 | OSGi 151 |
 |---|---|---|---|
-| Enthaltene Tests | 2804 | 2875 | 58 |
-| Ausgeführt | 2662 | 2666 | 58 |
-| Ausgeschlossen: JAXB | 94 | 97 | |
-| Ausgeschlossen: Servlet-Container | 40 | 45 | |
-| Ausgeschlossen: Benutzerverwaltung | 7 | 7 | |
-| Ausgeschlossen: CDI und Bean Validation | | 59 | |
-| Im TCK selbst abgeschaltet | 128 | 0 | |
-| Übersprungen, weil eine Voraussetzung fehlt | | | 1 bis 2 |
+| Tests included | 2804 | 2875 | 58 |
+| Executed | 2662 | 2666 | 58 |
+| Excluded: JAXB | 94 | 97 | |
+| Excluded: servlet container | 40 | 45 | |
+| Excluded: user management | 7 | 7 | |
+| Excluded: CDI and Bean Validation | | 59 | |
+| Disabled in the TCK itself | 128 | 0 | |
+| Skipped because a prerequisite is missing | | | 1 to 2 |
 
-Ein Test beider REST-TCKs hat einen Rückgabewert und wird deshalb von JUnit nie ausgeführt. Im OSGi-TCK entfällt der Test der Session-Isolation ohne Servlet-Container, und einer verlangt die Capability `osgi.contract`, die die API von Jakarta REST nicht hat.
+One test of both REST TCKs has a return value and is therefore never executed by JUnit. In the OSGi TCK the test of the session isolation is omitted without a servlet container, and one requires the capability `osgi.contract`, which the API of Jakarta REST does not have.
 
-Für die Spalte Servlet läuft das Jakarta REST TCK mit `-Dtck.transport=servlet` gegen `RestServlet` in einem Jetty, den die Tests von `server.servlet` starten. Die 40 Tests des TCK, die einen Servlet-Container mit `web.xml` und Benutzerverwaltung voraussetzen, bleiben auch dort ausgeschlossen. Die eigenen Tests in OSGi und das OSGi-TCK laufen im Servlet Whiteboard von Apache Felix HTTP, dort auch mit mehreren `HttpServiceRuntime`, einem fremden Servlet auf `/*` und Client-Zertifikaten, die der Container prüft.
+For the Servlet column the Jakarta REST TCK runs with `-Dtck.transport=servlet` against `RestServlet` in a Jetty that the tests of `server.servlet` start. The 40 tests of the TCK that presuppose a servlet container with `web.xml` and user management stay excluded there as well. The own tests in OSGi and the OSGi TCK run in the Servlet Whiteboard of Apache Felix HTTP, there also with several `HttpServiceRuntime`, a foreign servlet on `/*` and client certificates that the container checks.
 
-Wegen der ausgeschlossenen Tests ist SJRWS nicht als konform zu Jakarta REST zertifiziert.
+Because of the excluded tests SJRWS is not certified as compliant with Jakarta REST.
 
 ```sh
-mvn verify                                  # Build, eigene Tests mit und ohne OSGi
-mvn verify -Ptck                            # dazu OSGi-TCK und Jakarta REST TCK 4
-mvn verify -Ptck,tck5                       # mit Jakarta REST 5
-mvn verify -Ptck -Dtck.transport=netty -Dtck.client=apache   # mit anderen Transporten
-mvn verify -Ptck -Dtck.transport=servlet    # Jakarta REST TCK im Servlet-Container
+mvn verify                                  # build, own tests with and without OSGi
+mvn verify -Ptck                            # plus OSGi TCK and Jakarta REST TCK 4
+mvn verify -Ptck,tck5                       # with Jakarta REST 5
+mvn verify -Ptck -Dtck.transport=netty -Dtck.client=apache   # with other transports
+mvn verify -Ptck -Dtck.transport=servlet    # Jakarta REST TCK in the servlet container
 ```
 
-## Unterschiede zum Whiteboard auf Basis von Jersey
+## Differences from the Jersey-based whiteboard
 
-- Scheitert ein Filter oder Feature, wird die Anwendung gesperrt. Andere Extensions fallen einzeln aus, siehe [Fehler finden](./fehler).
-- Eine Resource ohne `@Path` erscheint unter den fehlerhaften Resources.
-- Ein Name Binding an einer Oberklasse oder einem Interface der Resource gilt auch für die abgeleitete Klasse. Die Spezifikation vererbt Annotationen an Klassen nicht, ein Filter würde dann stillschweigend nicht laufen.
-- Ein Parameter, dessen Typ sich nicht aus einem String erzeugen lässt, steht schon beim Einrichten der Anwendung als Warnung im Log und nicht erst beim Request. Die Anwendung startet trotzdem, siehe [Fehler finden](./fehler).
-- `UriInfo.getMatchedResourceTemplate()` beginnt im Whiteboard mit dem Pfad aus `osgi.jakartars.application.base`.
-- **Typ der Antwort ohne Vorgabe.** Erlauben sowohl `@Produces` als auch der `Accept`-Header des Requests jeden Typ (auch: `@Produces` ohne Wert, kein `Accept`), nennt die Spezifikation `application/octet-stream`. Jersey nimmt stattdessen den Typ des ersten passenden Writers. SJRWS nimmt den Typ der Writer nur, wenn er eindeutig ist: Ein `String` wird `text/plain`, auch in einer Fehlerantwort. Können die Writer die Entity in mehreren Formaten schreiben, etwa JSON und XML, bleibt es bei `application/octet-stream`. Verlässlich mit jeder Implementierung ist es, in `@Produces` die Formate zu nennen, das bevorzugte mit dem höchsten `qs`, und Antworten, die man selbst baut, mit `type(...)` zu versehen.
-- `AbstractBinder` und andere Klassen aus Jersey und HK2 gibt es nicht. Für `@Context` ersetzt sie ein [`ContextValueProvider`](./json#eigene-typen-fur-context).
-- Die PIDs `JakartarsWhiteboardComponent` und `JakartarsServletWhiteboardRuntimeComponent` haben keine Wirkung, siehe [Whiteboard](./osgi).
+- If a filter or feature fails, the application is locked. Other extensions fail individually, see [Troubleshooting](./troubleshooting).
+- A resource without `@Path` appears among the failed resources.
+- A name binding on a superclass or an interface of the resource also applies to the derived class. The specification does not inherit annotations on classes, so a filter would then silently not run.
+- A parameter whose type cannot be created from a string is written to the log as a warning already when the application is set up, and not only at the request. The application starts anyway, see [Troubleshooting](./troubleshooting).
+- `UriInfo.getMatchedResourceTemplate()` begins in the whiteboard with the path from `osgi.jakartars.application.base`.
+- **Type of the response without a default.** If both `@Produces` and the `Accept` header of the request allow every type (also: `@Produces` without a value, no `Accept`), the specification names `application/octet-stream`. Jersey instead takes the type of the first matching writer. SJRWS takes the type of the writers only if it is unambiguous: a `String` becomes `text/plain`, also in an error response. If the writers can write the entity in several formats, for example JSON and XML, it stays at `application/octet-stream`. What is reliable with every implementation is to name the formats in `@Produces`, the preferred one with the highest `qs`, and to give responses that you build yourself a `type(...)`.
+- `AbstractBinder` and other classes from Jersey and HK2 do not exist. For `@Context` a [`ContextValueProvider`](./json#custom-types-for-context) replaces them.
+- The PIDs `JakartarsWhiteboardComponent` and `JakartarsServletWhiteboardRuntimeComponent` have no effect, see [Whiteboard](./osgi).
 
-## Nicht unterstützt
+## Not supported
 
-- CDI und Bean Validation
-- JAXB. XML gibt es als `Source`, sofern das Modul `java.xml` vorhanden ist
+- CDI and Bean Validation
+- JAXB. XML is available as `Source`, provided the module `java.xml` is present
 - `ClientBuilder.hostnameVerifier`

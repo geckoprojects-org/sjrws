@@ -1,13 +1,13 @@
 # JSON
 
-Der Kern enthält kein JSON. Es gibt zwei Module, die sich auch kombinieren lassen.
+The core contains no JSON. There are two modules, which can also be combined.
 
-| Modul | Für | Braucht zusätzlich |
+| Module | For | Additionally needs |
 |---|---|---|
 | `json.nano` | `Map`, `List`, `JsonObject`, `JsonArray` | nanojson (33 KB) |
-| `json.b` | beliebige Klassen und Records, JSON-P | eine Implementierung von JSON-B und JSON-P, zum Beispiel Yasson und Parsson |
+| `json.b` | arbitrary classes and records, JSON-P | an implementation of JSON-B and JSON-P, for example Yasson and Parsson |
 
-Ohne OSGi genügt das Modul im Classpath, Server und Client finden es selbst. Abschalten lässt sich das mit der Eigenschaft `jakarta.ws.rs.loadServices=false`. In OSGi ist jedes Modul eine Extension für alle Anwendungen und Clients.
+Without OSGi the module on the classpath is enough, server and client find it themselves. This can be switched off with the property `jakarta.ws.rs.loadServices=false`. In OSGi each module is an extension for all applications and clients.
 
 ```java
 @GET
@@ -17,43 +17,43 @@ public Map<String, Object> status() {
 }
 ```
 
-- Die Provider der Anwendung haben immer Vorrang, auch die vorgeschriebenen Standard-Provider.
-- Ungültiges JSON beantwortet der Server mit 400. Beim Client gibt es eine `ProcessingException`.
-- `json.nano` erlaubt höchstens 100 Ebenen, damit tief verschachtelte Daten den Stack nicht füllen.
-- `json.nano` erlaubt höchstens 1000 Zeichen je Zahl, denn längere Zahlen kosten beim Umwandeln viel Rechenzeit. Die Antwort ist 400.
-- `json.nano` liefert die Elemente in der deklarierten Klasse: `List<Long>` enthält `Long`, auch bei kleinen Zahlen. Möglich sind `Object`, `String`, `Boolean`, `Number`, `Integer`, `Long`, `Short`, `Byte`, `Double`, `Float`, `BigInteger`, `BigDecimal` sowie `Map`, `List` und `Collection` davon. Passt ein Element nicht, zum Beispiel ein Text oder `1.5` in `List<Long>`, ist die Antwort 400. Andere Elementklassen bleiben anderen Providern überlassen.
-- Eine eigene `Jsonb`-Instanz liefert ein `ContextResolver<Jsonb>`.
-- `json.b` sucht die Implementierung beim ersten JSON-Entity. Fehlt sie, ist die Antwort 500 mit einer Meldung im Log, und das nächste Entity sucht erneut. In OSGi gibt das Modul `Jsonb` und die Fabriken von JSON-P frei, sobald ein Bundle stoppt, aktualisiert oder entfernt wird. Eine ausgetauschte Implementierung gilt deshalb ohne Neustart.
-- Ohne OSGi hat jeder Client und jeder Server seine eigene `Jsonb`-Instanz. Clients sollten deshalb wiederverwendet werden.
+- The providers of the application always take precedence, even over the mandatory standard providers.
+- The server answers invalid JSON with 400. On the client there is a `ProcessingException`.
+- `json.nano` allows at most 100 levels, so that deeply nested data does not fill the stack.
+- `json.nano` allows at most 1000 characters per number, because longer numbers cost a lot of computing time when converted. The response is 400.
+- `json.nano` delivers the elements in the declared class: `List<Long>` contains `Long`, even for small numbers. Possible are `Object`, `String`, `Boolean`, `Number`, `Integer`, `Long`, `Short`, `Byte`, `Double`, `Float`, `BigInteger`, `BigDecimal` as well as `Map`, `List` and `Collection` of these. If an element does not fit, for example a text or `1.5` in `List<Long>`, the response is 400. Other element classes are left to other providers.
+- A `ContextResolver<Jsonb>` supplies a `Jsonb` instance of your own.
+- `json.b` looks for the implementation with the first JSON entity. If it is missing, the response is 500 with a message in the log, and the next entity looks again. In OSGi the module releases `Jsonb` and the factories of JSON-P as soon as a bundle stops, is updated or is removed. A replaced implementation therefore applies without a restart.
+- Without OSGi every client and every server has its own `Jsonb` instance. Clients should therefore be reused.
 
-## Bundles für eigene Klassen
+## Bundles for your own classes
 
-`json.nano` kennt nur Maps und Listen. Eigene Klassen und Records gehen mit `json.b`, dazu gehören genau diese JARs, zusammen etwa 610 KB:
+`json.nano` only knows maps and lists. Your own classes and records work with `json.b`, which consists of exactly these JARs, about 610 KB together:
 
-| Maven | Inhalt |
+| Maven | Content |
 |---|---|
-| `org.geckoprojects.sjrws:org.gecko.sjrws.json.b` | das Modul von SJRWS |
-| `jakarta.json.bind:jakarta.json.bind-api:3.0.1` | API von JSON-B |
-| `jakarta.json:jakarta.json-api:2.1.3` | API von JSON-P |
-| `org.eclipse:yasson:3.0.5` | setzt JSON-B um |
-| `org.eclipse.parsson:parsson:1.1.9` | setzt JSON-P um |
+| `org.geckoprojects.sjrws:org.gecko.sjrws.json.b` | the module of SJRWS |
+| `jakarta.json.bind:jakarta.json.bind-api:3.0.1` | API of JSON-B |
+| `jakarta.json:jakarta.json-api:2.1.3` | API of JSON-P |
+| `org.eclipse:yasson:3.0.5` | implements JSON-B |
+| `org.eclipse.parsson:parsson:1.1.9` | implements JSON-P |
 
-Parsson allein genügt nicht, es kennt nur JSON-P. In OSGi finden die beiden APIs ihre Umsetzung über den Service Loader. Dafür ist zusätzlich ein Service Loader Mediator nötig, zum Beispiel `org.apache.aries.spifly.dynamic.bundle`.
+Parsson alone is not enough, it only knows JSON-P. In OSGi the two APIs find their implementation via the Service Loader. For that a Service Loader Mediator is needed in addition, for example `org.apache.aries.spifly.dynamic.bundle`.
 
 ## EMF
 
-Das Modul `codec` liest und schreibt EMF-Objekte mit Eclipse Fennec Codec. Es ist eine Kopie von `org.eclipse.fennec.codec.rest` ohne Jersey und HK2. Paketnamen, Annotationen wie `@CodecConfig` und Fehlermeldungen sind dieselben, vorhandene Anwendungen laufen deshalb unverändert.
+The module `codec` reads and writes EMF objects with Eclipse Fennec Codec. It is a copy of `org.eclipse.fennec.codec.rest` without Jersey and HK2. Package names, annotations such as `@CodecConfig` and error messages are the same, existing applications therefore run unchanged.
 
-- Es ersetzt das Original, installiert wird nur eines von beiden.
-- Es gilt wie das Original für die Standardanwendung und für Anwendungen mit der Eigenschaft `emf=true`.
-- `@Context ResourceSet` liefert ein `ResourceSet` je Request. Es wird freigegeben, sobald die Antwort vollständig ist.
-- Nötig sind EMF, `org.eclipse.fennec.codec`, `.codec.api`, `.codec.metadata`, `org.eclipse.fennec.emf.osgi.metadata` und `.emf.osgi.component.minimal`.
+- It replaces the original, only one of the two is installed.
+- Like the original, it applies to the default application and to applications with the property `emf=true`.
+- `@Context ResourceSet` supplies one `ResourceSet` per request. It is released as soon as the response is complete.
+- Needed are EMF, `org.eclipse.fennec.codec`, `.codec.api`, `.codec.metadata`, `org.eclipse.fennec.emf.osgi.metadata` and `.emf.osgi.component.minimal`.
 
-Fennec Codec gibt es bisher nur als Snapshot. Deshalb gehört das Modul nicht zu Releases von SJRWS und wird mit `mvn verify -Pcodec` gebaut.
+So far Fennec Codec exists only as a snapshot. Therefore the module is not part of releases of SJRWS and is built with `mvn verify -Pcodec`.
 
-## Eigene Typen für `@Context`
+## Custom types for `@Context`
 
-Ein `ContextValueProvider` liefert für jeden Request einen Wert, der sich mit `@Context` injizieren lässt. Er ersetzt die Binder von HK2:
+A `ContextValueProvider` supplies a value for every request that can be injected with `@Context`. It replaces the binders of HK2:
 
 ```java
 @Component(service = Feature.class)
@@ -87,4 +87,4 @@ public class ResourceSetFeature implements Feature {
 }
 ```
 
-Der Wert entsteht erst bei der ersten Benutzung und wird nach dem Request mit `release` freigegeben.
+The value is only created on first use and is released with `release` after the request.

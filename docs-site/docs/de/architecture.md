@@ -179,7 +179,7 @@ Zwei Regeln sind für die Lebenszyklen entscheidend:
 - **Ereignisse tun keine Arbeit.** Ein Service-Ereignis trägt nur ein, was sich geändert hat, und weckt den `UpdateWorker`. Viele Änderungen kurz nacheinander ergeben eine Aktualisierung. Während sie läuft, hält das Whiteboard keine Sperre, weil dabei das Framework und fremde Bundles aufgerufen werden.
 - **Abmelden wartet.** Wird ein Service abgemeldet, wartet das Ereignis, bis kein Request ihn mehr benutzt, aber nur eine begrenzte Zeit. Die Zähler dafür sind `WhiteboardService` und `Usage` aus `common`.
 
-Was Aufrufer davon sehen, steht unter [Dynamik der Services](./dynamik).
+Was Aufrufer davon sehen, steht unter [Dynamik der Services](./dynamics).
 
 ## Injection {#injection}
 
@@ -257,7 +257,7 @@ Für Requests gibt es keinen Pool und keinen Executor zum Einstellen. Begrenzt w
 
 - `sjrws.max.requests` begrenzt, wie viele Requests gleichzeitig in `handle` sind (`RequestLimiter`).
 - `sjrws.max.suspended` begrenzt Requests, die ohne Thread auf ihre Antwort warten, und Event-Streams zusammen (`Router`).
-- `sjrws.application.max.requests` begrenzt zusätzlich die Requests einer einzelnen Anwendung (`ApplicationHandler`), damit eine langsame Anwendung den anderen nicht alle Plätze nimmt. Siehe [Grenze je Anwendung](./konfiguration#grenze-je-anwendung).
+- `sjrws.application.max.requests` begrenzt zusätzlich die Requests einer einzelnen Anwendung (`ApplicationHandler`), damit eine langsame Anwendung den anderen nicht alle Plätze nimmt. Siehe [Grenze je Anwendung](./configuration#grenze-je-anwendung).
 
 Ein Request mit `@Suspended AsyncResponse`, eine Methode mit `CompletionStage` als Ergebnis und ein Event-Stream geben ihren Thread zurück, sobald die Methode zurückkehrt. Die Antwort schreibt später der Thread, der `resume` aufruft oder das Ergebnis liefert. Das gemeinsame Zeitlimit dafür verwaltet `SuspendTimer` ohne eigenen Thread: Alle warten gleich lange, also läuft immer der älteste zuerst ab, und ein Timer für diesen genügt.
 
@@ -272,7 +272,7 @@ Ein Request mit `@Suspended AsyncResponse`, eine Methode mit `CompletionStage` a
 
 Einen `ExecutorService` kann man dem Client mit `ClientBuilder.executorService(...)` geben. Er führt nur die asynchronen Aufrufe der Anwendung aus (`async()`, `rx()`, `submit`), nicht die interne Arbeit des Clients, und darf deshalb klein sein. Beim Schließen des Clients bleibt er unberührt.
 
-Alle Einstellungen dazu stehen unter [Konfiguration](./konfiguration).
+Alle Einstellungen dazu stehen unter [Konfiguration](./configuration).
 
 ## Vergleich mit Jersey
 
@@ -293,7 +293,7 @@ Was daraus folgt:
 
 - **Weniger Code und weniger Abhängigkeiten.** Der Kern (`common`, `server`, `client`, `whiteboard`) hat rund 21.000 Zeilen und braucht außer der Jakarta-API nichts.
 - **Java 25 ist Pflicht.** Virtuelle Threads und `ScopedValue` tragen den Aufbau.
-- **Was Jersey über HK2 anbietet, gibt es nicht:** `AbstractBinder`, `@RequestScoped`, `ResourceConfig`, die Jersey-eigenen Module. Die Entsprechungen stehen unter [Umstieg von Jersey](./umstieg).
+- **Was Jersey über HK2 anbietet, gibt es nicht:** `AbstractBinder`, `@RequestScoped`, `ResourceConfig`, die Jersey-eigenen Module. Die Entsprechungen stehen unter [Umstieg von Jersey](./migration).
 - **Blockierender Code ist der Normalfall.** Eine Resource-Methode darf blockieren, sie belegt dabei nur einen virtuellen Thread. Lange Rechenarbeit auf vielen Requests gleichzeitig begrenzt `sjrws.max.requests`.
 
 ## Wo man anfängt zu lesen

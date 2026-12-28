@@ -1,22 +1,22 @@
-# OSGi Whiteboard
+# OSGi whiteboard
 
-Das Whiteboard setzt Kapitel 151 des OSGi Compendium um. SJRWS besteht in OSGi aus Komponenten für Declarative Services, ohne OSGi wird davon nichts geladen.
+The whiteboard implements chapter 151 of the OSGi Compendium. In OSGi, SJRWS consists of components for Declarative Services; without OSGi, none of that is loaded.
 
 ## Bundles
 
-- `org.gecko.sjrws.common`, `.server`, `.whiteboard`, für Clients dazu `.client`
-- ein Transport für den Server, zum Beispiel `org.gecko.sjrws.server.jdk`
-- ein Transport für den Client, zum Beispiel `org.gecko.sjrws.client.jdk`
-- `jakarta.ws.rs-api` 4.0 (5.0 braucht zusätzlich die CDI-API als Bundle, aber keinen Container)
-- `org.osgi.util.promise` und `org.osgi.util.function`, die OSGi-API verlangt sie
-- Declarative Services 1.5, zum Beispiel `org.apache.felix.scr` 2.2 zusammen mit `org.osgi.service.component` 1.5
-- ein ConfigurationAdmin, zum Beispiel `org.apache.felix.configadmin`
+- `org.gecko.sjrws.common`, `.server`, `.whiteboard`, and `.client` for clients
+- a transport for the server, for example `org.gecko.sjrws.server.jdk`
+- a transport for the client, for example `org.gecko.sjrws.client.jdk`
+- `jakarta.ws.rs-api` 4.0 (5.0 additionally needs the CDI API as a bundle, but no container)
+- `org.osgi.util.promise` and `org.osgi.util.function`, the OSGi API requires them
+- Declarative Services 1.5, for example `org.apache.felix.scr` 2.2 together with `org.osgi.service.component` 1.5
+- a ConfigurationAdmin, for example `org.apache.felix.configadmin`
 
-Die API-Pakete `org.osgi.service.jakartars.*` bringen `whiteboard` und `client` selbst mit. Das Bundle `org.osgi.service.jakartars` 2.0.0 ist nicht nötig und lässt sich mit Jakarta REST 4 auch nicht auflösen.
+`whiteboard` and `client` bring the API packages `org.osgi.service.jakartars.*` themselves. The bundle `org.osgi.service.jakartars` 2.0.0 is not needed and also cannot be resolved with Jakarta REST 4.
 
-## Den Server starten
+## Starting the server
 
-**Der Server startet erst, wenn es eine Konfiguration gibt.** Sie darf leer sein, dann gelten die [Standardwerte](./konfiguration). So öffnet sich kein Port ungefragt, und der Server startet nicht erst mit Standardwerten und dann noch einmal mit den richtigen.
+**The server starts only when there is a configuration.** It may be empty, then the [default values](./configuration) apply. This way no port opens without being asked for, and the server does not start first with default values and then once more with the right ones.
 
 ```json
 {
@@ -27,22 +27,22 @@ Die API-Pakete `org.osgi.service.jakartars.*` bringen `whiteboard` und `client` 
 }
 ```
 
-Startet der Server nicht, zeigt `scr:info org.gecko.sjrws.whiteboard.Whiteboard` in der Gogo-Shell, ob die Konfiguration oder ein Transport fehlt. Ist eine geänderte Konfiguration ungültig, läuft der Server mit der vorherigen weiter, und der Grund steht im Log.
+If the server does not start, `scr:info org.gecko.sjrws.whiteboard.Whiteboard` in the Gogo shell shows whether the configuration or a transport is missing. If a changed configuration is invalid, the server keeps running with the previous one, and the reason is in the log.
 
-Ist der Port belegt, steht das einmal als `ERROR` im Log. Bis der Server läuft, gibt es keinen `JakartarsServiceRuntime`. SJRWS versucht es von selbst wieder, erst nach einer Sekunde, dann in wachsenden Abständen bis höchstens 30 Sekunden. Oft hält nur der vorherige Prozess den Port noch kurz. Sonst hilft es, das andere Programm zu beenden oder `sjrws.port` zu ändern.
+If the port is in use, this is logged once as `ERROR`. Until the server runs, there is no `JakartarsServiceRuntime`. SJRWS retries on its own, first after one second, then at growing intervals of up to 30 seconds. Often it is just the previous process still holding the port for a moment. Otherwise it helps to stop the other program or to change `sjrws.port`.
 
-| Eigenschaft | Bedeutung |
+| Property | Meaning |
 |---|---|
-| `sjrws.context.path` | Pfad vor allen Anwendungen |
-| alle Namen, die nicht mit `sjrws.`, `.`, `service.` oder `component.` beginnen | werden am `JakartarsServiceRuntime` veröffentlicht. Die `sjrws.*`-Eigenschaften nie, sie können Passwörter enthalten |
+| `sjrws.context.path` | path in front of all applications |
+| all names that do not start with `sjrws.`, `.`, `service.` or `component.` | are published on the `JakartarsServiceRuntime`. The `sjrws.*` properties never are, they can contain passwords |
 
-Ändern sich nur Eigenschaften für den `JakartarsServiceRuntime`, läuft der Server weiter, und offene Verbindungen bleiben bestehen. Jede Änderung an `sjrws.*` startet ihn neu. Alle Einstellungen stehen unter [Konfiguration](./konfiguration), Aufbau und Fehlersuche unter [Betrieb](./betrieb).
+If only properties for the `JakartarsServiceRuntime` change, the server keeps running, and open connections stay intact. Every change to `sjrws.*` restarts it. All settings are under [Configuration](./configuration), setup and troubleshooting under [Operations](./operations).
 
-Der `JakartarsServiceRuntime` wird registriert, bevor die erste Anwendung erreichbar ist. Erst dann kennt das Whiteboard alle seine Eigenschaften, zum Beispiel `service.id`, mit denen ein Filter es in `osgi.jakartars.whiteboard.target` auswählen kann. Sein DTO ist in diesem Moment noch leer, die Anwendungen folgen mit dem nächsten `service.changecount`.
+The `JakartarsServiceRuntime` is registered before the first application can be reached. Only then does the whiteboard know all its properties, for example `service.id`, with which a filter can select it in `osgi.jakartars.whiteboard.target`. Its DTO is still empty at this moment, the applications follow with the next `service.changecount`.
 
-Gibt es mehrere Transporte, gewinnt der mit dem höchsten `service.ranking`. Verschwindet er, übernimmt der nächste.
+If there are several transports, the one with the highest `service.ranking` wins. If it disappears, the next one takes over.
 
-## Resources und Extensions
+## Resources and extensions
 
 ```java
 @Component(service = Hello.class, scope = ServiceScope.PROTOTYPE)
@@ -56,48 +56,48 @@ public class Hello {
 }
 ```
 
-Eine Resource mit `ServiceScope.PROTOTYPE` lebt genau einen Request lang und darf Request-Parameter als Felder haben. Ein Singleton wird von allen Requests geteilt, bei ihm wird nur `@Context` gesetzt.
+A resource with `ServiceScope.PROTOTYPE` lives for exactly one request and may have request parameters as fields. A singleton is shared by all requests, only `@Context` is set on it.
 
-Filter in `osgi.jakartars.application.select`, `osgi.jakartars.extension.select` und `osgi.jakartars.whiteboard.target` beachten bei den Namen der Eigenschaften keine Groß- und Kleinschreibung, wie überall in OSGi.
+Filters in `osgi.jakartars.application.select`, `osgi.jakartars.extension.select` and `osgi.jakartars.whiteboard.target` ignore case in the names of the properties, as everywhere in OSGi.
 
-### Die Standardanwendung
+### The default application
 
-Resources ohne `osgi.jakartars.application.select` gehören zur Anwendung `.default` unter `/`. Ein eigener `Application`-Service mit dem Namen `.default` ersetzt sie. Das gilt auch, wenn dieser Service selbst nicht benutzt werden kann, etwa weil er fehlerhaft oder gesperrt ist: Seine Resources landen dann nicht stillschweigend in der eingebauten Anwendung, sondern sind nicht erreichbar, und der Grund steht im DTO. Die Spezifikation legt diesen Fall nicht fest.
+Resources without `osgi.jakartars.application.select` belong to the application `.default` under `/`. Your own `Application` service with the name `.default` replaces it. This also applies if this service itself cannot be used, for example because it is faulty or locked: its resources then do not silently end up in the built-in application, but cannot be reached, and the reason is in the DTO. The specification does not define this case.
 
-### `@Context` in eigenen Threads
+### `@Context` in your own threads
 
-Parameter einer Resource-Methode und Felder einer Instanz, die nur einen Request lang lebt, bekommen für `UriInfo`, `HttpHeaders`, `Request`, `SecurityContext`, `ResourceInfo` und `ContainerRequestContext` den Wert des Requests selbst. Er gilt in jedem Thread, auch in einem, den die Anwendung startet, und zwar bis die Antwort vollständig ist.
+Parameters of a resource method and fields of an instance that lives for only one request get the value of the request itself for `UriInfo`, `HttpHeaders`, `Request`, `SecurityContext`, `ResourceInfo` and `ContainerRequestContext`. It is valid in every thread, also in one that the application starts, until the response is complete.
 
-Was sich alle Requests teilen, also Singletons, Filter und andere Provider, bekommt einen Stellvertreter. Er findet den Request nur in dem Thread, der ihn bearbeitet, und in allem, was SJRWS selbst aufruft: Filter, Interceptors, `MessageBodyWriter`, `TimeoutHandler`, `CompletionCallback`, `ConnectionCallback` und das Schreiben von Events, egal welcher Thread sie sendet. In einem eigenen Thread der Anwendung meldet der Stellvertreter `IllegalStateException`. Wer dort Werte des Requests braucht, liest sie vorher aus oder nimmt sie als Parameter der Methode entgegen. Dasselbe gilt für `ResourceContext`, für Werte eines `ContextValueProvider` und für Objekte des Transports wie `HttpServletRequest`.
+Whatever all requests share, that is singletons, filters and other providers, gets a proxy. It finds the request only in the thread that processes it, and in everything that SJRWS calls itself: filters, interceptors, `MessageBodyWriter`, `TimeoutHandler`, `CompletionCallback`, `ConnectionCallback` and the writing of events, no matter which thread sends them. In a thread of the application's own, the proxy reports `IllegalStateException`. If you need values of the request there, read them beforehand or take them as parameters of the method. The same applies to `ResourceContext`, to values of a `ContextValueProvider` and to objects of the transport such as `HttpServletRequest`.
 
-### `@PostConstruct` und `@PreDestroy`
+### `@PostConstruct` and `@PreDestroy`
 
-Für Instanzen, die SJRWS selbst erzeugt, ruft es Methoden ohne Parameter mit `jakarta.annotation.PostConstruct` und `jakarta.annotation.PreDestroy` auf. Eine weitere Abhängigkeit braucht es dafür nicht.
+For instances that SJRWS creates itself, it calls methods without parameters that have `jakarta.annotation.PostConstruct` and `jakarta.annotation.PreDestroy`. No further dependency is needed for that.
 
-| Instanz | `@PostConstruct` | `@PreDestroy` |
+| Instance | `@PostConstruct` | `@PreDestroy` |
 |---|---|---|
-| Resource oder Sub-Resource aus einer Klasse, je Request | nach der Injektion, vor der Methode | sobald die Antwort vollständig ist, auch nach Fehlern und Abbrüchen |
-| Provider oder Feature aus `Application.getClasses()` | wenn die Anwendung eingerichtet wird | wenn die Anwendung ersetzt oder beendet ist und ihr letzter Request fertig ist |
+| Resource or sub-resource from a class, per request | after the injection, before the method | as soon as the response is complete, also after errors and aborts |
+| Provider or feature from `Application.getClasses()` | when the application is set up | when the application is replaced or ended and its last request is finished |
 
-Für OSGi-Services und für Instanzen aus `getSingletons()` gilt das nicht, ihren Lebenszyklus bestimmt, wer sie erzeugt hat.
+This does not apply to OSGi services and to instances from `getSingletons()`, their life cycle is determined by whoever created them.
 
 ## Servlet Whiteboard
 
-Mit `org.gecko.sjrws.server.servlet` läuft das REST Whiteboard im vorhandenen Servlet Whiteboard, zum Beispiel Apache Felix HTTP. Eigenschaften, die mit `osgi.http.whiteboard.` beginnen, werden an das Servlet weitergereicht. Damit lässt sich zum Beispiel ein Servlet-Kontext auswählen.
+With `org.gecko.sjrws.server.servlet`, the REST whiteboard runs in the existing Servlet Whiteboard, for example Apache Felix HTTP. Properties that start with `osgi.http.whiteboard.` are passed on to the servlet. This can be used, for example, to select a servlet context.
 
-Gibt es mehrere `HttpServiceRuntime`, wählt `osgi.http.whiteboard.target` in der Konfiguration des Whiteboards die gewünschten aus, zum Beispiel `(id=demowb)`. `osgi.jakartars.endpoint` nennt genau die Adressen der ausgewählten, und folgt ihnen, wenn sie sich ändern. Ohne den Filter sind es alle. Passt er auf keinen, gibt es keinen `JakartarsServiceRuntime`, bis ein passender erscheint, siehe [Konfiguration](./konfiguration#nur-bestimmte-transporte).
+If there are several `HttpServiceRuntime`, `osgi.http.whiteboard.target` in the configuration of the whiteboard selects the desired ones, for example `(id=demowb)`. `osgi.jakartars.endpoint` names exactly the addresses of the selected ones, and follows them when they change. Without the filter, it is all of them. If it matches none, there is no `JakartarsServiceRuntime` until a matching one appears, see [Configuration](./configuration#only-certain-transports).
 
-Teilt sich das Whiteboard den Container mit Servlets anderer, bekommt es mit `sjrws.context.path` einen eigenen Pfad und belegt dann nur diesen. TLS und Client-Zertifikate sind Sache des Containers, `sjrws.tls.*` wird hier abgelehnt. Das vom Container geprüfte Zertifikat liest die Anwendung aus `@Context HttpServletRequest` mit dem Attribut `jakarta.servlet.request.X509Certificate`.
+If the whiteboard shares the container with servlets of others, `sjrws.context.path` gives it a path of its own, and it then occupies only this path. TLS and client certificates are the container's business, `sjrws.tls.*` is rejected here. The application reads the certificate checked by the container from `@Context HttpServletRequest` with the attribute `jakarta.servlet.request.X509Certificate`.
 
 ### Sessions
 
-Jede Anwendung bekommt ein eigenes Servlet und einen eigenen Servlet-Kontext unter ihrem Pfad. Damit hat sie auch eigene Sessions: `invalidate()` beendet nur die Session dieser Anwendung. Die Anwendung an der Wurzel `/` liegt im Standardkontext des Containers.
+Every application gets its own servlet and its own servlet context under its path. With that it also has its own sessions: `invalidate()` ends only the session of this application. The application at the root `/` is in the default context of the container.
 
-Mit `sjrws.session.shared=true` teilen sich alle Anwendungen des Whiteboards einen Kontext und die Sessions. Das gilt auch, wenn die Konfiguration mit `osgi.http.whiteboard.context.select` einen Kontext vorgibt. Beides steht beim Start im Log. Eine Schwachstelle in einer Anwendung betrifft dann auch die Sessions der anderen.
+With `sjrws.session.shared=true`, all applications of the whiteboard share one context and the sessions. This also applies if the configuration specifies a context with `osgi.http.whiteboard.context.select`. Both are logged at startup. A vulnerability in one application then also affects the sessions of the others.
 
-- Für eine gemeinsame Anmeldung ist OpenID Connect der bessere Weg als gemeinsame Sessions.
-- Nach der Anmeldung sollte die Anwendung `HttpServletRequest.changeSessionId()` aufrufen. Sonst könnte jemand eine vorher bekannte Session-ID weiterverwenden (Session Fixation).
+- For a shared login, OpenID Connect is the better way than shared sessions.
+- After the login, the application should call `HttpServletRequest.changeSessionId()`. Otherwise someone could continue to use a session ID known beforehand (session fixation).
 
-::: warning Servlet-Filter gelten nur in ihrem Kontext
-Ein Servlet-Filter, etwa für die Anmeldung, wirkt ohne weitere Angabe nur im Standardkontext und damit **nicht** für Anwendungen mit eigenem Kontext. Er muss diese auswählen, zum Beispiel mit `osgi.http.whiteboard.context.select=(osgi.http.whiteboard.context.name=*)` für alle Kontexte. Sicherer ist ein `ContainerRequestFilter` zusammen mit `osgi.jakartars.extension.select`: Fehlt er, ist die Anwendung nicht erreichbar.
+::: warning Servlet filters apply only in their context
+Without further settings, a servlet filter, for example for the login, takes effect only in the default context and therefore **not** for applications with their own context. It must select them, for example with `osgi.http.whiteboard.context.select=(osgi.http.whiteboard.context.name=*)` for all contexts. A `ContainerRequestFilter` together with `osgi.jakartars.extension.select` is safer: if it is missing, the application cannot be reached.
 :::
