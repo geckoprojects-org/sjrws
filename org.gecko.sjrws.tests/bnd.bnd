@@ -1,3 +1,44 @@
+Bundle-Name: SJRWS - OSGi Tests
+Bundle-Description: Tests of the whiteboard, the client and the transports in an OSGi framework
+
+-buildpath: \
+	osgi.annotation;version=latest,\
+	org.osgi.framework;version=latest,\
+	jakarta.ws.rs-api;version=latest,\
+	org.osgi.service.cm;version=latest,\
+	org.osgi.service.jakartars;version=latest,\
+	org.osgi.service.servlet;version=latest,\
+	org.osgi.util.promise;version=latest,\
+	org.osgi.util.function;version=latest,\
+	org.osgi.util.tracker;version=latest,\
+	org.osgi.dto;version=latest,\
+	org.osgi.namespace.implementation;version=latest,\
+	org.osgi.namespace.service;version=latest,\
+	jakarta.servlet:jakarta.servlet-api;version=latest,\
+	jakarta.inject:jakarta.inject-api;version=latest,\
+	org.osgi.test.common;version=latest,\
+	org.osgi.test.junit5;version=latest,\
+	junit-jupiter-api;version=latest,\
+	junit-jupiter-params;version=latest,\
+	junit-platform-commons;version=latest,\
+	org.opentest4j;version=latest,\
+	org.apiguardian:apiguardian-api;version=latest,\
+	assertj-core;version=latest,\
+	org.gecko.sjrws.common;version=snapshot,\
+	org.gecko.sjrws.client;version=snapshot,\
+	org.gecko.sjrws.client.jdk;version=snapshot,\
+	org.gecko.sjrws.client.apache;version=snapshot,\
+	org.gecko.sjrws.client.jetty;version=snapshot,\
+	org.gecko.sjrws.client.netty;version=snapshot,\
+	org.gecko.sjrws.server;version=snapshot,\
+	org.gecko.sjrws.server.jdk;version=snapshot,\
+	org.gecko.sjrws.server.jetty;version=snapshot,\
+	org.gecko.sjrws.server.netty;version=snapshot,\
+	org.gecko.sjrws.server.servlet;version=snapshot,\
+	org.gecko.sjrws.whiteboard;version=snapshot,\
+	org.gecko.sjrws.inject;version=snapshot,\
+	org.gecko.sjrws.json.nano;version=snapshot
+
 # All test classes are in the main folder, so that the bundle is an ordinary one
 Test-Cases: ${classes;HIERARCHY_INDIRECTLY_ANNOTATED;org.junit.platform.commons.annotation.Testable;CONCRETE}
 Import-Package: \
@@ -7,3 +48,6 @@ Import-Package: \
 	*
 # the servlet API is optional, without a container the tests which need it are skipped
 -contract: !JakartaServlet
+
+# nothing of this project is published
+-releaserepo:

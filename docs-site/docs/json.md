@@ -35,7 +35,7 @@ public Map<String, Object> status() {
 | `org.geckoprojects.sjrws:org.gecko.sjrws.json.b` | the module of SJRWS |
 | `jakarta.json.bind:jakarta.json.bind-api:3.0.1` | API of JSON-B |
 | `jakarta.json:jakarta.json-api:2.1.3` | API of JSON-P |
-| `org.eclipse:yasson:3.0.5` | implements JSON-B |
+| `org.eclipse.yasson:yasson:3.0.5` | implements JSON-B |
 | `org.eclipse.parsson:parsson:1.1.9` | implements JSON-P |
 
 Parsson alone is not enough, it only knows JSON-P. In OSGi the two APIs find their implementation via the Service Loader. For that a Service Loader Mediator is needed in addition, for example `org.apache.aries.spifly.dynamic.bundle`.
@@ -49,7 +49,7 @@ The module `codec` reads and writes EMF objects with Eclipse Fennec Codec. It is
 - `@Context ResourceSet` supplies one `ResourceSet` per request. It is released as soon as the response is complete.
 - Needed are EMF, `org.eclipse.fennec.codec`, `.codec.api`, `.codec.metadata`, `org.eclipse.fennec.emf.osgi.metadata` and `.emf.osgi.component.minimal`.
 
-So far Fennec Codec exists only as a snapshot. Therefore the module is not part of releases of SJRWS and is built with `mvn verify -Pcodec`.
+So far Fennec Codec exists only as a snapshot. Therefore the module is not part of releases of SJRWS and is built separately, see [Tests and conformance](./tests).
 
 ## Custom types for `@Context`
 

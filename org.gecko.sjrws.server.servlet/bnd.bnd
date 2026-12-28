@@ -1,3 +1,29 @@
+Bundle-Name: SJRWS - Server Servlet
+Bundle-Description: Transport on a servlet container, in OSGi with the Servlet Whiteboard
+
+-buildpath: \
+	osgi.annotation;version=latest,\
+	org.osgi.framework;version=latest,\
+	jakarta.ws.rs-api;version=latest,\
+	org.gecko.sjrws.common;version=snapshot,\
+	org.gecko.sjrws.server;version=snapshot,\
+	jakarta.servlet:jakarta.servlet-api;version=latest,\
+	org.osgi.service.servlet;version=latest,\
+	org.osgi.namespace.implementation;version=latest
+
+-testpath: \
+	org.gecko.sjrws.server.tests;version=snapshot,\
+	org.gecko.sjrws.client;version=snapshot,\
+	org.gecko.sjrws.client.jdk;version=snapshot,\
+	org.eclipse.jetty.ee11:jetty-ee11-servlet;version=latest,\
+	org.eclipse.jetty:jetty-security;version=latest,\
+	org.eclipse.jetty:jetty-session;version=latest,\
+	org.eclipse.jetty:jetty-server;version=latest,\
+	org.eclipse.jetty:jetty-http;version=latest,\
+	org.eclipse.jetty:jetty-io;version=latest,\
+	org.eclipse.jetty:jetty-util;version=latest,\
+	org.slf4j:slf4j-api;version=latest
+
 Import-Package: \
 	jakarta.ws.rs*;${ws.rs.range},\
 	*

@@ -12,7 +12,7 @@ Contributions are welcome. The project is licensed under the [Eclipse Public Lic
 
 ## Rules for code
 
-- Java 25, Maven, bnd. Building and testing: `mvn verify`, see `README.md` and `docs-site/docs/tests.md`
+- Java 25, a bnd workspace built with Gradle. Building and testing: `./gradlew build`, see `README.md` and `docs-site/docs/tests.md`
 - Every fixed defect comes with a test which shows it before the fix
 - No new dependency without a decision. The goals are little memory, few threads and few bundles
 - Secure by default: an insecure setting has to be set on purpose and is documented

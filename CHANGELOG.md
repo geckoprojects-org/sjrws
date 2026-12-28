@@ -12,3 +12,6 @@ Erster Stand, noch kein Release.
 - konfigurierbare Clients in OSGi und `osgi.jakartars.client.select`
 - optionale Module: `json.nano`, `json.b`, `inject`, `codec`
 - Ergebnisse des Reviews vor dem ersten Release: `docs/review.md`
+- Pakete und Bundles heißen `org.gecko.sjrws.*`, die PIDs `org.gecko.sjrws.whiteboard` und `org.gecko.sjrws.client`
+- der Build ist ein bnd-Workspace mit Gradle; der Maven-Build liegt auf dem Branch `maven`
+- bnd-Libraries `geckoSJRWS` (Workspace) sowie `enableSJRWS` und `enableSJRWSClient` (Projekt)

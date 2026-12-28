@@ -1,0 +1,68 @@
+# The workspace: coordinates, Java version, libraries of bnd and the repository with the dependencies.
+# Where a release goes is in release.bnd.
+
+# one place for the coordinates: gradle.properties, which Gradle reads too
+-include: ${workspace}/gradle.properties
+
+-library: \
+	fennec,\
+	fennecTest
+
+base-version: 0.1.0
+
+javac.source: 25
+javac.target: 25
+
+-require-bnd: "(version>=7.5.0)"
+
+# No module-info: the bundles are not tested as modules. The library of Fennec switches it on, and
+# bnd has no way to take an instruction back; a value without a module name has that effect.
+-jpms-module-info: ,
+
+# as the Maven build did: the same bytes for the same sources
+-noextraheaders: true
+-reproducible: true
+
+# Jakarta REST 4.0 and 5.0 are both supported
+ws.rs.range: version="[4.0,6)"
+# the version of the API which the feature files name
+ws.rs.version: 4.0.0
+
+-plugin.5.Central: \
+	aQute.bnd.repository.maven.provider.MavenBndRepository; \
+		snapshotUrl="https://central.sonatype.com/repository/maven-snapshots/"; \
+		releaseUrl=https://repo.maven.apache.org/maven2/; \
+		index=${.}/central.mvn; \
+		readOnly=true; \
+		poll.time=-1; \
+		name="Central"
+
+github-orga:    ${github_org}
+github-project: ${github_repository}
+-groupid:       ${maven_group_id}
+
+Bundle-Vendor: Data In Motion
+Bundle-License: EPL-2.0;description="Eclipse Public License 2.0";link="https://www.eclipse.org/legal/epl-2.0/"
+Bundle-Developers: \
+	jalbert; \
+		name="Juergen Albert"; \
+		organization="Data In Motion"; \
+		organizationUrl="https://www.datainmotion.com"; \
+		roles="architect,developer", \
+	mhoffmann; \
+		name="Mark Hoffmann"; \
+		organization="Data In Motion"; \
+		organizationUrl="https://www.datainmotion.com"; \
+		roles="developer,architect"
+
+# only needed by the build: bnd turns the annotations into component descriptions
+-buildpath.sjrws: \
+	org.osgi.service.component;version=latest
+
+# files which are in no package, as the services for java.util.ServiceLoader
+-includeresource.metainf: ${if;${isdir;${basedir}/src/META-INF};META-INF=${basedir}/src/META-INF}
+
+# the sources are published in a JAR of their own
+-sources: false
+
+Bundle-Copyright: Data In Motion and others

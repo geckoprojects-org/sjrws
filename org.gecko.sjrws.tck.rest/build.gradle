@@ -1,0 +1,146 @@
+// The TCK of Jakarta RESTful Web Services, 4.0 by default:
+//
+//   ./gradlew :org.gecko.sjrws.tck.rest:tck
+//   ./gradlew :org.gecko.sjrws.tck.rest:tck -Ptck.transport=jetty -Ptck.client=jetty
+//   ./gradlew :org.gecko.sjrws.tck.rest:tck -Ptck5
+//
+// tck.transport is jdk, jetty, netty or servlet, tck.client is jdk, apache, jetty or netty.
+// The class path is made here and not in bnd.bnd, because it depends on these choices.
+
+plugins {
+    id 'org.gradle.test-retry' version '1.6.2'
+}
+
+def transport = findProperty('tck.transport') ?: 'jdk'
+def client = findProperty('tck.client') ?: 'jdk'
+def tck5 = project.hasProperty('tck5')
+def tckVersion = tck5 ? '5.0.0-M2' : '4.0.1'
+def apiVersion = tck5 ? '5.0.0-M2' : '4.0.0'
+def jettyVersion = '12.1.16'
+def nettyVersion = '4.2.22.Final'
+
+def bundles = ['common', 'server', 'client', "server.${transport}", "client.${client}", 'json.b']
+        .collect { "org.gecko.sjrws.${it}" }
+
+configurations {
+    tck { transitive = false }
+    // the JARs which the signature test compares with
+    signature { transitive = false }
+}
+
+dependencies {
+    tck "jakarta.ws.rs:jakarta-restful-ws-tck:${tckVersion}"
+    signature "jakarta.ws.rs:jakarta.ws.rs-api:${apiVersion}"
+    signature 'jakarta.xml.bind:jakarta.xml.bind-api:4.0.6'
+    if (tck5) {
+        signature 'jakarta.cdi:jakarta.cdi-api:5.0.0'
+        signature 'jakarta.inject:jakarta.inject-api:2.0.1'
+        testImplementation 'jakarta.cdi:jakarta.cdi-api:5.0.0'
+    }
+
+    bundles.each { bundle ->
+        testImplementation files("${rootDir}/${bundle}/generated/${bundle}.jar")
+    }
+    if (transport == 'servlet') {
+        // for the transport of the tests of server.servlet, see the class path of the task "tck"
+        testImplementation "org.eclipse.jetty.ee11:jetty-ee11-servlet:${jettyVersion}"
+    }
+    if (transport == 'jetty') {
+        testImplementation "org.eclipse.jetty:jetty-server:${jettyVersion}"
+    }
+    if (transport == 'netty') {
+        testImplementation "io.netty:netty-codec-http:${nettyVersion}"
+    }
+    if (client == 'apache') {
+        testImplementation 'org.apache.httpcomponents.client5:httpclient5:5.7'
+    }
+    if (client == 'jetty') {
+        testImplementation "org.eclipse.jetty:jetty-client:${jettyVersion}"
+        testImplementation "org.eclipse.jetty.compression:jetty-compression-gzip:${jettyVersion}"
+    }
+    if (client == 'netty') {
+        testImplementation "io.netty:netty-codec-http:${nettyVersion}"
+        testImplementation "io.netty:netty-handler-proxy:${nettyVersion}"
+    }
+
+    testImplementation "jakarta.ws.rs:jakarta.ws.rs-api:${apiVersion}"
+    testImplementation "jakarta.ws.rs:jakarta-restful-ws-tck:${tckVersion}"
+    testImplementation 'org.jboss.arquillian.junit5:arquillian-junit5-container:1.10.2.Final'
+    testImplementation 'org.junit.platform:junit-platform-launcher:1.14.2'
+    testImplementation 'commons-httpclient:commons-httpclient:3.1'
+    testImplementation 'org.hamcrest:hamcrest:2.2'
+    testImplementation('jakarta.tck:sigtest-maven-plugin:2.2') { transitive = false }
+    testImplementation 'jakarta.annotation:jakarta.annotation-api:3.0.0'
+    testImplementation 'jakarta.activation:jakarta.activation-api:2.1.3'
+    testImplementation 'jakarta.inject:jakarta.inject-api:2.0.1'
+    testImplementation 'jakarta.servlet:jakarta.servlet-api:6.1.0'
+    testImplementation 'jakarta.xml.bind:jakarta.xml.bind-api:4.0.6'
+    testImplementation 'jakarta.json.bind:jakarta.json.bind-api:3.0.1'
+    testImplementation 'jakarta.json:jakarta.json-api:2.1.3'
+    testImplementation 'org.eclipse.yasson:yasson:3.0.5'
+    testImplementation 'org.eclipse.parsson:parsson:1.1.9'
+}
+
+// the bundles of the other projects, which the class path above names as files
+def builtBundles = bundles.collect { ":${it}:jar" }
+if (transport == 'servlet') {
+    builtBundles += ':org.gecko.sjrws.server.servlet:testClasses'
+}
+tasks.named('compileTestJava') { dependsOn builtBundles }
+
+// Gradle only looks for tests in folders, so the classes of the TCK are unpacked
+// Sync and not Copy: the classes of the other version of the TCK must not stay
+def unpackTck = tasks.register('unpackTck', Sync) {
+    from { zipTree(configurations.tck.singleFile) }
+    include '**/*.class'
+    into layout.buildDirectory.dir('tck-classes')
+}
+
+// the ordinary build does not run the TCK
+test { enabled = false }
+
+tasks.register('tck', Test) {
+    description = 'Runs the TCK of Jakarta RESTful Web Services'
+    group = 'verification'
+    dependsOn unpackTck, tasks.named('testClasses')
+    testClassesDirs = files(unpackTck)
+    classpath = sourceSets.test.runtimeClasspath
+    if (transport == 'servlet') {
+        // The transport of the bundle cannot start a container. The one of its tests can, and it has to
+        // come first: the ServiceLoader takes the first transport it finds.
+        classpath = files("${rootDir}/org.gecko.sjrws.server.servlet/bin_test") + classpath
+    }
+    useJUnitPlatform {
+        // the security tests need users of a container, the others are for servlet containers and JAXB
+        excludeTags 'servlet', 'security', 'xml_binding'
+    }
+    include '**/*IT.class', '**/*IT*.class'
+    if (tck5) {
+        // need a CDI container and an implementation of Bean Validation
+        exclude '**/spec/context/cdi/**', '**/spec/validation/**'
+    }
+    // Every process has a port of its own: SjrwsPorts claims one and sets webServerPort
+    maxParallelForks = 8
+    forkEvery = 0
+    // Gradle gives a test process 512 MiB, which the signature test and the large entities do not get by with
+    maxHeapSize = '2g'
+    def jdkBundle = layout.buildDirectory.dir('jdk-bundle').get().asFile
+    systemProperty 'signature.sigTestClasspath', (configurations.signature.files
+            + ['java.base', 'java.rmi', 'java.sql', 'java.naming'].collect { new File(jdkBundle, it) }).join(File.pathSeparator)
+    systemProperty 'jimage.dir', jdkBundle
+    systemProperty 'webServerHost', 'localhost'
+    systemProperty 'servlet_adaptor', 'org.gecko.sjrws'
+    systemProperty 'user', 'j2ee'
+    systemProperty 'password', 'j2ee'
+    systemProperty 'authuser', 'javajoe'
+    systemProperty 'authpassword', 'javajoe'
+    reports.junitXml.outputLocation = layout.buildDirectory.dir('test-reports/tck')
+    reports.html.outputLocation = layout.buildDirectory.dir('reports/tck')
+    // A few tests of the TCK race against the server, for example "the future must not be done yet".
+    // They get a second chance; more than a few failures are no race.
+    retry {
+        maxRetries = 1
+        maxFailures = 10
+    }
+    testLogging { events 'failed' }
+}

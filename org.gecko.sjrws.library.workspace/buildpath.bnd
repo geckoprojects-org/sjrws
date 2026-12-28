@@ -1,0 +1,66 @@
+# What the repository of the library offers. Nothing is compiled here: the build path only makes bnd
+# write the Maven coordinates of these bundles, see "mavendeps" in bnd.bnd.
+
+# SJRWS itself
+-buildpath: \
+	org.gecko.sjrws.common;version=snapshot,\
+	org.gecko.sjrws.server;version=snapshot,\
+	org.gecko.sjrws.server.jdk;version=snapshot,\
+	org.gecko.sjrws.server.jetty;version=snapshot,\
+	org.gecko.sjrws.server.netty;version=snapshot,\
+	org.gecko.sjrws.server.servlet;version=snapshot,\
+	org.gecko.sjrws.whiteboard;version=snapshot,\
+	org.gecko.sjrws.client;version=snapshot,\
+	org.gecko.sjrws.client.jdk;version=snapshot,\
+	org.gecko.sjrws.client.apache;version=snapshot,\
+	org.gecko.sjrws.client.jetty;version=snapshot,\
+	org.gecko.sjrws.client.netty;version=snapshot,\
+	org.gecko.sjrws.inject;version=snapshot,\
+	org.gecko.sjrws.json.nano;version=snapshot,\
+	org.gecko.sjrws.json.b;version=snapshot,\
+	org.gecko.sjrws.library.project;version=snapshot
+
+# needed by every variant
+-buildpath.api: \
+	jakarta.ws.rs-api;version=latest,\
+	org.osgi.util.function;version=1.2.0,\
+	org.osgi.util.promise;version=latest
+
+# needed by inject, json.nano, json.b and server.servlet
+-buildpath.addons: \
+	jakarta.inject:jakarta.inject-api;version=latest,\
+	com.grack:nanojson;version=latest,\
+	jakarta.json:jakarta.json-api;version=latest,\
+	jakarta.json.bind:jakarta.json.bind-api;version=latest,\
+	org.eclipse.yasson:yasson;version=latest,\
+	org.eclipse.parsson:parsson;version=latest,\
+	jakarta.servlet:jakarta.servlet-api;version=latest
+
+# the libraries of the transports which are not the ones of the JDK
+-buildpath.jetty: \
+	org.eclipse.jetty:jetty-server;version=latest,\
+	org.eclipse.jetty:jetty-client;version=latest,\
+	org.eclipse.jetty:jetty-alpn-client;version=latest,\
+	org.eclipse.jetty:jetty-http;version=latest,\
+	org.eclipse.jetty:jetty-io;version=latest,\
+	org.eclipse.jetty:jetty-util;version=latest,\
+	org.eclipse.jetty.compression:jetty-compression-common;version=latest,\
+	org.eclipse.jetty.compression:jetty-compression-gzip;version=latest,\
+	org.slf4j:slf4j-api;version=latest
+-buildpath.netty: \
+	io.netty:netty-buffer;version=latest,\
+	io.netty:netty-codec-base;version=latest,\
+	io.netty:netty-codec-compression;version=latest,\
+	io.netty:netty-codec-http;version=latest,\
+	io.netty:netty-codec-socks;version=latest,\
+	io.netty:netty-common;version=latest,\
+	io.netty:netty-handler;version=latest,\
+	io.netty:netty-handler-proxy;version=latest,\
+	io.netty:netty-resolver;version=latest,\
+	io.netty:netty-transport;version=latest,\
+	io.netty:netty-transport-classes-epoll;version=latest,\
+	io.netty:netty-transport-native-unix-common;version=latest
+-buildpath.apache: \
+	org.apache.httpcomponents.client5:httpclient5;version=latest,\
+	org.apache.httpcomponents.core5:httpcore5;version=latest,\
+	org.apache.httpcomponents.core5:httpcore5-h2;version=latest

@@ -1,0 +1,15 @@
+Bundle-Name: SJRWS - Bnd Workspace Library
+Bundle-Description: Bnd workspace library of SJRWS: '-library: geckoSJRWS' in a workspace adds a \
+	repository with the bundles of SJRWS in the version of this build and the bundles they need at run time
+
+-resourceonly: true
+-include: ${.}/buildpath.bnd
+# one line "group:artifact:version" for everything on the build path, which becomes the index of the repository
+mavendeps: ${sjoin;\n; ${template;-maven-dependencies;${@}}}
+
+-includeresource: {resources}
+
+Provide-Capability: \
+	bnd.library; \
+		bnd.library = geckoSJRWS; \
+		path        = template

@@ -1,4 +1,52 @@
+Bundle-Name: SJRWS - Tests of the Codec module
+Bundle-Description: Tests of the codec module in an OSGi framework
+
+-buildpath: \
+	osgi.annotation;version=latest,\
+	org.osgi.framework;version=latest,\
+	jakarta.ws.rs-api;version=latest,\
+	org.osgi.service.jakartars;version=latest,\
+	org.osgi.service.cm;version=latest,\
+	org.osgi.namespace.implementation;version=latest,\
+	org.osgi.namespace.service;version=latest,\
+	jakarta.inject:jakarta.inject-api;version=latest,\
+	org.osgi.test.common;version=latest,\
+	org.osgi.test.junit5;version=latest,\
+	junit-jupiter-api;version=latest,\
+	junit-jupiter-params;version=latest,\
+	junit-platform-commons;version=latest,\
+	org.opentest4j;version=latest,\
+	org.apiguardian:apiguardian-api;version=latest,\
+	assertj-core;version=latest,\
+	org.osgi.util.promise;version=latest,\
+	org.osgi.util.function;version=latest,\
+	org.osgi.util.tracker;version=latest,\
+	org.osgi.dto;version=latest,\
+	org.gecko.sjrws.common;version=snapshot,\
+	org.gecko.sjrws.client;version=snapshot,\
+	org.gecko.sjrws.client.jdk;version=snapshot,\
+	org.gecko.sjrws.server;version=snapshot,\
+	org.gecko.sjrws.server.jdk;version=snapshot,\
+	org.gecko.sjrws.whiteboard;version=snapshot,\
+	org.gecko.sjrws.codec;version=snapshot,\
+	com.fasterxml.jackson.core:jackson-annotations;version=latest,\
+	org.eclipse.emf:org.eclipse.emf.common;version=latest,\
+	org.eclipse.emf:org.eclipse.emf.ecore.xmi;version=latest,\
+	org.eclipse.emf:org.eclipse.emf.ecore;version=latest,\
+	org.eclipse.fennec.codec:org.eclipse.fennec.codec.api;version=latest,\
+	org.eclipse.fennec.codec:org.eclipse.fennec.codec.metadata;version=latest,\
+	org.eclipse.fennec.codec:org.eclipse.fennec.codec;version=latest,\
+	org.eclipse.fennec.emf:org.eclipse.fennec.emf.osgi.api;version=latest,\
+	org.eclipse.fennec.emf:org.eclipse.fennec.emf.osgi.metadata;version=latest,\
+	org.osgi:org.osgi.service.condition;version=latest,\
+	org.osgi:org.osgi.util.converter;version=latest,\
+	tools.jackson.core:jackson-core;version=latest,\
+	tools.jackson.core:jackson-databind;version=latest
+
 Test-Cases: ${classes;HIERARCHY_INDIRECTLY_ANNOTATED;org.junit.platform.commons.annotation.Testable;CONCRETE}
 Import-Package: \
 	jakarta.ws.rs*;${ws.rs.range},\
 	*
+
+# nothing of this project is published
+-releaserepo:

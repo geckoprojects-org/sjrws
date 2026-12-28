@@ -1,0 +1,54 @@
+// The tests which every transport has to pass are in a project of their own. A transport runs
+// them together with its own tests.
+def sharedTests = [
+    'org.gecko.sjrws.client.jdk'    : 'org.gecko.sjrws.client.tests',
+    'org.gecko.sjrws.client.apache' : 'org.gecko.sjrws.client.tests',
+    'org.gecko.sjrws.client.jetty'  : 'org.gecko.sjrws.client.tests',
+    'org.gecko.sjrws.client.netty'  : 'org.gecko.sjrws.client.tests',
+    'org.gecko.sjrws.server.jdk'    : 'org.gecko.sjrws.server.tests',
+    'org.gecko.sjrws.server.jetty'  : 'org.gecko.sjrws.server.tests',
+    'org.gecko.sjrws.server.netty'  : 'org.gecko.sjrws.server.tests',
+    'org.gecko.sjrws.server.servlet': 'org.gecko.sjrws.server.tests',
+]
+
+// The module for Fennec Codec depends on snapshots of another project. It is only built with -Pcodec, so
+// that a snapshot which does not fit cannot stop the rest. (bnd_exclude in gradle.properties does not help:
+// bnd adds every project which depends on an included one.)
+def codecProjects = ['org.gecko.sjrws.codec', 'org.gecko.sjrws.codec.tests']
+
+subprojects {
+    apply plugin: 'java'
+
+    if (name in codecProjects && !rootProject.hasProperty('codec')) {
+        tasks.configureEach { enabled = false }
+    }
+
+    repositories {
+        mavenCentral()
+    }
+
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.14.2'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.14.2'
+    }
+
+    test {
+        useJUnitPlatform()
+        // proves that everything works without OSGi; the codec module only makes sense in OSGi
+        if (project.name != 'org.gecko.sjrws.codec') {
+            classpath = classpath.filter { !it.name.startsWith('org.osgi.') && !it.name.startsWith('osgi.') }
+        }
+        // The server of the JDK reads its limits once for the whole virtual machine. Without this the
+        // first test would set the time for a request, and the test of slow clients would take as long.
+        systemProperty 'sun.net.httpserver.maxReqTime', '2'
+    }
+
+    def shared = sharedTests[project.name]
+    if (shared != null) {
+        evaluationDependsOn(":${shared}")
+        test {
+            dependsOn ":${shared}:classes"
+            testClassesDirs += project(":${shared}").sourceSets.main.output.classesDirs
+        }
+    }
+}

@@ -1,0 +1,5 @@
+# For a bundle which calls other services with the Jakarta REST client. Only APIs: the bundle of the
+# client exports the API of the OSGi specification (org.osgi.service.jakartars.client).
+-buildpath.sjrws.client: \
+	jakarta.ws.rs-api;version=latest,\
+	org.gecko.sjrws.client;version=latest

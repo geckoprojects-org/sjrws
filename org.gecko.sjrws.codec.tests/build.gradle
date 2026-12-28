@@ -1,0 +1,16 @@
+// The tests run in an OSGi framework. Each bndrun is resolved into the
+// build folder and run from there, so the bndruns in the repository carry no -runbundles.
+['jdk'].each { name ->
+    def resolve = tasks.named("resolve.${name}") {
+        outputBndrun = layout.buildDirectory.file("${name}.bndrun")
+        // resolves against the manifests of bundles of other projects, which Gradle does not see as inputs
+        outputs.upToDateWhen { false }
+    }
+    tasks.named("testrun.${name}") {
+        bndrun = resolve.flatMap { it.outputBndrun }
+        outputs.upToDateWhen { false }
+    }
+    tasks.named('testOSGi') { dependsOn "testrun.${name}" }
+}
+// there is no test.bndrun: only the bndruns above run
+tasks.named('testOSGi') { actions.clear() }

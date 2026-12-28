@@ -1,0 +1,60 @@
+# Where a release goes. Jenkins runs "./gradlew release" (see Jenkinsfile), nobody else needs this file.
+#
+# The library of Fennec (-library: fennec) brings the mechanics: DO_RELEASE decides the version of every
+# bundle (unset: <timestamp>-SNAPSHOT and x.y.z-SNAPSHOT in Maven; true: the bare version), and with
+# GPG_PASSPHRASE it adds the repository "Sonatype" and signs.
+#
+#   snapshot without GPG_PASSPHRASE   Release            DIM Nexus, dim-snapshot
+#   snapshot with GPG_PASSPHRASE      Sonatype, Release  snapshot repository of Maven Central and dim-snapshot
+#   DO_RELEASE=true                   Release, Dist      dim-release and the folder dist/bundles
+#   and NEXUS_RELEASE=false           Dist               only dist/bundles, to try a release
+#
+# A release for Maven Central is written, signed, to dist/bundles. .github/scripts/sonatype-upload.sh
+# uploads the folder to the Central Portal as one deployment for all bundles.
+
+-plugin.7.Release: \
+	aQute.bnd.repository.maven.provider.MavenBndRepository;\
+		releaseUrl  = https://devel.data-in-motion.biz/nexus/repository/dim-release/;\
+		snapshotUrl = https://devel.data-in-motion.biz/nexus/repository/dim-snapshot/;\
+		name        = 'Release'
+
+# git and the bnd workspace ignore this folder
+dist: ${workspace}/dist/bundles
+-plugin.8.Dist: \
+	aQute.bnd.repository.maven.provider.MavenBndRepository;\
+		releaseUrl        = ${fileuri;${dist}};\
+		snapshotUrl       = ${fileuri;${dist}};\
+		noupdateOnRelease = true;\
+		name              = 'Dist'
+
+-releaserepo: ${if;${env;DO_RELEASE;};${if;${env;NEXUS_RELEASE;true};Release,}Dist;${if;${env;GPG_PASSPHRASE;};${if;${maven-central};Sonatype,Release;Release};Release}}
+
+# What is published with a bundle. Maven Central wants Javadoc; bnd calls javadoc without a class path,
+# and javadoc then writes nothing, so the class path of the project is named here. With GPG_PASSPHRASE
+# the files are signed. A project which sets the instruction itself has to repeat this (features).
+sjrws.sign.on: sign;passphrase='${env;GPG_PASSPHRASE}',
+sjrws.sign: ${if;${env;GPG_PASSPHRASE;};${sjrws.sign.on}}
+sjrws.release: pom,${sjrws.sign}javadoc;-classpath="${project.buildpath}"
+-maven-release: ${sjrws.release}
+
+# No login is in the repository. bnd reads ~/.bnd/connection-settings.xml and ~/.m2/settings.xml if they
+# exist, and Jenkins hands the logins over in the environment. Unset, the two servers have no effect.
+-connection-settings: \
+	-bnd,\
+	-maven,\
+	server; \
+		id=devel.data-in-motion.biz; \
+		username="${env;NEXUS_USERNAME;}"; \
+		password="${env;NEXUS_PASSWORD;}",\
+	server; \
+		id=production.portal.central.sonatype.com; \
+		username="${env;CS_USERNAME;}"; \
+		password="${env;CS_PASSWORD;}",\
+	server; \
+		id=central.sonatype.com; \
+		username="${env;CS_USERNAME;}"; \
+		password="${env;CS_PASSWORD;}"
+
+# The keyring is the one of the Jenkins node (GNUPGHOME), the passphrase comes in GPG_PASSPHRASE.
+# Without GPG_KEY_ID gpg takes its default key.
+gpg: gpg ${if;${env;GPG_KEY_ID;};--local-user ${env;GPG_KEY_ID}} --pinentry-mode loopback --batch

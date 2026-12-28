@@ -1,0 +1,23 @@
+Bundle-Name: SJRWS - Features
+Bundle-Description: OSGi features (Feature Service 1.0) to install SJRWS, one JSON file for each variant
+
+# The feature files are published as Maven artifacts of type json, with the name of the file as classifier:
+#
+#   org.geckoprojects.sjrws:org.gecko.sjrws.features:json:server-jdk:0.1.0-SNAPSHOT
+#
+# The braces make bnd replace the macros in the files. The JAR of the project holds the same files.
+-resourceonly: true
+-includeresource: {features}
+
+# the versions in the feature files are the ones of this build
+project.version: ${base-version}${if;${env;DO_RELEASE;};;-SNAPSHOT}
+
+# The whole instruction, bnd does not merge it: first what cnf/ext/release.bnd sets for every project
+-maven-release: \
+	${sjrws.release},\
+	archive;path="{features/servlet-whiteboard.json}";classifier=servlet-whiteboard,\
+	archive;path="{features/server-jdk.json}";classifier=server-jdk,\
+	archive;path="{features/client.json}";classifier=client,\
+	archive;path="{features/json-nano.json}";classifier=json-nano,\
+	archive;path="{features/inject.json}";classifier=inject,\
+	archive;path="{features/launch-jdk.json}";classifier=launch-jdk
