@@ -27,7 +27,7 @@ get jakarta.ws.rs:jakarta.ws.rs-api:4.0.0 "$work/sjrws"
 get org.osgi:org.osgi.service.component:1.5.1 "$work/sjrws"
 cp "$work"/all/org.apache.felix.configadmin* "$work"/all/org.apache.felix.scr* "$work/sjrws"
 for module in common client client.jdk server server.jdk whiteboard; do
-	cp ../org.eclipse.osgitech.sjrws.$module/target/org.eclipse.osgitech.sjrws.$module-*[TS0-9].jar "$work/sjrws"
+	cp ../org.gecko.sjrws.$module/target/org.gecko.sjrws.$module-*[TS0-9].jar "$work/sjrws"
 done
 cp app/target/perf.app-1.0.0.jar "$work/sjrws/zz-app.jar"
 cp app/target/perf.app-1.0.0.jar "$work/jersey/zz-app.jar"
@@ -49,5 +49,5 @@ measure() { # stack port base configuration...
 	echo "end: $(curl -s -m 20 "$url/perf/stats?gc=true" || echo 'the server is gone')"
 	$engine stop -t 3 "$name" > /dev/null 2>&1 || true
 }
-measure sjrws 18091 "" org.eclipse.osgitech.sjrws.whiteboard sjrws.port=18091
+measure sjrws 18091 "" org.gecko.sjrws.whiteboard sjrws.port=18091
 measure jersey 18092 /rest JakartarsWhiteboardComponent jersey.port=18092

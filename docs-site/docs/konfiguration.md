@@ -6,8 +6,8 @@ Diese Seite ist die Referenz für alle Einstellungen von SJRWS: Namen, Standardw
 
 | Variante | Ort der Einstellungen |
 |---|---|
-| Server im OSGi Whiteboard | Konfiguration mit der PID `org.eclipse.osgitech.sjrws.whiteboard` |
-| Benannter Client in OSGi | je Client eine Konfiguration der Factory-PID `org.eclipse.osgitech.sjrws.client` |
+| Server im OSGi Whiteboard | Konfiguration mit der PID `org.gecko.sjrws.whiteboard` |
+| Benannter Client in OSGi | je Client eine Konfiguration der Factory-PID `org.gecko.sjrws.client` |
 | Server ohne OSGi | `SeBootstrap.Configuration`, siehe [Ohne OSGi](#ohne-osgi) |
 | `RestServlet` in einem Servlet-Container | Init-Parameter des Servlets und `Application.getProperties()`. Init-Parameter haben Vorrang |
 | Client ohne OSGi | `ClientBuilder.property(...)` und die Methoden des Builders |
@@ -27,14 +27,14 @@ Was bei einem ungültigen Wert passiert:
 | Wo | Folge |
 |---|---|
 | Whiteboard, erste Konfiguration | Die Komponente wird nicht aktiv, es gibt keinen Server und keinen `JakartarsServiceRuntime`. Die Meldung steht im Log von Declarative Services |
-| Whiteboard, geänderte Konfiguration | Der Server läuft mit der vorherigen weiter. Im Log steht `ERROR`: `The new configuration of org.eclipse.osgitech.sjrws.whiteboard is not valid, the previous one is kept: …` |
+| Whiteboard, geänderte Konfiguration | Der Server läuft mit der vorherigen weiter. Im Log steht `ERROR`: `The new configuration of org.gecko.sjrws.whiteboard is not valid, the previous one is kept: …` |
 | Benannter Client in OSGi | Den Client gibt es nicht als Service. Er steht mit der Meldung im DTO des `JakartarsClientRuntime` und im Log, siehe [Clients](./osgi-client#fehler-finden) |
 | `SeBootstrap.start` | Die zurückgegebene `CompletionStage` endet mit der `IllegalArgumentException` |
 | `ClientBuilder.build()` | wirft die `IllegalArgumentException` |
 
 ## Server
 
-Die Namen sind Konstanten in `org.eclipse.osgitech.sjrws.server.transport.ServerOptions` im Bundle `server`.
+Die Namen sind Konstanten in `org.gecko.sjrws.server.transport.ServerOptions` im Bundle `server`.
 
 ### Adresse und Pfad
 
@@ -209,14 +209,14 @@ Ein `RestServlet` in einem Servlet-Container liest dieselben Namen aus seinen In
 
 ### Mit OSGi
 
-Dieselben Namen stehen in der Konfiguration mit der PID `org.eclipse.osgitech.sjrws.whiteboard`, siehe [Whiteboard](./osgi) und die Beispiele unter [Betrieb](./betrieb#varianten).
+Dieselben Namen stehen in der Konfiguration mit der PID `org.gecko.sjrws.whiteboard`, siehe [Whiteboard](./osgi) und die Beispiele unter [Betrieb](./betrieb#varianten).
 
 - Eigenschaften, deren Name nicht mit `sjrws.`, `.`, `service.` oder `component.` beginnt, veröffentlicht das Whiteboard als Service Properties am `JakartarsServiceRuntime`. Damit wählt `osgi.jakartars.whiteboard.target` ein Whiteboard aus. Die `sjrws.*`-Eigenschaften werden nie veröffentlicht, denn sie können Passwörter enthalten und jedes Bundle kann Service Properties lesen.
 - Ändern sich nur diese veröffentlichten Eigenschaften, läuft der Server weiter. Jede Änderung an `sjrws.*` startet ihn neu.
 
 ## TLS
 
-Die Einstellungen sind für Server und Client gleich, nur der Präfix unterscheidet sich: `sjrws.tls.` für den Server und `sjrws.client.tls.` für den Client. Gelesen werden sie von `org.eclipse.osgitech.sjrws.spi.TlsOptions` im Bundle `common`. Beispiele und der Zugriff auf Client-Zertifikate stehen unter [TLS](./tls).
+Die Einstellungen sind für Server und Client gleich, nur der Präfix unterscheidet sich: `sjrws.tls.` für den Server und `sjrws.client.tls.` für den Client. Gelesen werden sie von `org.gecko.sjrws.spi.TlsOptions` im Bundle `common`. Beispiele und der Zugriff auf Client-Zertifikate stehen unter [TLS](./tls).
 
 | Eigenschaft | Standard | Bereich | Bedeutung |
 |---|---|---|---|
@@ -255,7 +255,7 @@ Die Passwörter bleiben nach dem Laden nicht im Speicher des Servers.
 
 ## Client {#client}
 
-Die Namen sind Konstanten in `org.eclipse.osgitech.sjrws.client.transport.ClientOptions` im Bundle `client`.
+Die Namen sind Konstanten in `org.gecko.sjrws.client.transport.ClientOptions` im Bundle `client`.
 
 | Eigenschaft | Standard | Bereich | Bedeutung |
 |---|---|---|---|
@@ -378,10 +378,10 @@ SJRWS besteht in OSGi aus Komponenten für Declarative Services. Der Name einer 
 
 | Komponente | Bundle | PID | Konfiguration | Braucht |
 |---|---|---|---|---|
-| `org.eclipse.osgitech.sjrws.whiteboard.Whiteboard` | `whiteboard` | `org.eclipse.osgitech.sjrws.whiteboard` | Pflicht (`REQUIRE`), darf leer sein | einen `ServerTransport`, den `RuntimeDelegate` aus `common` |
-| `org.eclipse.osgitech.sjrws.client.osgi.ClientConfiguration` | `client` | Factory-PID `org.eclipse.osgitech.sjrws.client` | Pflicht (`REQUIRE`), je Konfiguration ein Client | `ClientWhiteboard` |
-| `org.eclipse.osgitech.sjrws.client.osgi.ClientWhiteboard` | `client` | keine | keine | den `RuntimeDelegate`. Registriert `ClientBuilder`, `Client` und `JakartarsClientRuntime` |
-| `org.eclipse.osgitech.sjrws.server.servlet.WhiteboardTransports` | `server.servlet` | keine | keine | mindestens einen `HttpServiceRuntime` |
+| `org.gecko.sjrws.whiteboard.Whiteboard` | `whiteboard` | `org.gecko.sjrws.whiteboard` | Pflicht (`REQUIRE`), darf leer sein | einen `ServerTransport`, den `RuntimeDelegate` aus `common` |
+| `org.gecko.sjrws.client.osgi.ClientConfiguration` | `client` | Factory-PID `org.gecko.sjrws.client` | Pflicht (`REQUIRE`), je Konfiguration ein Client | `ClientWhiteboard` |
+| `org.gecko.sjrws.client.osgi.ClientWhiteboard` | `client` | keine | keine | den `RuntimeDelegate`. Registriert `ClientBuilder`, `Client` und `JakartarsClientRuntime` |
+| `org.gecko.sjrws.server.servlet.WhiteboardTransports` | `server.servlet` | keine | keine | mindestens einen `HttpServiceRuntime` |
 | die Transporte in `server.jdk`, `server.jetty`, `server.netty`, `client.jdk`, `client.apache`, `client.jetty`, `client.netty` | | keine | keine | |
 | die Features in `json.b`, `json.nano` und `inject` | | keine | keine | |
 
@@ -409,7 +409,7 @@ Was SJRWS veröffentlicht:
 | `service.changecount` | `JakartarsServiceRuntime`, `JakartarsClientRuntime` | steigt mit jeder Änderung des DTO |
 | Eigenschaften der Konfiguration ohne `sjrws.` | `JakartarsServiceRuntime` | unverändert, siehe [Mit OSGi](#mit-osgi) |
 | `osgi.jakartars.client.name` | `Client`, `ClientBuilder` | Name des Clients, `.default` für den Standard-Client |
-| `osgi.jakartars.client.factorypid` | `ClientBuilder` des Standard-Clients | `org.eclipse.osgitech.sjrws.client` |
+| `osgi.jakartars.client.factorypid` | `ClientBuilder` des Standard-Clients | `org.gecko.sjrws.client` |
 | `osgi.jakartars.name` | Features der Bundles `json.b`, `json.nano`, `inject` | `sjrws.json.b`, `sjrws.json.nano`, `sjrws.inject`. Sie gelten für alle Anwendungen, die JSON-Features auch für alle Clients, mit `service.ranking` `-1000`. Eine eigene Extension mit höherem Ranking hat damit Vorrang |
 | `sjrws.servlet.runtimes.changecount` | `ServerTransport` von `server.servlet` | steigt, wenn ein `HttpServiceRuntime` kommt, geht oder seine Eigenschaften ändert. Das Whiteboard prüft dann, ob sich seine Adressen geändert haben |
 | `osgi.http.whiteboard.servlet.pattern`, `.servlet.name`, `.servlet.asyncSupported`, `.context.name`, `.context.path`, `.context.select` | Servlets und Kontexte von `server.servlet` | Muster `/*`, Namen der Form `sjrws.<Bundle-ID>.<Nummer>`, dazu die `osgi.http.whiteboard.*` aus der Konfiguration |

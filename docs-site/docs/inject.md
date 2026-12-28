@@ -1,6 +1,6 @@
 # OSGi-Services mit @Inject
 
-Resources und Extensions, die selbst OSGi-Services sind, benutzen `@Reference`. Für Klassen, die SJRWS erzeugt, etwa aus `Application.getClasses()`, gibt es das Bundle `org.eclipse.osgitech.sjrws.inject`. Es braucht nur `jakarta.inject-api` und ist kein CDI-Container.
+Resources und Extensions, die selbst OSGi-Services sind, benutzen `@Reference`. Für Klassen, die SJRWS erzeugt, etwa aus `Application.getClasses()`, gibt es das Bundle `org.gecko.sjrws.inject`. Es braucht nur `jakarta.inject-api` und ist kein CDI-Container.
 
 ```java
 @Path("rooms")
@@ -49,4 +49,4 @@ Wird ein Service während eines Requests abgemeldet, wartet niemand auf das Ende
 
 Damit eine Anwendung beim Start ohne Fehlermeldung auf das Bundle wartet, verlangt sie es: `osgi.jakartars.extension.select=(osgi.jakartars.name=sjrws.inject)`.
 
-Ohne OSGi oder mit einem anderen Verfahren lässt sich `InjectionProvider` aus `org.eclipse.osgitech.sjrws.spi` selbst implementieren und wie jeder andere Provider registrieren.
+Ohne OSGi oder mit einem anderen Verfahren lässt sich `InjectionProvider` aus `org.gecko.sjrws.spi` selbst implementieren und wie jeder andere Provider registrieren.

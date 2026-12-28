@@ -2,7 +2,7 @@
 
 Diese Seite erklärt, wie SJRWS innen aufgebaut ist: welche Klasse was tut, warum es sie gibt und wie sie zusammenhängen. Sie ist für Leute gedacht, die den Code beurteilen oder ändern wollen, ohne ihn erst ganz zu lesen. Wer SJRWS nur benutzt, braucht sie nicht.
 
-Alle Klassen liegen unter `org.eclipse.osgitech.sjrws`. Genannt wird immer `Modul: Klasse`, das Modul ist zugleich das Bundle.
+Alle Klassen liegen unter `org.gecko.sjrws`. Genannt wird immer `Modul: Klasse`, das Modul ist zugleich das Bundle.
 
 ## Die Leitgedanken
 

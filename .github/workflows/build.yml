@@ -74,9 +74,9 @@ jobs:
           path: ~/.m2/repository
           key: maven-codec-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-codec-
-      - run: mvn -B -ntp verify -Pcodec -pl org.eclipse.osgitech.sjrws.codec.tests -am
+      - run: mvn -B -ntp verify -Pcodec -pl org.gecko.sjrws.codec.tests -am
       # Jenkins publishes this module with Javadoc, so its Javadoc has to build before the merge
-      - run: mvn -B -ntp package -Ppublish,codec -DskipTests -pl org.eclipse.osgitech.sjrws.codec -am
+      - run: mvn -B -ntp package -Ppublish,codec -DskipTests -pl org.gecko.sjrws.codec -am
 
   tck:
     name: TCK ${{ matrix.name }}
@@ -108,7 +108,7 @@ jobs:
           restore-keys: maven-tck-${{ matrix.id }}-
       - name: Run the TCK
         env:
-          MODULE: org.eclipse.osgitech.sjrws.tck.${{ matrix.module }}
+          MODULE: org.gecko.sjrws.tck.${{ matrix.module }}
           TCK_ARGS: ${{ matrix.args }}
         # A few tests of the TCK race against the server, for example "the future must not be done yet".
         # They get a second chance and are reported as flakes.
@@ -118,8 +118,8 @@ jobs:
         with:
           name: tck-${{ matrix.name }}
           path: |
-            org.eclipse.osgitech.sjrws.tck.*/target/surefire-reports/TEST-*.xml
-            org.eclipse.osgitech.sjrws.tck.*/target/test-reports/**/*.xml
+            org.gecko.sjrws.tck.*/target/surefire-reports/TEST-*.xml
+            org.gecko.sjrws.tck.*/target/test-reports/**/*.xml
           if-no-files-found: ignore
           retention-days: 7
 

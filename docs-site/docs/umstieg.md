@@ -21,12 +21,12 @@ SJRWS ersetzt `org.eclipse.osgitech.rest` samt Jersey und HK2. Resources, Extens
 
 ## Konfiguration
 
-Die alten PIDs haben keine Wirkung, und keine `jersey.*`-Eigenschaft wird ausgewertet. SJRWS kennt eine PID für alle Transporte: `org.eclipse.osgitech.sjrws.whiteboard`. Ohne Konfiguration startet der Server nicht, sie darf aber leer sein. Alle neuen Einstellungen mit Standardwert und Grund stehen unter [Konfiguration](./konfiguration).
+Die alten PIDs haben keine Wirkung, und keine `jersey.*`-Eigenschaft wird ausgewertet. SJRWS kennt eine PID für alle Transporte: `org.gecko.sjrws.whiteboard`. Ohne Konfiguration startet der Server nicht, sie darf aber leer sein. Alle neuen Einstellungen mit Standardwert und Grund stehen unter [Konfiguration](./konfiguration).
 
 | Bisher | Mit SJRWS |
 |---|---|
-| PID `JakartarsWhiteboardComponent` (eigener Jetty, Bundle `org.eclipse.osgitech.rest.jetty`) | PID `org.eclipse.osgitech.sjrws.whiteboard` mit `server.jdk`, `server.jetty` oder `server.netty` |
-| Factory-PID `JakartarsServletWhiteboardRuntimeComponent`, zum Beispiel `JakartarsServletWhiteboardRuntimeComponent~demo` (Bundle `org.eclipse.osgitech.rest.servlet.whiteboard`) | dieselbe PID `org.eclipse.osgitech.sjrws.whiteboard` mit `server.servlet` |
+| PID `JakartarsWhiteboardComponent` (eigener Jetty, Bundle `org.eclipse.osgitech.rest.jetty`) | PID `org.gecko.sjrws.whiteboard` mit `server.jdk`, `server.jetty` oder `server.netty` |
+| Factory-PID `JakartarsServletWhiteboardRuntimeComponent`, zum Beispiel `JakartarsServletWhiteboardRuntimeComponent~demo` (Bundle `org.eclipse.osgitech.rest.servlet.whiteboard`) | dieselbe PID `org.gecko.sjrws.whiteboard` mit `server.servlet` |
 | Condition `osgi.condition.id=jersey.runtime` | entfällt. Referenzen darauf entfernen |
 
 ### Eigener Server
@@ -64,7 +64,7 @@ Adresse und Port gehören wie bisher dem Servlet-Container, zum Beispiel `org.os
 
 ```json
 {
-  "org.eclipse.osgitech.sjrws.whiteboard": {
+  "org.gecko.sjrws.whiteboard": {
     "sjrws.context.path": "rest",
     "jersey.jakartars.whiteboard.name": "demo"
   }
@@ -97,7 +97,7 @@ Eigener Server:
 
 ```json
 {
-  "org.eclipse.osgitech.sjrws.whiteboard": {
+  "org.gecko.sjrws.whiteboard": {
     "sjrws.host": "0.0.0.0",
     "sjrws.port:Integer": 8081,
     "sjrws.context.path": "demo"
@@ -119,7 +119,7 @@ Servlet Whiteboard mit Apache Felix HTTP. Der Block `org.apache.felix.http~demo`
 
 ```json
 {
-  "org.eclipse.osgitech.sjrws.whiteboard": {
+  "org.gecko.sjrws.whiteboard": {
     "sjrws.context.path": "rest",
     "osgi.http.whiteboard.target": "(id=demowb)"
   }

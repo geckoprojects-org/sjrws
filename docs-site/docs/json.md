@@ -32,7 +32,7 @@ public Map<String, Object> status() {
 
 | Maven | Inhalt |
 |---|---|
-| `org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.json.b` | das Modul von SJRWS |
+| `org.geckoprojects.sjrws:org.gecko.sjrws.json.b` | das Modul von SJRWS |
 | `jakarta.json.bind:jakarta.json.bind-api:3.0.1` | API von JSON-B |
 | `jakarta.json:jakarta.json-api:2.1.3` | API von JSON-P |
 | `org.eclipse:yasson:3.0.5` | setzt JSON-B um |

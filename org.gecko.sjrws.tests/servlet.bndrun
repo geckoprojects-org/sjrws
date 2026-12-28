@@ -1,0 +1,15 @@
+-include: common.bnd
+-runrequires: \
+	bnd.identity;id='org.gecko.sjrws.json.nano',\
+	bnd.identity;id='org.gecko.sjrws.inject',\
+	bnd.identity;id='org.gecko.sjrws.tests',\
+	bnd.identity;id='org.gecko.sjrws.whiteboard',\
+	bnd.identity;id='org.gecko.sjrws.client',\
+	bnd.identity;id='org.gecko.sjrws.client.apache',\
+	bnd.identity;id='org.gecko.sjrws.server.servlet',\
+	bnd.identity;id='org.apache.felix.http.jetty12',\
+	bnd.identity;id='org.apache.aries.spifly.dynamic.bundle',\
+	bnd.identity;id='org.apache.felix.configadmin',\
+	bnd.identity;id='junit-jupiter-engine',\
+	bnd.identity;id='junit-platform-launcher'
+-runproperties.http: org.osgi.service.http.port=0

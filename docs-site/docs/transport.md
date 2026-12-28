@@ -32,16 +32,16 @@ Für jeden Request erzeugt der Transport ein `Exchange` und ruft `handler.handle
 
 `createEndpoint` ist optional und liefert einen Endpunkt für einen Server, den jemand anderes gestartet hat.
 
-**Bekannt gemacht** wird der Transport in OSGi als Service vom Typ `ServerTransport`, sonst über `META-INF/services/org.eclipse.osgitech.sjrws.server.transport.ServerTransport`.
+**Bekannt gemacht** wird der Transport in OSGi als Service vom Typ `ServerTransport`, sonst über `META-INF/services/org.gecko.sjrws.server.transport.ServerTransport`.
 
-**Prüfen** lässt er sich mit den gemeinsamen Tests aus `org.eclipse.osgitech.sjrws.server.tests`. Alle mitgelieferten Transporte bestehen sie:
+**Prüfen** lässt er sich mit den gemeinsamen Tests aus `org.gecko.sjrws.server.tests`. Alle mitgelieferten Transporte bestehen sie:
 
 ```xml
 <plugin>
   <artifactId>maven-surefire-plugin</artifactId>
   <configuration>
     <dependenciesToScan>
-      <dependency>org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.server.tests</dependency>
+      <dependency>org.geckoprojects.sjrws:org.gecko.sjrws.server.tests</dependency>
     </dependenciesToScan>
   </configuration>
 </plugin>

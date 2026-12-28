@@ -24,5 +24,5 @@ run() { # stack port base pid
 	kill "$server"; wait "$server" 2> /dev/null
 	rm -rf "felix-$stack"
 }
-run sjrws 18091 "" org.eclipse.osgitech.sjrws.whiteboard
+run sjrws 18091 "" org.gecko.sjrws.whiteboard
 run jersey 18092 /rest JakartarsWhiteboardComponent
