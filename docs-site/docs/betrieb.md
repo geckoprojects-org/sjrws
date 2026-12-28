@@ -21,7 +21,7 @@ Die OSGi-Tests des Projekts laufen mit der Framework-Eigenschaft `org.osgi.frame
 
 ## Varianten {#varianten}
 
-Alle Bundles heißen `org.eclipse.osgitech.sjrws.<Modul>`, die groupId ist `org.geckoprojects.sjrws`.
+Alle Bundles heißen `org.gecko.sjrws.<Modul>`, die groupId ist `org.geckoprojects.sjrws`.
 
 | Variante | Bundles von SJRWS | Weitere Bundles |
 |---|---|---|
@@ -52,7 +52,7 @@ Für `server.jdk`, `server.jetty` und `server.netty` gleich. Die Konfiguration i
 ```json
 {
   ":configurator:resource-version": 1,
-  "org.eclipse.osgitech.sjrws.whiteboard": {
+  "org.gecko.sjrws.whiteboard": {
     "sjrws.host": "0.0.0.0",
     "sjrws.port:Integer": 8080
   }
@@ -73,7 +73,7 @@ Mit TLS, hier mit Client-Zertifikaten:
 ```json
 {
   ":configurator:resource-version": 1,
-  "org.eclipse.osgitech.sjrws.whiteboard": {
+  "org.gecko.sjrws.whiteboard": {
     "sjrws.host": "0.0.0.0",
     "sjrws.port:Integer": 8443,
     "sjrws.tls.keystore": "/etc/sjrws/server.p12",
@@ -92,7 +92,7 @@ Adresse, Port und TLS gehören dem Servlet-Container, hier Apache Felix HTTP. `s
 ```json
 {
   ":configurator:resource-version": 1,
-  "org.eclipse.osgitech.sjrws.whiteboard": {
+  "org.gecko.sjrws.whiteboard": {
     "sjrws.context.path": "rest"
   }
 }
@@ -102,7 +102,7 @@ Die Adresse entsteht aus `osgi.http.endpoint` des `HttpServiceRuntime` und `sjrw
 
 ```json
 {
-  "org.eclipse.osgitech.sjrws.whiteboard": {
+  "org.gecko.sjrws.whiteboard": {
     "sjrws.context.path": "rest",
     "osgi.http.whiteboard.target": "(id=demowb)"
   }
@@ -125,7 +125,7 @@ Der Standard-Client `.default` braucht keine Konfiguration und keinen Configurat
 ```json
 {
   ":configurator:resource-version": 1,
-  "org.eclipse.osgitech.sjrws.client~broker": {
+  "org.gecko.sjrws.client~broker": {
     "sjrws.client.read.timeout:Integer": 5000,
     "sjrws.client.tls.truststore": "/etc/sjrws/broker.p12",
     "sjrws.client.tls.truststore.password.file": "/etc/sjrws/password"
@@ -152,7 +152,7 @@ Mehr dazu unter [Clients und Client-Bindung](./osgi-client).
 
 ## Features {#features}
 
-Für jede Variante gibt es eine Feature-Datei nach der OSGi-Spezifikation „Feature Service“, wie sie der [OSGi Feature Launcher](https://github.com/eclipse-osgi-technology/feature-launcher) installiert. Der Build veröffentlicht sie als Artefakte des Moduls `org.eclipse.osgitech.sjrws.features` mit dem Typ `json`:
+Für jede Variante gibt es eine Feature-Datei nach der OSGi-Spezifikation „Feature Service“, wie sie der [OSGi Feature Launcher](https://github.com/eclipse-osgi-technology/feature-launcher) installiert. Der Build veröffentlicht sie als Artefakte des Moduls `org.gecko.sjrws.features` mit dem Typ `json`:
 
 | Classifier | Inhalt | Braucht außerdem |
 |---|---|---|
@@ -163,7 +163,7 @@ Für jede Variante gibt es eine Feature-Datei nach der OSGi-Spezifikation „Fea
 | `inject` | OSGi-Services mit `@Inject`, als Zusatz | ein Feature mit Whiteboard |
 | `launch-jdk` | alles zum Starten: `server-jdk`, `json-nano`, Declarative Services und Configuration Admin von Apache Felix | nur ein Framework |
 
-Die Koordinaten sind `org.geckoprojects.sjrws:org.eclipse.osgitech.sjrws.features:json:<Classifier>:<Version>`. Jede Datei nennt die Bundles von SJRWS in der Version des Builds und die Bibliotheken, die nur SJRWS braucht (`jakarta.ws.rs-api`, `org.osgi.util.promise`, `org.osgi.util.function`). Declarative Services, Configuration Admin und der HTTP-Dienst gehören zur Umgebung und sind in den Features oben nicht enthalten, sie sind deshalb als nicht vollständig markiert (`"complete": false`). Die Konfiguration kommt wie in den Beispielen oben dazu.
+Die Koordinaten sind `org.geckoprojects.sjrws:org.gecko.sjrws.features:json:<Classifier>:<Version>`. Jede Datei nennt die Bundles von SJRWS in der Version des Builds und die Bibliotheken, die nur SJRWS braucht (`jakarta.ws.rs-api`, `org.osgi.util.promise`, `org.osgi.util.function`). Declarative Services, Configuration Admin und der HTTP-Dienst gehören zur Umgebung und sind in den Features oben nicht enthalten, sie sind deshalb als nicht vollständig markiert (`"complete": false`). Die Konfiguration kommt wie in den Beispielen oben dazu.
 
 Die Ausnahme ist `launch-jdk`: Es ist vollständig und bringt die Konfiguration für Port 8080 mit. Damit startet der Feature Launcher SJRWS ohne weitere Zutaten; auf dem Klassenpfad stehen nur der Launcher und ein Framework:
 
@@ -177,7 +177,7 @@ Danach antwortet `http://localhost:8080/` mit 404, bis eine Anwendung oder Resou
 
 ## Läuft es?
 
-SJRWS schreibt über `System.Logger`. Ohne weitere Einrichtung landet das in `java.util.logging`, dort heißt `ERROR` `SEVERE` und `DEBUG` `FINE`. Die Namen der Logger sind die Klassennamen und beginnen mit `org.eclipse.osgitech.sjrws`.
+SJRWS schreibt über `System.Logger`. Ohne weitere Einrichtung landet das in `java.util.logging`, dort heißt `ERROR` `SEVERE` und `DEBUG` `FINE`. Die Namen der Logger sind die Klassennamen und beginnen mit `org.gecko.sjrws`.
 
 **1. Die Zeile beim Start.** Das Whiteboard meldet seine Adressen mit `INFO`:
 
@@ -206,7 +206,7 @@ void setRuntime(JakartarsServiceRuntime runtime, Map<String, Object> properties)
 
 Im gesunden Zustand sind die drei `failed…`-Felder leer. `service.changecount` am Service steigt mit jeder Änderung. Für Clients gibt es dasselbe als `JakartarsClientRuntime`, siehe [Clients](./osgi-client#fehler-finden).
 
-**4. Fehlt der Service,** zeigt `scr:info org.eclipse.osgitech.sjrws.whiteboard.Whiteboard` in der Gogo-Shell, ob die Konfiguration oder ein Transport fehlt.
+**4. Fehlt der Service,** zeigt `scr:info org.gecko.sjrws.whiteboard.Whiteboard` in der Gogo-Shell, ob die Konfiguration oder ein Transport fehlt.
 
 ## Meldungen im Log
 
@@ -219,9 +219,9 @@ Jeder Fehler eines Service steht einmal im Log, wenn er auftritt, und noch einma
 | `The whiteboard is available at …` | `INFO` | Der Server läuft unter diesen Adressen | |
 | `It can only be reached from this computer or container. …` | `INFO` | Der Server lauscht nur auf Loopback | für Zugriffe aus dem Netz und in jedem Container `sjrws.host=0.0.0.0` setzen |
 | `The server cannot be started at http://…, so no application can be reached and there is no JakartarsServiceRuntime. It is tried again until it works, at least every 30 seconds. …` | `ERROR` | Der Port ist belegt, oder die Adresse gibt es auf diesem Rechner nicht. SJRWS versucht es von selbst wieder, erst nach einer Sekunde, dann in wachsenden Abständen | das andere Programm beenden oder `sjrws.port` oder `sjrws.host` ändern. Oft hält nur der vorherige Prozess den Port noch kurz. Die weiteren Versuche stehen nur unter `DEBUG` |
-| `The new configuration of org.eclipse.osgitech.sjrws.whiteboard is not valid, the previous one is kept: …` | `ERROR` | Eine geänderte Konfiguration enthält einen ungültigen Wert. Der Server läuft mit der alten weiter | den genannten Wert berichtigen |
+| `The new configuration of org.gecko.sjrws.whiteboard is not valid, the previous one is kept: …` | `ERROR` | Eine geänderte Konfiguration enthält einen ungültigen Wert. Der Server läuft mit der alten weiter | den genannten Wert berichtigen |
 | `The HTTP server of the JDK has one set of limits for the whole Java virtual machine, … This server therefore runs with other limits than configured: …` | `WARNING` | nur `server.jdk`: Grenzen gelten je Prozess und sind schon festgelegt | die genannten System Properties beim Start der JVM setzen oder Jetty oder Netty nehmen, siehe [Einstellungen des JDK-Servers](./konfiguration#einstellungen-des-jdk-servers) |
-| `The whiteboard of the configuration org.eclipse.osgitech.sjrws.whiteboard is not started: …` | `WARNING` | nur `server.servlet`: Der Filter in `osgi.http.whiteboard.target` passt auf keinen `HttpServiceRuntime` mit einer Adresse oder ist ungültig, oder die Konfiguration enthält `sjrws.tls.*`. Es gibt keinen `JakartarsServiceRuntime`. Die Meldung erscheint einmal je Ursache | den Filter mit den Service Properties der `HttpServiceRuntime` vergleichen, zum Beispiel `id`. `sjrws.tls.*` entfernen und TLS im Container konfigurieren. Das Whiteboard startet von selbst, sobald ein passender `HttpServiceRuntime` erscheint oder die Konfiguration stimmt |
+| `The whiteboard of the configuration org.gecko.sjrws.whiteboard is not started: …` | `WARNING` | nur `server.servlet`: Der Filter in `osgi.http.whiteboard.target` passt auf keinen `HttpServiceRuntime` mit einer Adresse oder ist ungültig, oder die Konfiguration enthält `sjrws.tls.*`. Es gibt keinen `JakartarsServiceRuntime`. Die Meldung erscheint einmal je Ursache | den Filter mit den Service Properties der `HttpServiceRuntime` vergleichen, zum Beispiel `id`. `sjrws.tls.*` entfernen und TLS im Container konfigurieren. Das Whiteboard startet von selbst, sobald ein passender `HttpServiceRuntime` erscheint oder die Konfiguration stimmt |
 | `The selected HTTP runtimes have different context paths. …` | `WARNING` | nur `server.servlet`: Die ausgewählten Container haben verschiedene Kontextpfade, veröffentlicht werden nur die Adressen mit dem Pfad des ersten | mit `osgi.http.whiteboard.target` einen Container auswählen oder allen denselben Pfad geben |
 | `All applications share their sessions, because sjrws.session.shared is set` und `All applications share the sessions of the context which is selected by osgi.http.whiteboard.context.select` | `INFO` | nur `server.servlet`: gemeinsame Sessions sind eingeschaltet | prüfen, ob das gewollt ist, siehe [Sessions](./osgi#sessions) |
 
@@ -280,7 +280,7 @@ Die Zusammenhänge der Grenzen erklärt [Wartende Requests und Event-Streams](./
 
 | Symptom | Ursache | Abhilfe |
 |---|---|---|
-| Kein Port offen, kein `JakartarsServiceRuntime` | Die Konfiguration `org.eclipse.osgitech.sjrws.whiteboard` fehlt, es ist kein Transport installiert, oder die erste Konfiguration ist ungültig | Konfiguration anlegen, sie darf leer sein. `scr:info org.eclipse.osgitech.sjrws.whiteboard.Whiteboard` zeigt, was fehlt. Einen ungültigen Wert nennt das Log von Declarative Services |
+| Kein Port offen, kein `JakartarsServiceRuntime` | Die Konfiguration `org.gecko.sjrws.whiteboard` fehlt, es ist kein Transport installiert, oder die erste Konfiguration ist ungültig | Konfiguration anlegen, sie darf leer sein. `scr:info org.gecko.sjrws.whiteboard.Whiteboard` zeigt, was fehlt. Einen ungültigen Wert nennt das Log von Declarative Services |
 | Kein Port offen, `ERROR` `The server cannot be started at …` | Port belegt oder Adresse unbekannt | anderes Programm beenden, `sjrws.port` oder `sjrws.host` ändern |
 | Verbindung abgelehnt von einem anderen Rechner oder von außerhalb des Containers, lokal geht es | Der Server lauscht auf `localhost` | `sjrws.host=0.0.0.0`. Im Log steht beim Start `It can only be reached from this computer or container` |
 | 404 für jede Adresse | Der Pfad stimmt nicht: `sjrws.context.path` ist ohne Angabe leer, beim Jersey-Whiteboard war es `/rest`. Im Servlet Whiteboard kommt der Pfad des Containers davor | die Adresse aus `osgi.jakartars.endpoint` nehmen und `osgi.jakartars.application.base` und `@Path` anhängen. Beim [Umstieg](./umstieg) `sjrws.context.path=rest` setzen |
@@ -325,7 +325,7 @@ Eine `IllegalStateException` kommt nicht vom Netz, sondern vom Zustand des Clien
 | Meldung beginnt mit | Bedeutung | Was tun |
 |---|---|---|
 | `The client cannot be used: the client transport "…" is not available.` | Der Transport aus `sjrws.client.transport` fehlt. Die Meldung nennt die vorhandenen | den Transport installieren oder die Einstellung ändern |
-| `The client cannot be used: there is no client transport.` | kein Transport installiert | zum Beispiel `org.eclipse.osgitech.sjrws.client.jdk` installieren |
+| `The client cannot be used: there is no client transport.` | kein Transport installiert | zum Beispiel `org.gecko.sjrws.client.jdk` installieren |
 | `The client transport "…" cannot be started, a library is missing: …` | Dem Transport fehlt eine Bibliothek | die genannte Klasse bereitstellen, siehe [Transporte](./konfiguration#transporte) |
 | `The client was replaced, because its configuration changed or it was removed. Nothing was sent.` | In OSGi wurde der Client neu konfiguriert oder entfernt | den Service neu holen, am einfachsten mit einer dynamischen oder neu aktivierten Referenz |
 | `The client is not available, it was removed or a required extension is missing` | Eine Extension aus `extension.filters` fehlt | siehe [Was bei Änderungen passiert](./osgi-client#was-bei-anderungen-passiert) |
@@ -367,6 +367,6 @@ Jeder Punkt nennt die Einstellung. Den Grund und die Folgen erklärt [Konfigurat
 
 **Überwachung**
 
-- [ ] `ERROR` und `WARNING` der Logger `org.eclipse.osgitech.sjrws` werden gesammelt.
+- [ ] `ERROR` und `WARNING` der Logger `org.gecko.sjrws` werden gesammelt.
 - [ ] Die `failed…`-Felder im DTO des `JakartarsServiceRuntime` und des `JakartarsClientRuntime` werden geprüft, zum Beispiel bei jeder Änderung von `service.changecount`.
 - [ ] Nur ein `ServerTransport` ist installiert, und `org.osgi.service.jakartars` ist nicht installiert.

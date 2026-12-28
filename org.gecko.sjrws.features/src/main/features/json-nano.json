@@ -1,0 +1,17 @@
+{
+	"feature-resource-version": "1.0",
+	"id": "org.geckoprojects.sjrws:org.gecko.sjrws.features:json:json-nano:${project.version}",
+	"name": "SJRWS JSON with nanojson",
+	"description": "Small JSON support for maps, lists and simple values, for servers and clients of SJRWS. Add it to one of the other features.",
+	"license": "EPL-2.0",
+	"docURL": "https://github.com/geckoprojects-org/sjrws",
+	"complete": false,
+	"bundles": [
+		{
+			"id": "com.grack:nanojson:1.10"
+		},
+		{
+			"id": "org.geckoprojects.sjrws:org.gecko.sjrws.json.nano:${project.version}"
+		}
+	]
+}

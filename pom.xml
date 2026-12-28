@@ -54,25 +54,25 @@
 	</distributionManagement>
 
 	<modules>
-		<module>org.eclipse.osgitech.sjrws.common</module>
-		<module>org.eclipse.osgitech.sjrws.client</module>
-		<module>org.eclipse.osgitech.sjrws.client.tests</module>
-		<module>org.eclipse.osgitech.sjrws.client.jdk</module>
-		<module>org.eclipse.osgitech.sjrws.client.apache</module>
-		<module>org.eclipse.osgitech.sjrws.client.jetty</module>
-		<module>org.eclipse.osgitech.sjrws.client.netty</module>
-		<module>org.eclipse.osgitech.sjrws.server</module>
-		<module>org.eclipse.osgitech.sjrws.server.tests</module>
-		<module>org.eclipse.osgitech.sjrws.server.jdk</module>
-		<module>org.eclipse.osgitech.sjrws.server.jetty</module>
-		<module>org.eclipse.osgitech.sjrws.server.netty</module>
-		<module>org.eclipse.osgitech.sjrws.server.servlet</module>
-		<module>org.eclipse.osgitech.sjrws.inject</module>
-		<module>org.eclipse.osgitech.sjrws.json.nano</module>
-		<module>org.eclipse.osgitech.sjrws.json.b</module>
-		<module>org.eclipse.osgitech.sjrws.whiteboard</module>
-		<module>org.eclipse.osgitech.sjrws.tests</module>
-		<module>org.eclipse.osgitech.sjrws.features</module>
+		<module>org.gecko.sjrws.common</module>
+		<module>org.gecko.sjrws.client</module>
+		<module>org.gecko.sjrws.client.tests</module>
+		<module>org.gecko.sjrws.client.jdk</module>
+		<module>org.gecko.sjrws.client.apache</module>
+		<module>org.gecko.sjrws.client.jetty</module>
+		<module>org.gecko.sjrws.client.netty</module>
+		<module>org.gecko.sjrws.server</module>
+		<module>org.gecko.sjrws.server.tests</module>
+		<module>org.gecko.sjrws.server.jdk</module>
+		<module>org.gecko.sjrws.server.jetty</module>
+		<module>org.gecko.sjrws.server.netty</module>
+		<module>org.gecko.sjrws.server.servlet</module>
+		<module>org.gecko.sjrws.inject</module>
+		<module>org.gecko.sjrws.json.nano</module>
+		<module>org.gecko.sjrws.json.b</module>
+		<module>org.gecko.sjrws.whiteboard</module>
+		<module>org.gecko.sjrws.tests</module>
+		<module>org.gecko.sjrws.features</module>
 	</modules>
 
 	<properties>
@@ -178,16 +178,16 @@
 			<!-- mvn verify -Pcodec: EMF objects with Fennec Codec, which only exists as a snapshot. Not part of a release -->
 			<id>codec</id>
 			<modules>
-				<module>org.eclipse.osgitech.sjrws.codec</module>
-				<module>org.eclipse.osgitech.sjrws.codec.tests</module>
+				<module>org.gecko.sjrws.codec</module>
+				<module>org.gecko.sjrws.codec.tests</module>
 			</modules>
 		</profile>
 		<profile>
 			<!-- mvn verify -Ptck: Jakarta REST TCK, version 4.0 by default -->
 			<id>tck</id>
 			<modules>
-				<module>org.eclipse.osgitech.sjrws.tck.rest</module>
-				<module>org.eclipse.osgitech.sjrws.tck.osgi</module>
+				<module>org.gecko.sjrws.tck.rest</module>
+				<module>org.gecko.sjrws.tck.osgi</module>
 			</modules>
 		</profile>
 		<profile>
@@ -257,8 +257,8 @@
 							<autoPublish>false</autoPublish>
 							<waitUntil>validated</waitUntil>
 							<excludeArtifacts>
-								<excludeArtifact>org.eclipse.osgitech.sjrws.server.tests</excludeArtifact>
-								<excludeArtifact>org.eclipse.osgitech.sjrws.tests</excludeArtifact>
+								<excludeArtifact>org.gecko.sjrws.server.tests</excludeArtifact>
+								<excludeArtifact>org.gecko.sjrws.tests</excludeArtifact>
 							</excludeArtifacts>
 						</configuration>
 					</plugin>

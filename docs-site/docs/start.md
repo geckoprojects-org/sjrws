@@ -1,6 +1,6 @@
 # Erste Schritte
 
-SJRWS braucht Java 25. Die groupId ist `org.geckoprojects.sjrws`, alle artifactIds beginnen mit `org.eclipse.osgitech.sjrws`.
+SJRWS braucht Java 25. Die groupId ist `org.geckoprojects.sjrws`, alle artifactIds beginnen mit `org.gecko.sjrws`.
 
 ## Welche Module brauche ich?
 
@@ -27,7 +27,7 @@ SJRWS braucht Java 25. Die groupId ist `org.geckoprojects.sjrws`, alle artifactI
 ```xml
 <dependency>
   <groupId>org.geckoprojects.sjrws</groupId>
-  <artifactId>org.eclipse.osgitech.sjrws.server.jdk</artifactId>
+  <artifactId>org.gecko.sjrws.server.jdk</artifactId>
   <version>0.1.0-SNAPSHOT</version>
 </dependency>
 ```
@@ -70,7 +70,7 @@ Im Container übernimmt `RestServlet` die Rolle des Servers:
 ```xml
 <servlet>
   <servlet-name>rest</servlet-name>
-  <servlet-class>org.eclipse.osgitech.sjrws.server.servlet.RestServlet</servlet-class>
+  <servlet-class>org.gecko.sjrws.server.servlet.RestServlet</servlet-class>
   <init-param>
     <param-name>jakarta.ws.rs.Application</param-name>
     <param-value>com.example.App</param-value>

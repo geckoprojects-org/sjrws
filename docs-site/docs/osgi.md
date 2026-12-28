@@ -4,9 +4,9 @@ Das Whiteboard setzt Kapitel 151 des OSGi Compendium um. SJRWS besteht in OSGi a
 
 ## Bundles
 
-- `org.eclipse.osgitech.sjrws.common`, `.server`, `.whiteboard`, für Clients dazu `.client`
-- ein Transport für den Server, zum Beispiel `org.eclipse.osgitech.sjrws.server.jdk`
-- ein Transport für den Client, zum Beispiel `org.eclipse.osgitech.sjrws.client.jdk`
+- `org.gecko.sjrws.common`, `.server`, `.whiteboard`, für Clients dazu `.client`
+- ein Transport für den Server, zum Beispiel `org.gecko.sjrws.server.jdk`
+- ein Transport für den Client, zum Beispiel `org.gecko.sjrws.client.jdk`
 - `jakarta.ws.rs-api` 4.0 (5.0 braucht zusätzlich die CDI-API als Bundle, aber keinen Container)
 - `org.osgi.util.promise` und `org.osgi.util.function`, die OSGi-API verlangt sie
 - Declarative Services 1.5, zum Beispiel `org.apache.felix.scr` 2.2 zusammen mit `org.osgi.service.component` 1.5
@@ -21,13 +21,13 @@ Die API-Pakete `org.osgi.service.jakartars.*` bringen `whiteboard` und `client` 
 ```json
 {
   ":configurator:resource-version": 1,
-  "org.eclipse.osgitech.sjrws.whiteboard": {
+  "org.gecko.sjrws.whiteboard": {
     "sjrws.port:Integer": 8080
   }
 }
 ```
 
-Startet der Server nicht, zeigt `scr:info org.eclipse.osgitech.sjrws.whiteboard.Whiteboard` in der Gogo-Shell, ob die Konfiguration oder ein Transport fehlt. Ist eine geänderte Konfiguration ungültig, läuft der Server mit der vorherigen weiter, und der Grund steht im Log.
+Startet der Server nicht, zeigt `scr:info org.gecko.sjrws.whiteboard.Whiteboard` in der Gogo-Shell, ob die Konfiguration oder ein Transport fehlt. Ist eine geänderte Konfiguration ungültig, läuft der Server mit der vorherigen weiter, und der Grund steht im Log.
 
 Ist der Port belegt, steht das einmal als `ERROR` im Log. Bis der Server läuft, gibt es keinen `JakartarsServiceRuntime`. SJRWS versucht es von selbst wieder, erst nach einer Sekunde, dann in wachsenden Abständen bis höchstens 30 Sekunden. Oft hält nur der vorherige Prozess den Port noch kurz. Sonst hilft es, das andere Programm zu beenden oder `sjrws.port` zu ändern.
 
@@ -83,7 +83,7 @@ Für OSGi-Services und für Instanzen aus `getSingletons()` gilt das nicht, ihre
 
 ## Servlet Whiteboard
 
-Mit `org.eclipse.osgitech.sjrws.server.servlet` läuft das REST Whiteboard im vorhandenen Servlet Whiteboard, zum Beispiel Apache Felix HTTP. Eigenschaften, die mit `osgi.http.whiteboard.` beginnen, werden an das Servlet weitergereicht. Damit lässt sich zum Beispiel ein Servlet-Kontext auswählen.
+Mit `org.gecko.sjrws.server.servlet` läuft das REST Whiteboard im vorhandenen Servlet Whiteboard, zum Beispiel Apache Felix HTTP. Eigenschaften, die mit `osgi.http.whiteboard.` beginnen, werden an das Servlet weitergereicht. Damit lässt sich zum Beispiel ein Servlet-Kontext auswählen.
 
 Gibt es mehrere `HttpServiceRuntime`, wählt `osgi.http.whiteboard.target` in der Konfiguration des Whiteboards die gewünschten aus, zum Beispiel `(id=demowb)`. `osgi.jakartars.endpoint` nennt genau die Adressen der ausgewählten, und folgt ihnen, wenn sie sich ändern. Ohne den Filter sind es alle. Passt er auf keinen, gibt es keinen `JakartarsServiceRuntime`, bis ein passender erscheint, siehe [Konfiguration](./konfiguration#nur-bestimmte-transporte).
 

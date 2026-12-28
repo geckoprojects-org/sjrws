@@ -18,11 +18,11 @@ private ClientBuilder builder;   // Prototype, jeder bekommt einen eigenen
 private Client client;           // fertig gebaut, teilt sich die Verbindungen
 ```
 
-Weitere Clients entstehen durch Konfiguration. Jede Konfiguration der Factory-PID `org.eclipse.osgitech.sjrws.client` ist ein Client, sein Name steht in `name`. Ohne `name` gilt der Teil nach `~`:
+Weitere Clients entstehen durch Konfiguration. Jede Konfiguration der Factory-PID `org.gecko.sjrws.client` ist ein Client, sein Name steht in `name`. Ohne `name` gilt der Teil nach `~`:
 
 ```json
 {
-  "org.eclipse.osgitech.sjrws.client~broker": {
+  "org.gecko.sjrws.client~broker": {
     "sjrws.client.read.timeout:Integer": 5000,
     "sjrws.client.tls.truststore": "/etc/sjrws/broker.p12",
     "extension.filters": ["(osgi.jakartars.name=codec)"]

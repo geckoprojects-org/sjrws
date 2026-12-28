@@ -18,7 +18,7 @@ Solange es kein Release 1.0 gibt, wird nur der aktuelle Stand von `snapshot` und
 
 ## Was zum Projekt gehört
 
-- alle Bundles `org.eclipse.osgitech.sjrws.*`
+- alle Bundles `org.gecko.sjrws.*`
 - die Voreinstellungen: Ein Server ohne weitere Konfiguration darf nicht unsicher sein, siehe `docs-site/docs/sicherheit.md`
 
 Lücken in Abhängigkeiten (Jetty, Netty, Apache HttpComponents, JDK) bitte dort melden. Betrifft eine solche Lücke SJRWS in besonderer Weise, freuen wir uns trotzdem über einen Hinweis.

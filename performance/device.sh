@@ -31,7 +31,7 @@ load() {
 
 run() { # stack memory quota cpus options
 	local stack=$1 memory=$2 quota=$3 cpus=$4 options=$5 port base pid group
-	if [ "$stack" = sjrws ]; then port=18091 base="" pid="org.eclipse.osgitech.sjrws.whiteboard"; else port=18092 base=/rest pid=JakartarsWhiteboardComponent; fi
+	if [ "$stack" = sjrws ]; then port=18091 base="" pid="org.gecko.sjrws.whiteboard"; else port=18092 base=/rest pid=JakartarsWhiteboardComponent; fi
 	server_unit=sjrws-bench-$stack-$$-$RANDOM
 	rm -rf "felix-$stack"
 	echo "== $stack: $memory, CPUQuota $quota, cores $cpus | $(temp)"

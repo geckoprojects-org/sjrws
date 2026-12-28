@@ -54,4 +54,4 @@ for (FailedResourceDTO failed : runtime.getRuntimeDTO().failedResourceDTOs) {
 }
 ```
 
-Die Klassen `FailedApplicationMessageDTO`, `FailedExtensionMessageDTO` und `FailedResourceMessageDTO` liegen im Paket `org.eclipse.osgitech.sjrws.runtime.dto`. Aufrufer von außen sehen diese Texte nicht.
+Die Klassen `FailedApplicationMessageDTO`, `FailedExtensionMessageDTO` und `FailedResourceMessageDTO` liegen im Paket `org.gecko.sjrws.runtime.dto`. Aufrufer von außen sehen diese Texte nicht.

@@ -16,7 +16,7 @@ Leitkriterium bei jeder Abwägung ist der **Ressourcenverbrauch**: Speicher, Sta
 | P-3 | Kompatibel mit Jakarta REST **4.0** und **5.0**. Kompiliert wird gegen 4.0.0 (final), dasselbe Artefakt muss mit 5.0 laufen. |
 | P-4 | Umgesetzt wird zuerst, was die Spezifikation verlangt. Optionales kommt danach und als eigenes Modul. |
 | P-5 | OSGi: Jakarta REST Whiteboard, OSGi Compendium Kapitel 151. |
-| P-6 | Name **SJRWS**. Namespace wie bei der bestehenden Implementierung: groupId `org.geckoprojects.sjrws`, Pakete und Bundles `org.eclipse.osgitech.sjrws.*`. |
+| P-6 | Name **SJRWS**. Namespace wie bei der bestehenden Implementierung: groupId `org.geckoprojects.sjrws`, Pakete und Bundles `org.gecko.sjrws.*`. |
 
 ## 2. Architektur
 

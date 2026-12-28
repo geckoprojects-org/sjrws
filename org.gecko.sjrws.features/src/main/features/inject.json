@@ -1,0 +1,17 @@
+{
+	"feature-resource-version": "1.0",
+	"id": "org.geckoprojects.sjrws:org.gecko.sjrws.features:json:inject:${project.version}",
+	"name": "SJRWS injection of OSGi services",
+	"description": "OSGi services for @Inject in the classes of an application. Add it to a feature with the whiteboard.",
+	"license": "EPL-2.0",
+	"docURL": "https://github.com/geckoprojects-org/sjrws",
+	"complete": false,
+	"bundles": [
+		{
+			"id": "jakarta.inject:jakarta.inject-api:2.0.1"
+		},
+		{
+			"id": "org.geckoprojects.sjrws:org.gecko.sjrws.inject:${project.version}"
+		}
+	]
+}

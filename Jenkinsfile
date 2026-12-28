@@ -74,7 +74,7 @@ pipeline {
                     publish('deploy -Ppublish -DskipTests -DaltSnapshotDeploymentRepository=central::https://central.sonatype.com/repository/maven-snapshots/')
                     // needs snapshots of Fennec Codec, everything else is already published if they do not fit
                     catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
-                        def codec = 'deploy -Ppublish,codec -DskipTests -pl org.eclipse.osgitech.sjrws.codec -am'
+                        def codec = 'deploy -Ppublish,codec -DskipTests -pl org.gecko.sjrws.codec -am'
                         publish(codec)
                         publish("${codec} -DaltSnapshotDeploymentRepository=central::https://central.sonatype.com/repository/maven-snapshots/")
                     }
