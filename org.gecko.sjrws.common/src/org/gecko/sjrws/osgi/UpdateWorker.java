@@ -88,10 +88,12 @@ public final class UpdateWorker {
 			future.get(seconds, TimeUnit.SECONDS);
 		} catch (TimeoutException e) {
 			LOG.log(Level.WARNING, "{0}: the update after a change of services was not complete after {1} seconds, the caller"
-					+ " does not wait any longer. Either a request is still using a service, which is released when the"
-					+ " request is complete. Or the update itself is waiting, for example for a service listener that wants"
-					+ " a lock which this thread ({2}) holds: do not register or unregister services while holding a lock"
-					+ " that a listener needs", name, seconds, Thread.currentThread().getName());
+					+ " does not wait any longer. The update goes on, nothing is lost. If this only happens while the"
+					+ " framework starts or on a slow or busy machine, the update just took that long and nothing has to be"
+					+ " done. Otherwise either a request is still using a service, which is released when the request is"
+					+ " complete. Or the update itself is waiting, for example for a service listener that wants a lock"
+					+ " which this thread ({2}) holds: do not register or unregister services while holding a lock that a"
+					+ " listener needs", name, seconds, Thread.currentThread().getName());
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 		} catch (ExecutionException e) {
