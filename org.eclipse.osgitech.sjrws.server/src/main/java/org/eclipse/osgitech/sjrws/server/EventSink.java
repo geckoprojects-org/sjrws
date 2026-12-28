@@ -64,7 +64,10 @@ final class EventSink implements SseEventSink {
 
 	private final ServerRequest request;
 	private final Queue<Pending> queue = new ConcurrentLinkedQueue<>();
+	/** Tells whether somebody drains the queue. It is not the length of the queue: it only falls when the queue was found empty. */
 	private final AtomicInteger work = new AtomicInteger();
+	/** The events in the queue. */
+	private final AtomicInteger waiting = new AtomicInteger();
 	private final AtomicBoolean closed = new AtomicBoolean();
 	/** Written, but not flushed. Only used by the thread which writes. */
 	private final List<Pending> unflushed = new ArrayList<>(1);
@@ -96,12 +99,13 @@ final class EventSink implements SseEventSink {
 			throw new IllegalStateException("The event sink is closed");
 		}
 		Pending pending = new Pending(event, new CompletableFuture<>());
-		if (work.get() >= MAX_QUEUE) {
+		if (waiting.get() >= MAX_QUEUE) {
 			fail(pending, new IOException("The client is too slow"));
 			closed.set(true);
 			request.exchange.abort();
 			return pending.done();
 		}
+		waiting.incrementAndGet();
 		queue.add(pending);
 		run(detached);
 		return pending.done();
@@ -190,6 +194,7 @@ final class EventSink implements SseEventSink {
 			}
 			int batch = 0;
 			while ((pending = queue.poll()) != null) {
+				waiting.decrementAndGet();
 				try {
 					format(pending.event());
 				} catch (IOException | RuntimeException e) {
@@ -252,6 +257,7 @@ final class EventSink implements SseEventSink {
 
 	private void failQueued(Exception cause) {
 		for (Pending p = queue.poll(); p != null; p = queue.poll()) {
+			waiting.decrementAndGet();
 			fail(p, cause);
 		}
 	}
