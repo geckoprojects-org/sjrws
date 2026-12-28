@@ -162,6 +162,29 @@ class SerializationFailureLoggingTest {
 	}
 
 	@Test
+	@DisplayName("a line break in the media type does not start a new line in the log")
+	void lineBreakInTheMediaTypeIsNotLogged() {
+		String forged = "xml\r\nSEVERE: forged entry";
+		resourceSet.getResourceFactoryRegistry().getContentTypeToFactoryMap()
+				.put("application/" + forged, new XMIResourceFactoryImpl());
+		OutputStream failing = new OutputStream() {
+			@Override
+			public void write(int b) throws IOException {
+				throw new IOException(SECRET);
+			}
+		};
+
+		assertThrows(WebApplicationException.class, () -> handler.writeTo(createPackage(), EPackage.class,
+				EPackage.class, NO_ANNOTATIONS, new MediaType("application", forged), new MultivaluedHashMap<>(),
+				failing));
+
+		assertEquals(1, capture.records.size(), "exactly one record must be logged");
+		String message = capture.records.get(0).getMessage();
+		assertFalse(message.contains("\r") || message.contains("\n"), "the message has a line break: " + message);
+		assertTrue(message.contains("xml__SEVERE: forged entry"), "the content type is still named: " + message);
+	}
+
+	@Test
 	@DisplayName("a failed write responds with a generic body, no exception details")
 	void failedWriteBodyStaysGeneric() {
 		OutputStream failing = new OutputStream() {
