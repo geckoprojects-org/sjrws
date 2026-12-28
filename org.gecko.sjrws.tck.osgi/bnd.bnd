@@ -51,3 +51,21 @@ DynamicImport-Package: jakarta.servlet.http
 
 # nothing of this project is published
 -releaserepo:
+
+# The run files name the bundles of the other projects. This makes them part of a build which only
+# asks for this project, and builds them first.
+-dependson: \
+	org.gecko.sjrws.common,\
+	org.gecko.sjrws.server,\
+	org.gecko.sjrws.server.jdk,\
+	org.gecko.sjrws.server.jetty,\
+	org.gecko.sjrws.server.netty,\
+	org.gecko.sjrws.server.servlet,\
+	org.gecko.sjrws.whiteboard,\
+	org.gecko.sjrws.client,\
+	org.gecko.sjrws.client.jdk,\
+	org.gecko.sjrws.client.apache,\
+	org.gecko.sjrws.client.jetty,\
+	org.gecko.sjrws.client.netty,\
+	org.gecko.sjrws.inject,\
+	org.gecko.sjrws.json.nano
