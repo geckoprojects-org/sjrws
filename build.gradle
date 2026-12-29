@@ -41,6 +41,13 @@ subprojects {
         // The server of the JDK reads its limits once for the whole virtual machine. Without this the
         // first test would set the time for a request, and the test of slow clients would take as long.
         systemProperty 'sun.net.httpserver.maxReqTime', '2'
+        // Netty counts its buffers. With this every buffer is tracked, and one which is lost without being
+        // released is reported when the garbage collector finds it.
+        if (project.name.endsWith('.netty')) {
+            systemProperty 'io.netty.leakDetection.level', 'paranoid'
+            // BufferLeaks, which fails the test class that lost a buffer, is found by its service file
+            systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
+        }
     }
 
     def shared = sharedTests[project.name]
