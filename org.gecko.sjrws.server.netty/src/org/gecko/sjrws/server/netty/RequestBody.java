@@ -32,7 +32,7 @@ final class RequestBody extends InputStream {
 	/** An unread rest up to this size is skipped, otherwise the connection is closed. */
 	private static final int MAX_SKIPPED = 64 * 1024;
 
-	/** End of the body, or of the connection. */
+	/** End of the connection. One object for all requests, so it is never released. */
 	private static final HttpContent DISCONNECTED = new DefaultLastHttpContent();
 
 	private final Connection connection;
@@ -99,7 +99,7 @@ final class RequestBody extends InputStream {
 			}
 			if (content == null || content == DISCONNECTED || content.decoderResult().isFailure()) {
 				context.close();
-				if (content != null) {
+				if (content != null && content != DISCONNECTED) {
 					content.release();
 				}
 				throw new IOException(content == null ? "The request takes too long" : "The request is not complete");
