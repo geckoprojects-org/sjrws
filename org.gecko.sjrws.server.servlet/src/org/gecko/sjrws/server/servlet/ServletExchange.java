@@ -180,12 +180,27 @@ final class ServletExchange implements Exchange {
 
 			@Override
 			public void onComplete(AsyncEvent event) {
-				// the normal end
+				// the normal end, unless somebody else has completed the request
+				endedByTheContainer();
 			}
 
 			@Override
 			public void onTimeout(AsyncEvent event) {
-				// there is none, see suspend()
+				// This exchange sets none, see suspend(), but a filter of somebody else can. The container
+				// answers such a request itself.
+				endedByTheContainer();
+			}
+
+			/**
+			 * The request is over although this exchange has not ended it. For the handler that is the
+			 * same as a client which is gone: nobody can get a response any more, so it releases the
+			 * request and tells the application. Nothing is written or completed afterwards, the
+			 * container may already use its objects for another request.
+			 */
+			private void endedByTheContainer() {
+				if (ended.compareAndSet(false, true)) {
+					listener.run();
+				}
 			}
 
 			@Override
