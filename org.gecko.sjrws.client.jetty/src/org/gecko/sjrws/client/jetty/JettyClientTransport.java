@@ -22,13 +22,14 @@ import java.util.TreeMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicLong;
 
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLParameters;
 
+import org.eclipse.jetty.client.BytesRequestContent;
 import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.client.HttpProxy;
-import org.eclipse.jetty.client.BytesRequestContent;
 import org.eclipse.jetty.client.InputStreamRequestContent;
 import org.eclipse.jetty.client.InputStreamResponseListener;
 import org.eclipse.jetty.client.ProxyAuthenticationProtocolHandler;
@@ -42,6 +43,7 @@ import org.eclipse.jetty.http.HttpCookieStore;
 import org.eclipse.jetty.http.HttpField;
 import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.io.ClientConnector;
+import org.eclipse.jetty.io.Content;
 import org.eclipse.jetty.util.ssl.SslContextFactory;
 import org.eclipse.jetty.util.thread.VirtualThreadPool;
 import org.gecko.sjrws.client.transport.ClientOptions;
@@ -93,11 +95,11 @@ public final class JettyClientTransport implements ClientTransport {
 	}
 
 	/** The body of a request with its length. */
-	private static final class Content extends InputStreamRequestContent {
+	private static final class Upload extends InputStreamRequestContent {
 
 		private final long length;
 
-		Content(InputStream body, long length) {
+		Upload(InputStream body, long length) {
 			super(null, body, null);
 			this.length = length;
 		}
@@ -116,10 +118,10 @@ public final class JettyClientTransport implements ClientTransport {
 	private static final class Body extends FilterInputStream {
 
 		private final Request request;
-		private final InputStreamResponseListener listener;
+		private final Responses listener;
 		private boolean ended;
 
-		Body(InputStreamResponseListener listener, Request request, boolean empty) {
+		Body(Responses listener, Request request, boolean empty) {
 			super(listener.getInputStream());
 			this.listener = listener;
 			this.request = request;
@@ -129,6 +131,9 @@ public final class JettyClientTransport implements ClientTransport {
 		@Override
 		public int read() throws IOException {
 			int result = super.read();
+			if (result >= 0) {
+				listener.arrived.decrementAndGet();
+			}
 			ended |= result < 0;
 			return result;
 		}
@@ -140,8 +145,24 @@ public final class JettyClientTransport implements ClientTransport {
 				return 0;
 			}
 			int result = super.read(bytes, offset, length);
+			if (result > 0) {
+				listener.arrived.addAndGet(-result);
+			}
 			ended |= result < 0;
 			return result;
+		}
+
+		@Override
+		public long skip(long count) throws IOException {
+			long result = super.skip(count);
+			listener.arrived.addAndGet(-result);
+			return result;
+		}
+
+		/** The stream of Jetty always says 0. */
+		@Override
+		public int available() {
+			return (int) Math.min(Integer.MAX_VALUE, listener.arrived.get());
 		}
 
 		@Override
@@ -173,6 +194,16 @@ public final class JettyClientTransport implements ClientTransport {
 	 */
 	private static final class Responses extends InputStreamResponseListener {
 
+		/** Bytes of the entity which have arrived and were not read yet. */
+		private final AtomicLong arrived = new AtomicLong();
+
+		@Override
+		public void onContent(Response response, Content.Chunk chunk, Runnable demander) {
+			// before the reader can see them
+			arrived.addAndGet(chunk.remaining());
+			super.onContent(response, chunk, demander);
+		}
+
 		@Override
 		public void onComplete(Result result) {
 			boolean answered = result.getResponseFailure() == null && result.getRequestFailure() != null;
@@ -195,9 +226,9 @@ public final class JettyClientTransport implements ClientTransport {
 				}
 				request.body(new BytesRequestContent((String) null, content));
 			} else if (given.body() != null) {
-				request.body(new Content(given.body(), given.length()));
+				request.body(new Upload(given.body(), given.length()));
 			}
-			InputStreamResponseListener listener = new Responses();
+			Responses listener = new Responses();
 			request.send(listener);
 			long timeout = options.readTimeout().isZero() ? Long.MAX_VALUE : options.readTimeout().toMillis();
 			try {
