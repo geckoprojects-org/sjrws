@@ -288,6 +288,102 @@ class WhiteboardTest {
 		assertEquals("done", response.get(5, TimeUnit.SECONDS).body());
 	}
 
+	/**
+	 * Changes of other applications do not touch an application which stays as it is: the whiteboard
+	 * neither gets its services again nor gives them back (jakartarest-osgi issue 93). A bundle would
+	 * otherwise see its application and its resources being created anew for no reason of its own.
+	 */
+	@Test
+	void unchangedApplicationKeepsItsServicesWhileOthersChange() {
+		AtomicInteger gets = new AtomicInteger();
+		AtomicInteger ungets = new AtomicInteger();
+		whiteboard.register(Application.class, new PrototypeServiceFactory<Application>() {
+
+			@Override
+			public Application getService(Bundle bundle, ServiceRegistration<Application> registration) {
+				gets.incrementAndGet();
+				return new EmptyApplication();
+			}
+
+			@Override
+			public void ungetService(Bundle bundle, ServiceRegistration<Application> registration, Application service) {
+				ungets.incrementAndGet();
+			}
+		}, with(Map.of(), "osgi.jakartars.application.base", "/one", "osgi.jakartars.name", "one"));
+		whiteboard.register(Hello.class.getName(), new ServiceFactory<Hello>() {
+
+			@Override
+			public Hello getService(Bundle bundle, ServiceRegistration<Hello> registration) {
+				gets.incrementAndGet();
+				return new Hello("one");
+			}
+
+			@Override
+			public void ungetService(Bundle bundle, ServiceRegistration<Hello> registration, Hello service) {
+				ungets.incrementAndGet();
+			}
+		}, with(RESOURCE, "osgi.jakartars.application.select", "(osgi.jakartars.name=one)"));
+		whiteboard.add(Application.class, new EmptyApplication(),
+				with(Map.of(), "osgi.jakartars.application.base", "/two", "osgi.jakartars.name", "two"));
+		await(() -> whiteboard.status("one/hello") == 200);
+		int getsBefore = gets.get();
+		int ungetsBefore = ungets.get();
+		assertTrue(getsBefore >= 2, () -> "application and resource must have been obtained: " + getsBefore);
+
+		for (int i = 0; i < 10; i++) {
+			ServiceRegistration<Other> inDefault = whiteboard.add(Other.class, new Other(), RESOURCE);
+			ServiceRegistration<Other> inTwo = whiteboard.add(Other.class, new Other(),
+					with(RESOURCE, "osgi.jakartars.application.select", "(osgi.jakartars.name=two)"));
+			ServiceRegistration<WriterInterceptor> extension = whiteboard.add(WriterInterceptor.class, new Prefix("x"),
+					with(EXTENSION, "osgi.jakartars.application.select", "(osgi.jakartars.name=two)"));
+			assertEquals("xother", whiteboard.get("two/other").body());
+			assertEquals("one", whiteboard.get("one/hello").body());
+			for (ServiceRegistration<?> registration : List.of(extension, inTwo, inDefault)) {
+				long before = whiteboard.changeCount();
+				registration.unregister();
+				await(() -> whiteboard.changeCount() > before);
+			}
+		}
+		assertEquals("one", whiteboard.get("one/hello").body());
+		assertEquals(getsBefore, gets.get(), "services of the unchanged application were obtained again");
+		assertEquals(ungetsBefore, ungets.get(), "services of the unchanged application were given back");
+		// and the counters do count: a change of the application itself is seen
+		whiteboard.add(Other.class, new Other(), with(RESOURCE, "osgi.jakartars.application.select", "(osgi.jakartars.name=one)"));
+		assertEquals("other", whiteboard.get("one/other").body());
+		assertTrue(gets.get() > getsBefore, "a change of the application itself must obtain its services again");
+	}
+
+	/**
+	 * An application cannot be set up again while one of its requests runs (jakartarest-osgi issue 70):
+	 * the running request ends with its own response, new requests do not reach the locked application,
+	 * and it comes back when the cause is gone.
+	 */
+	@Test
+	void failedChangeOfAnApplicationDoesNotBreakItsRunningRequest() throws Exception {
+		whiteboard.add(Application.class, new EmptyApplication(), with(Map.of(), "osgi.jakartars.application.base", "/one",
+				"osgi.jakartars.name", "one"));
+		Slow slow = new Slow();
+		whiteboard.add(Slow.class, slow, with(RESOURCE, "osgi.jakartars.application.select", "(osgi.jakartars.name=one)"));
+		whiteboard.add(Hello.class, new Hello("a"), with(RESOURCE, "osgi.jakartars.application.select", "(osgi.jakartars.name=one)"));
+		CompletableFuture<HttpResponse<String>> response = whiteboard.getAsync("one/slow");
+		slow.entered.await();
+
+		Feature feature = features -> {
+			throw new IllegalStateException("cannot be configured");
+		};
+		ServiceRegistration<Feature> broken = whiteboard.register(Feature.class, feature,
+				with(EXTENSION, "osgi.jakartars.name", "broken", "osgi.jakartars.application.select", "(osgi.jakartars.name=one)"));
+		await(() -> whiteboard.status("one/hello") == 404);
+		assertEquals(1, whiteboard.runtime().getRuntimeDTO().failedApplicationDTOs.length);
+		assertFalse(response.isDone(), "the running request must not be ended by the failed change");
+		slow.release.countDown();
+		assertEquals("done", response.get(5, TimeUnit.SECONDS).body());
+
+		broken.unregister();
+		await(() -> whiteboard.status("one/hello") == 200);
+		assertEquals(0, whiteboard.runtime().getRuntimeDTO().failedApplicationDTOs.length);
+	}
+
 	/** While extensions change all the time, a request sees either all or nothing of a change. */
 	@Test
 	void changesAreAtomicUnderLoad() throws Exception {
