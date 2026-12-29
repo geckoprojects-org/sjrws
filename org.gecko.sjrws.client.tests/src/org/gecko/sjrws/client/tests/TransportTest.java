@@ -41,9 +41,11 @@ import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -774,5 +776,39 @@ public class TransportTest {
 		assertThrows(IOException.class, () -> get("/"));
 		connectTls(load(user), trust(good));
 		assertEquals(200, get("/").status());
+	}
+
+	/**
+	 * Many clients which use TLS for the first time at the same moment. Whatever a transport sets up
+	 * only once for all of them must be ready for each (Jersey issues 5749, 5359, 4566).
+	 */
+	@Test
+	void firstSecureRequestsOfManyClientsAtOnce() throws Exception {
+		File good = keyStore("good", "localhost");
+		startTls(good, null);
+		KeyStore trusted = trust(good);
+		CountDownLatch start = new CountDownLatch(1);
+		List<ClientTransport.Connector> connectors = new CopyOnWriteArrayList<>();
+		List<Future<Integer>> results = new ArrayList<>();
+		try {
+			for (int i = 0; i < 16; i++) {
+				results.add(executor.submit(() -> {
+					start.await();
+					TlsOptions tls = new TlsOptions(TlsOptions.context(null, PASSWORD, trusted), ClientAuthentication.NONE);
+					ClientTransport.Connector own = transport()
+							.connect(new ClientOptions(Duration.ofSeconds(5), Duration.ofSeconds(10), null, tls, executor, Map.of()));
+					connectors.add(own);
+					TransportResponse response = own.send(new TransportRequest("GET", uri("/"), Map.of(), null, 0));
+					read(response);
+					return response.status();
+				}));
+			}
+			start.countDown();
+			for (Future<Integer> result : results) {
+				assertEquals(200, result.get(20, TimeUnit.SECONDS));
+			}
+		} finally {
+			connectors.forEach(ClientTransport.Connector::close);
+		}
 	}
 }
