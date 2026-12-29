@@ -23,6 +23,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -75,6 +76,8 @@ final class EventSink implements SseEventSink {
 	private OutputStream out;
 	private boolean finished;
 	private volatile boolean gone;
+	/** The next look at a silent stream, if there is one. */
+	private volatile Future<?> nextProbe;
 
 	EventSink(ServerRequest request) {
 		this.request = request;
@@ -155,7 +158,7 @@ final class EventSink implements SseEventSink {
 	 */
 	void probe(int seconds) {
 		// the scheduler of the common pool only starts the thread, so it is never blocked
-		ForkJoinPool.commonPool().schedule(() -> Thread.startVirtualThread(() -> {
+		Future<?> next = ForkJoinPool.commonPool().schedule(() -> Thread.startVirtualThread(() -> {
 			if (closed.get()) {
 				return;
 			}
@@ -169,6 +172,20 @@ final class EventSink implements SseEventSink {
 			}
 			probe(seconds);
 		}), seconds, TimeUnit.SECONDS);
+		nextProbe = next;
+		if (closed.get()) {
+			// ended just now, so end() may not have seen this one
+			next.cancel(false);
+		}
+	}
+
+	/** The stream is over. Without cancelling the probe it would keep the request until its time has come. */
+	private void end() {
+		finished = true;
+		Future<?> next = nextProbe;
+		if (next != null) {
+			next.cancel(false);
+		}
 	}
 
 	private void write() {
@@ -216,14 +233,14 @@ final class EventSink implements SseEventSink {
 				socket = false;
 			}
 			if (closed.get()) {
-				finished = true;
+				end();
 				socket = true;
 				out.close();
 				request.application.release(request, null, false);
 			}
 		} catch (IOException | RuntimeException e) {
-			finished = true;
 			closed.set(true);
+			end();
 			if (socket && e instanceof IOException) {
 				LOG.log(Level.DEBUG, "An event stream ended", e);
 			} else {
