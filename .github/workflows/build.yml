@@ -36,8 +36,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      # the Gradle distribution and the cache of what Gradle and bnd download
+      # the Gradle distribution and the cache of what Gradle downloads
       - uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
+      # bnd keeps what it downloads in ~/.m2/repository, which the cache of Gradle does not hold. Without
+      # this every job fetched every artifact from Maven Central in every run, and Central answered with
+      # 429 (rate limit) now and then. Each job has a cache of its own, since a shared one would only hold
+      # what the job needed which saved it first.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: bnd-build-${{ hashFiles('cnf/**/*.mvn', 'cnf/**/*.bnd') }}
+          restore-keys: bnd-build-
       # "build" runs the OSGi tests as well, on all four transports. The OSGi TCK has a job of its own.
       - name: Build, unit and OSGi tests
         run: $GRADLE build -x :org.gecko.sjrws.tck.osgi:testOSGi
@@ -73,8 +82,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      # the Gradle distribution and the cache of what Gradle and bnd download
+      # the Gradle distribution and the cache of what Gradle downloads
       - uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
+      # bnd keeps what it downloads in ~/.m2/repository, which the cache of Gradle does not hold. Without
+      # this every job fetched every artifact from Maven Central in every run, and Central answered with
+      # 429 (rate limit) now and then. Each job has a cache of its own, since a shared one would only hold
+      # what the job needed which saved it first.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: bnd-codec-${{ hashFiles('cnf/**/*.mvn', 'cnf/**/*.bnd') }}
+          restore-keys: bnd-codec-
       - run: $GRADLE :org.gecko.sjrws.codec:build :org.gecko.sjrws.codec.tests:build -Pcodec
       # Jenkins publishes this module with Javadoc, so its Javadoc has to build before the merge
       - env:
@@ -105,8 +123,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      # the Gradle distribution and the cache of what Gradle and bnd download
+      # the Gradle distribution and the cache of what Gradle downloads
       - uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
+      # bnd keeps what it downloads in ~/.m2/repository, which the cache of Gradle does not hold. Without
+      # this every job fetched every artifact from Maven Central in every run, and Central answered with
+      # 429 (rate limit) now and then. Each job has a cache of its own, since a shared one would only hold
+      # what the job needed which saved it first.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: bnd-tck-${{ matrix.name }}-${{ hashFiles('cnf/**/*.mvn', 'cnf/**/*.bnd') }}
+          restore-keys: bnd-tck-${{ matrix.name }}-
       - name: Run the TCK
         env:
           TCK_TASK: ${{ matrix.task }}
