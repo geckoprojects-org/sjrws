@@ -35,6 +35,9 @@ public class Activator implements BundleActivator {
 			Hello resource = i == 0 ? new Hello() : i % 2 == 0 ? new Even() : new Odd();
 			context.registerService(Hello.class, resource, p);
 		}
+		if (Boolean.getBoolean("perf.inject")) {
+			Injection.register(context);
+		}
 		System.out.println("resources registered");
 	}
 

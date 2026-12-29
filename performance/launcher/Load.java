@@ -24,7 +24,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.LongAccumulator;
 import java.util.concurrent.atomic.LongAdder;
 
-/** Load with keep-alive connections: port path connections seconds. */
+/** Load with keep-alive connections: port path connections seconds [size of the request body in KB, then it is a POST]. */
 public class Load {
 	private static final int MAX_SAMPLES = 1 << 20;
 
@@ -38,16 +38,19 @@ public class Load {
 	private final LongAccumulator slowest = new LongAccumulator(Math::max, 0);
 	private final Queue<long[]> samples = new ConcurrentLinkedQueue<>();
 
-	private Load(int port, String path, int seconds) {
+	private Load(int port, String path, int seconds, int bodyKb) {
 		this.port = port;
-		this.request = ("GET " + path + " HTTP/1.1\r\nHost: localhost\r\nAccept: text/plain\r\n\r\n").getBytes();
+		byte[] head = ((bodyKb > 0 ? "POST " : "GET ") + path + " HTTP/1.1\r\nHost: localhost\r\nAccept: */*\r\n"
+				+ (bodyKb > 0 ? "Content-Type: application/octet-stream\r\nContent-Length: " + bodyKb * 1024 + "\r\n" : "")
+				+ "\r\n").getBytes();
+		this.request = Arrays.copyOf(head, head.length + bodyKb * 1024);
 		this.end = System.nanoTime() + seconds * 1_000_000_000L;
 	}
 
 	public static void main(String[] args) {
 		int connections = Integer.parseInt(args[2]);
 		int seconds = Integer.parseInt(args[3]);
-		Load load = new Load(Integer.parseInt(args[0]), args[1], seconds);
+		Load load = new Load(Integer.parseInt(args[0]), args[1], seconds, args.length > 4 ? Integer.parseInt(args[4]) : 0);
 		try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
 			for (int i = 0; i < connections; i++) {
 				threads.execute(load::run);

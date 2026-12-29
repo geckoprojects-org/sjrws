@@ -10,9 +10,11 @@
 package perf;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.time.Duration;
 
 import org.osgi.framework.FrameworkUtil;
 
@@ -22,6 +24,10 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.StreamingOutput;
+import jakarta.ws.rs.sse.Sse;
+import jakarta.ws.rs.sse.SseEventSink;
 
 @Path("perf")
 public class Hello {
@@ -45,6 +51,44 @@ public class Hello {
 	@Path("echo")
 	public String echo(String body) {
 		return body;
+	}
+
+	/** A large response, written in pieces. */
+	@GET
+	@Produces("application/octet-stream")
+	@Path("large")
+	public StreamingOutput large(@QueryParam("kb") int kb) {
+		return out -> {
+			byte[] block = new byte[8192];
+			for (int left = kb * 1024; left > 0; left -= block.length) {
+				out.write(block, 0, Math.min(left, block.length));
+			}
+		};
+	}
+
+	/** A large request, read in pieces. */
+	@POST
+	@Produces("text/plain")
+	@Path("upload")
+	public String upload(InputStream body) throws IOException {
+		byte[] block = new byte[8192];
+		long count = 0;
+		for (int n = body.read(block); n >= 0; n = body.read(block)) {
+			count += n;
+		}
+		return Long.toString(count);
+	}
+
+	/** An event stream which ends after some events. */
+	@GET
+	@Produces("text/event-stream")
+	@Path("events")
+	public void events(@QueryParam("count") int count, @Context SseEventSink sink, @Context Sse sse) {
+		try (SseEventSink events = sink) {
+			for (int i = 0; i < count; i++) {
+				events.send(sse.newEvent("event " + i)).toCompletableFuture().join();
+			}
+		}
 	}
 
 	/** Starts changes of services at run time, the result appears in the statistics. */
@@ -71,6 +115,7 @@ public class Hello {
 				.orElse("").replaceAll("\\D", "");
 		return "rssKB=" + rss + " heapKB=" + ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() / 1024
 				+ " metaKB=" + ManagementFactory.getMemoryMXBean().getNonHeapMemoryUsage().getUsed() / 1024
+				+ " cpuMs=" + ProcessHandle.current().info().totalCpuDuration().map(Duration::toMillis).orElse(-1L)
 				+ " threads=" + ManagementFactory.getThreadMXBean().getThreadCount() + " peak="
 				+ ManagementFactory.getThreadMXBean().getPeakThreadCount() + " classes="
 				+ ManagementFactory.getClassLoadingMXBean().getLoadedClassCount() + " changes=" + System.getProperty("perf.changes") + " uptime="
