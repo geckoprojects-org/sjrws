@@ -34,6 +34,13 @@ subprojects {
 
     test {
         useJUnitPlatform()
+        // Without this the log only names the line of a failed assertion. A failure which happens once in
+        // the CI and never on a developer's machine could then not be understood.
+        testLogging {
+            events 'failed'
+            exceptionFormat = 'full'
+            showStackTraces = false
+        }
         // proves that everything works without OSGi; the codec module only makes sense in OSGi
         if (project.name != 'org.gecko.sjrws.codec') {
             classpath = classpath.filter { !it.name.startsWith('org.osgi.') && !it.name.startsWith('osgi.') }
