@@ -1201,9 +1201,6 @@ public class HostileServerTest {
 	/** Many applications only look at the status. The few bytes of the entity are there, so they are taken. */
 	@Test
 	void closingASmallUnreadEntityKeepsTheConnection() {
-		String transport = ServiceLoader.load(ClientTransport.class).iterator().next().name();
-		assumeFalse(transport.equals("jetty"), "The stream of Jetty does not tell what has arrived, so nothing can be taken "
-				+ "without waiting");
 		handler = (socket, head) -> {
 			body(socket.getInputStream(), head);
 			send(socket, OK);
