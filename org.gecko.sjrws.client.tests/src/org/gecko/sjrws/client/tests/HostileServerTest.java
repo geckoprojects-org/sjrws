@@ -37,6 +37,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ForkJoinPool;
@@ -65,6 +66,7 @@ import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.RuntimeType;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.ClientBuilder;
+import jakarta.ws.rs.client.ClientRequestFilter;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.client.Invocation;
 import jakarta.ws.rs.core.MediaType;
@@ -228,6 +230,31 @@ public class HostileServerTest {
 		assertEquals(List.of(), heads, "nothing of it must reach the server");
 		assertEquals(200, client.target(base()).path("p").request().header("X-A", "v").method("M-SEARCH").getStatus());
 		assertTrue(heads.get(0).startsWith("M-SEARCH /p HTTP/1.1\r\n"), heads.get(0));
+	}
+
+	/**
+	 * The same for a header which a filter adds, after the request has been checked for the first time.
+	 * With Netty in Jersey such a request never ended (Jersey issue 5836).
+	 */
+	@Test
+	void headersOfAFilterAreChecked() throws Exception {
+		String[][] bad = { { "X-A\r\nX-Injected", "v" }, { "X A", "v" }, { "X-A", "v\r\nX-Injected: 1" }, { "X-A", "v\u0000w" } };
+		for (String[] c : bad) {
+			ClientRequestFilter filter = context -> context.getHeaders().add(c[0], c[1]);
+			Client filtered = ClientBuilder.newBuilder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(5, TimeUnit.SECONDS)
+					.register(filter).build();
+			try {
+				Invocation.Builder request = filtered.target(base()).path("p").request();
+				ProcessingException e = assertThrows(ProcessingException.class, request::get, String.join("|", c));
+				assertFalse(e.getMessage().contains("\n"), e.getMessage());
+				ExecutionException failed = assertThrows(ExecutionException.class,
+						() -> request.async().get().get(10, TimeUnit.SECONDS), String.join("|", c));
+				assertTrue(failed.getCause() instanceof ProcessingException, () -> String.valueOf(failed.getCause()));
+			} finally {
+				filtered.close();
+			}
+		}
+		assertEquals(List.of(), heads, "nothing of it must reach the server");
 	}
 
 	/**
