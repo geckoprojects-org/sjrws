@@ -130,6 +130,8 @@ public class TransportTest {
 			return n + uri.getRequestUri().getScheme();
 		}
 
+		final BlockingQueue<String> readingEnded = new LinkedBlockingQueue<>();
+
 		@POST
 		@Consumes(MediaType.APPLICATION_OCTET_STREAM)
 		public byte[] echo(byte[] bytes) {
@@ -242,6 +244,30 @@ public class TransportTest {
 		@Consumes(MediaType.APPLICATION_OCTET_STREAM)
 		public String length(byte[] bytes) {
 			return "length " + bytes.length;
+		}
+
+		/** Suspended, and resumed at once by another thread. */
+		@GET
+		@Path("soon")
+		public void soon(@Suspended AsyncResponse response) {
+			Thread.startVirtualThread(() -> response.resume("soon"));
+		}
+
+		/** Tells how reading ended. */
+		@POST
+		@Path("interrupted")
+		@Consumes(MediaType.APPLICATION_OCTET_STREAM)
+		public String interrupted(InputStream entity) throws IOException {
+			try {
+				readingEnded.add("complete with " + entity.readAllBytes().length);
+				return "complete";
+			} catch (IOException e) {
+				readingEnded.add("IOException");
+				throw e;
+			} catch (RuntimeException e) {
+				readingEnded.add(e.toString());
+				throw e;
+			}
 		}
 
 		/** Closes its entity, as many readers do with the stream they parse. */
@@ -1449,5 +1475,63 @@ public class TransportTest {
 		assertTrue(refused.get() >= callers, "every caller meets the stopped server");
 		assertEquals(service.answered.get(), complete.get(),
 				"responses of requests which the application answered were lost, refused: " + refused.get());
+	}
+
+	/** An application only expects an IOException, and not only for the first client which does that. */
+	@Test
+	void everyInterruptedUploadIsAnIOException() throws Exception {
+		start();
+		for (int i = 0; i < 3; i++) {
+			try (Socket socket = new Socket("localhost", connector.port())) {
+				socket.getOutputStream().write(("POST /interrupted HTTP/1.1\r\nHost: localhost:" + connector.port()
+						+ "\r\nContent-Type: application/octet-stream\r\nContent-Length: 1000\r\n\r\nonly the begin")
+						.getBytes(StandardCharsets.US_ASCII));
+				socket.getOutputStream().flush();
+				Thread.sleep(50);
+			}
+			assertEquals("IOException", service.readingEnded.poll(10, TimeUnit.SECONDS), "client " + i);
+		}
+	}
+
+	/**
+	 * A client may send its next requests before it has the response of a suspended one. Every request
+	 * is answered, in their order, and none has to wait for a timeout.
+	 */
+	@Test
+	void requestsBehindASuspendedOneAreAnswered() throws Exception {
+		start();
+		String head = " HTTP/1.1\r\nHost: localhost:" + connector.port() + "\r\n";
+		for (int i = 0; i < 100; i++) {
+			try (Socket socket = new Socket("localhost", connector.port())) {
+				socket.setSoTimeout(5000);
+				socket.getOutputStream().write(("GET /soon" + head + "\r\nGET /?n=1" + head + "\r\nGET /?n=2" + head
+						+ "\r\nGET /?n=3" + head + "Connection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+				socket.getOutputStream().flush();
+				String all = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+				int at = -1;
+				for (String expected : List.of("soon", "1http", "2http", "3http")) {
+					int next = all.indexOf(expected, at + 1);
+					assertTrue(next > at, () -> expected + " is missing in " + all);
+					at = next;
+				}
+			}
+		}
+	}
+
+	/** Nothing more comes from a client which is gone, so its request must not keep its place until a timeout. */
+	@Test
+	void interruptedUploadsLeaveTheirPlace() throws Exception {
+		start(ServerOptions.MAX_REQUESTS, 2);
+		for (int i = 0; i < 6; i++) {
+			try (Socket socket = new Socket("localhost", connector.port())) {
+				socket.getOutputStream().write(("POST /interrupted HTTP/1.1\r\nHost: localhost:" + connector.port()
+						+ "\r\nContent-Type: application/octet-stream\r\nContent-Length: 1000\r\n\r\nonly the begin")
+						.getBytes(StandardCharsets.US_ASCII));
+				socket.getOutputStream().flush();
+				Thread.sleep(20);
+			}
+			assertEquals("IOException", service.readingEnded.poll(10, TimeUnit.SECONDS), "client " + i);
+			assertEquals("1http", target(client).queryParam("n", 1).request().get(String.class));
+		}
 	}
 }

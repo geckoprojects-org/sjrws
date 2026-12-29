@@ -32,7 +32,7 @@ final class RequestBody extends InputStream {
 	/** An unread rest up to this size is skipped, otherwise the connection is closed. */
 	private static final int MAX_SKIPPED = 64 * 1024;
 
-	/** End of the body, or of the connection. */
+	/** End of the connection. One object for all requests, so it is never released. */
 	private static final HttpContent DISCONNECTED = new DefaultLastHttpContent();
 
 	private final Connection connection;
@@ -42,6 +42,8 @@ final class RequestBody extends InputStream {
 	private volatile boolean continueExpected;
 	private ByteBuf current;
 	private boolean complete;
+	/** Why nothing more comes, although the body is not complete. */
+	private String failure;
 	private volatile boolean released;
 
 	RequestBody(Connection connection, ChannelHandlerContext context, int timeoutSeconds) {
@@ -85,11 +87,15 @@ final class RequestBody extends InputStream {
 			if (complete) {
 				return false;
 			}
+			if (failure != null) {
+				// waiting once more, for example to skip the rest, would only end with the time for the request
+				throw new IOException(failure);
+			}
 			if (continueExpected) {
 				continueExpected = false;
 				context.writeAndFlush(new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.CONTINUE, Unpooled.EMPTY_BUFFER));
 			}
-			connection.requestContent(context);
+			connection.requestContent(context, this);
 			HttpContent content;
 			try {
 				content = received.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
@@ -99,10 +105,11 @@ final class RequestBody extends InputStream {
 			}
 			if (content == null || content == DISCONNECTED || content.decoderResult().isFailure()) {
 				context.close();
-				if (content != null) {
+				if (content != null && content != DISCONNECTED) {
 					content.release();
 				}
-				throw new IOException(content == null ? "The request takes too long" : "The request is not complete");
+				failure = content == null ? "The request takes too long" : "The request is not complete";
+				throw new IOException(failure);
 			}
 			complete = content instanceof LastHttpContent;
 			current = content.content();
