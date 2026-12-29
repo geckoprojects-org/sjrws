@@ -117,9 +117,17 @@ final class Connection extends ChannelInboundHandlerAdapter {
 		context.read();
 	}
 
-	/** Requests the next part of the body. Called by any thread. */
-	void requestContent(ChannelHandlerContext context) {
-		context.executor().execute(() -> read(context));
+	/**
+	 * Requests the next part of the body, unless all of it has arrived, for example because the
+	 * connection is watched. What is read then belongs to the next request, and the body would take its
+	 * end away from it. Called by any thread.
+	 */
+	void requestContent(ChannelHandlerContext context, RequestBody current) {
+		context.executor().execute(() -> {
+			if (body == current && !bodyComplete) {
+				read(context);
+			}
+		});
 	}
 
 	/**

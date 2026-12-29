@@ -246,6 +246,13 @@ public class TransportTest {
 			return "length " + bytes.length;
 		}
 
+		/** Suspended, and resumed at once by another thread. */
+		@GET
+		@Path("soon")
+		public void soon(@Suspended AsyncResponse response) {
+			Thread.startVirtualThread(() -> response.resume("soon"));
+		}
+
 		/** Tells how reading ended. */
 		@POST
 		@Path("interrupted")
@@ -1483,6 +1490,48 @@ public class TransportTest {
 				Thread.sleep(50);
 			}
 			assertEquals("IOException", service.readingEnded.poll(10, TimeUnit.SECONDS), "client " + i);
+		}
+	}
+
+	/**
+	 * A client may send its next requests before it has the response of a suspended one. Every request
+	 * is answered, in their order, and none has to wait for a timeout.
+	 */
+	@Test
+	void requestsBehindASuspendedOneAreAnswered() throws Exception {
+		start();
+		String head = " HTTP/1.1\r\nHost: localhost:" + connector.port() + "\r\n";
+		for (int i = 0; i < 100; i++) {
+			try (Socket socket = new Socket("localhost", connector.port())) {
+				socket.setSoTimeout(5000);
+				socket.getOutputStream().write(("GET /soon" + head + "\r\nGET /?n=1" + head + "\r\nGET /?n=2" + head
+						+ "\r\nGET /?n=3" + head + "Connection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+				socket.getOutputStream().flush();
+				String all = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+				int at = -1;
+				for (String expected : List.of("soon", "1http", "2http", "3http")) {
+					int next = all.indexOf(expected, at + 1);
+					assertTrue(next > at, () -> expected + " is missing in " + all);
+					at = next;
+				}
+			}
+		}
+	}
+
+	/** Nothing more comes from a client which is gone, so its request must not keep its place until a timeout. */
+	@Test
+	void interruptedUploadsLeaveTheirPlace() throws Exception {
+		start(ServerOptions.MAX_REQUESTS, 2);
+		for (int i = 0; i < 6; i++) {
+			try (Socket socket = new Socket("localhost", connector.port())) {
+				socket.getOutputStream().write(("POST /interrupted HTTP/1.1\r\nHost: localhost:" + connector.port()
+						+ "\r\nContent-Type: application/octet-stream\r\nContent-Length: 1000\r\n\r\nonly the begin")
+						.getBytes(StandardCharsets.US_ASCII));
+				socket.getOutputStream().flush();
+				Thread.sleep(20);
+			}
+			assertEquals("IOException", service.readingEnded.poll(10, TimeUnit.SECONDS), "client " + i);
+			assertEquals("1http", target(client).queryParam("n", 1).request().get(String.class));
 		}
 	}
 }
