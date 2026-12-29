@@ -10,14 +10,18 @@
 package org.gecko.sjrws.server.servlet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
 import java.net.URI;
+import java.util.EnumSet;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import org.eclipse.jetty.ee11.servlet.FilterHolder;
 import org.eclipse.jetty.ee11.servlet.ServletContextHandler;
 import org.eclipse.jetty.ee11.servlet.ServletHolder;
 import org.eclipse.jetty.server.Server;
@@ -25,6 +29,12 @@ import org.eclipse.jetty.server.ServerConnector;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.client.Client;
@@ -138,6 +148,63 @@ class RestServletTest {
 				Thread.sleep(10);
 			}
 			later.handle((response, failure) -> null).get(10, TimeUnit.SECONDS);
+		} finally {
+			server.stop();
+		}
+	}
+
+	/** Something else in the container which gives every asynchronous request a time limit. */
+	public static class Impatient implements Filter {
+
+		@Override
+		public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
+			chain.doFilter(request, response);
+			if (request.isAsyncStarted()) {
+				request.getAsyncContext().setTimeout(300);
+			}
+		}
+	}
+
+	/**
+	 * The container ends a suspended request before the application resumes it, here because a filter
+	 * of somebody else sets a time limit. The client gets an answer, the application can see that the
+	 * request is over, resuming it later does no harm, and the servlet keeps working.
+	 */
+	@Test
+	void containerEndsASuspendedRequest() throws Exception {
+		Service service = new Service();
+		Server server = new Server();
+		ServerConnector connector = new ServerConnector(server);
+		connector.setHost("localhost");
+		server.addConnector(connector);
+		ServletContextHandler context = new ServletContextHandler("/");
+		ServletHolder holder = new ServletHolder(new RestServlet(new Application() {
+
+			@Override
+			public Set<Object> getSingletons() {
+				return Set.of(service);
+			}
+		}));
+		holder.setAsyncSupported(true);
+		context.addServlet(holder, "/*");
+		FilterHolder filter = new FilterHolder(new Impatient());
+		filter.setAsyncSupported(true);
+		context.addFilter(filter, "/*", EnumSet.of(DispatcherType.REQUEST));
+		server.setHandler(context);
+		server.start();
+		try (Client client = ClientBuilder.newClient()) {
+			URI base = URI.create("http://localhost:" + connector.getLocalPort() + "/");
+			CompletableFuture<Response> later = CompletableFuture.supplyAsync(() -> client.target(base).path("later").request().get());
+			assertTrue(service.suspended.await(10, TimeUnit.SECONDS));
+			Response ended = later.get(10, TimeUnit.SECONDS);
+			assertTrue(ended.getStatus() >= 500, () -> "status " + ended.getStatus());
+			for (long begin = System.nanoTime(); !service.response.isCancelled() && !service.response.isDone();) {
+				assertTrue(System.nanoTime() - begin < TimeUnit.SECONDS.toNanos(5),
+						"the application cannot see that its request is over");
+				Thread.sleep(10);
+			}
+			assertFalse(service.response.resume("late"), "nobody is left to get this response");
+			assertEquals("ok", client.target(base).request().get(String.class));
 		} finally {
 			server.stop();
 		}
