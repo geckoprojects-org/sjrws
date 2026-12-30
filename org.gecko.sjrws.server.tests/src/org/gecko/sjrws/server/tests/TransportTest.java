@@ -1518,6 +1518,37 @@ public class TransportTest {
 		}
 	}
 
+	/** The end of a request without a body must not be taken for the end of the next one, however the bytes arrive. */
+	@Test
+	void requestsWithAndWithoutBodyShareAConnection() throws Exception {
+		start();
+		String head = " HTTP/1.1\r\nHost: localhost:" + connector.port() + "\r\n";
+		String type = "Content-Type: application/octet-stream\r\n";
+		byte[] requests = ("GET /?n=1" + head + "\r\n"
+				+ "POST /length" + head + type + "Content-Length: 12\r\n\r\nabcdefghijkl"
+				+ "GET /soon" + head + "\r\n"
+				+ "POST /length" + head + type + "Transfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n4\r\ndefg\r\n0\r\n\r\n"
+				+ "GET /?n=2" + head + "Content-Length: 0\r\n\r\n"
+				+ "POST /ignored" + head + type + "Content-Length: 5\r\n\r\nabcde"
+				+ "GET /?n=3" + head + "Connection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII);
+		for (int size : new int[] { requests.length, 50, 7, 1 }) {
+			try (Socket socket = new Socket("localhost", connector.port())) {
+				socket.setSoTimeout(5000);
+				socket.setTcpNoDelay(true);
+				for (int at = 0; at < requests.length; at += size) {
+					socket.getOutputStream().write(requests, at, Math.min(size, requests.length - at));
+				}
+				String all = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+				int at = -1;
+				for (String expected : List.of("1http", "length 12", "soon", "length 7", "2http", "ignored", "3http")) {
+					int next = all.indexOf(expected, at + 1);
+					assertTrue(next > at, () -> expected + " is missing in " + all + " for pieces of " + size);
+					at = next;
+				}
+			}
+		}
+	}
+
 	/** Nothing more comes from a client which is gone, so its request must not keep its place until a timeout. */
 	@Test
 	void interruptedUploadsLeaveTheirPlace() throws Exception {

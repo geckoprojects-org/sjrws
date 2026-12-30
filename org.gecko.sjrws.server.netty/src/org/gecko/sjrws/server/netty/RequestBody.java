@@ -46,9 +46,10 @@ final class RequestBody extends InputStream {
 	private String failure;
 	private volatile boolean released;
 
-	RequestBody(Connection connection, ChannelHandlerContext context, int timeoutSeconds) {
+	RequestBody(Connection connection, ChannelHandlerContext context, int timeoutSeconds, boolean empty) {
 		this.connection = connection;
 		this.context = context;
+		this.complete = empty;
 		// for the whole body, otherwise a slow client could occupy the server
 		this.deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeoutSeconds);
 	}
@@ -140,6 +141,11 @@ final class RequestBody extends InputStream {
 		int count = Math.min(length, current.readableBytes());
 		current.readBytes(target, offset, count);
 		return count;
+	}
+
+	/** Whether everything has been read, so that {@link #finish()} does not wait. */
+	synchronized boolean isConsumed() {
+		return complete && !continueExpected && (current == null || !current.isReadable());
 	}
 
 	/**
