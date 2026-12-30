@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.nio.channels.ClosedChannelException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelFuture;
@@ -31,6 +32,9 @@ final class ResponseBody extends OutputStream {
 	private final ChannelHandlerContext context;
 	private final int timeoutSeconds;
 	private ByteBuf buffer;
+
+	/** How often the I/O thread was told to send, but did not get to it yet. */
+	private final AtomicInteger waiting = new AtomicInteger();
 
 	ResponseBody(ChannelHandlerContext context, int timeoutSeconds) {
 		this.context = context;
@@ -72,14 +76,29 @@ final class ResponseBody extends OutputStream {
 			throw new ClosedChannelException();
 		}
 		if (buffer == null) {
-			context.flush();
+			flushSoon();
 			return;
 		}
-		ChannelFuture sent = context.writeAndFlush(new DefaultHttpContent(buffer));
+		ChannelFuture sent = context.write(new DefaultHttpContent(buffer));
 		buffer = null;
+		flushSoon();
 		if (!context.channel().isWritable()) {
 			await(sent);
 		}
+	}
+
+	/**
+	 * Sends what is written so far, as soon as the I/O thread gets to it. If more was written until then, all
+	 * of it goes out with one system call, for example many small events. The last one sends, as only then
+	 * everything has been written. It comes soon, as the writer has to wait when there is too much.
+	 */
+	private void flushSoon() {
+		waiting.incrementAndGet();
+		context.executor().execute(() -> {
+			if (waiting.decrementAndGet() == 0) {
+				context.flush();
+			}
+		});
 	}
 
 	private void await(ChannelFuture sent) throws IOException {
