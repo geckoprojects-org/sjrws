@@ -82,7 +82,55 @@ final class Connection extends ChannelInboundHandlerAdapter {
 
 	ChannelFuture write(Object message) {
 		asked = true;
-		return context.writeAndFlush(message).addListener(sent -> broken |= !sent.isSuccess());
+		Exchange current = exchange();
+		return context.writeAndFlush(message).addListener(sent -> {
+			if (!sent.isSuccess()) {
+				broken = true;
+				failIfClosed(current);
+			}
+		});
+	}
+
+	/**
+	 * Sends a complete request and reads the response. This is one task, so that the I/O thread is only
+	 * woken up once.
+	 */
+	ChannelFuture send(Object message) throws IOException {
+		Exchange current = exchange();
+		asked = true;
+		ChannelFuture sent = context.write(message).addListener(done -> {
+			if (!done.isSuccess()) {
+				broken = true;
+				failIfClosed(current);
+			}
+		});
+		try {
+			context.executor().execute(() -> {
+				context.flush();
+				context.read();
+			});
+		} catch (RejectedExecutionException e) {
+			throw new IOException("The client is closed", e);
+		}
+		return sent;
+	}
+
+	/**
+	 * A connection which was closed just before it was used told nobody, so the request would wait until its
+	 * timeout. If it is only closed now, what has arrived is processed first, as this is a later task.
+	 */
+	private void failIfClosed(Exchange current) {
+		if (!context.channel().isActive()) {
+			try {
+				context.executor().execute(() -> current.fail(closed()));
+			} catch (RejectedExecutionException e) {
+				current.fail(closed());
+			}
+		}
+	}
+
+	private static IOException closed() {
+		return new IOException("The connection was closed before the response was complete");
 	}
 
 	void read() {
@@ -216,7 +264,7 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	@Override
 	public void channelInactive(ChannelHandlerContext ctx) {
 		connector.remove(address, this);
-		fail(new IOException("The connection was closed before the response was complete"));
+		fail(closed());
 	}
 
 	@Override
