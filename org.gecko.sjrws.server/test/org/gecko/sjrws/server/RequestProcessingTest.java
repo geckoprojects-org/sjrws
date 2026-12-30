@@ -76,6 +76,7 @@ import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
+import jakarta.ws.rs.sse.OutboundSseEvent;
 import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
 
@@ -591,6 +592,31 @@ class RequestProcessingTest {
 		exchange.disconnect();
 		assertTrue(exchange.await().aborted, exchange.toString());
 		assertTrue(sink.isClosed());
+		assertIdle(router, handler);
+	}
+
+	/** The application finds this in its log, so it has to say who ended the stream. */
+	@Test
+	void sinkOfAnEndedStreamNamesTheCause() throws InterruptedException {
+		ApplicationHandler handler = ApplicationHandler.of(application(Set.of(Events.class)), "");
+		Router router = router(handler);
+		OutboundSseEvent event = new OutboundEvent.Builder().data("x").build();
+
+		FakeExchange exchange = get(router, "/sse/open");
+		exchange.awaitFlush();
+		SseEventSink sink = lastSink;
+		exchange.disconnect();
+		exchange.await();
+		String message = assertThrows(IllegalStateException.class, () -> sink.send(event)).getMessage();
+		assertTrue(message.contains("the client closed the connection"), message);
+
+		exchange = get(router, "/sse/open");
+		exchange.awaitFlush();
+		SseEventSink removed = lastSink;
+		handler.disconnect(true);
+		assertFalse(exchange.await().aborted, exchange.toString());
+		message = assertThrows(IllegalStateException.class, () -> removed.send(event)).getMessage();
+		assertTrue(message.contains("an extension which was there when the stream began was removed"), message);
 		assertIdle(router, handler);
 	}
 

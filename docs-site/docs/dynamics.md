@@ -4,7 +4,7 @@ In OSGi, every service can come and go at any time. You can rely on the followin
 
 1. When `unregister()` returns, the endpoint accepts no new requests for the service.
 2. Running requests are completed. Unregistering waits for that, but at most `sjrws.shutdown.timeout` seconds, five if nothing is set. After that, the service is released as soon as the last request is finished.
-3. Open event streams (SSE) and suspended responses of the service are ended, they do not hold up unregistering.
+3. Open event streams (SSE) and suspended responses of the service are ended, they do not hold up unregistering. An extension is used by every request of its application, so unregistering one ends all streams of the application that began while it was registered. Clients connect again, as `SseEventSource` and browsers do on their own.
 4. Every service that was obtained is returned exactly once. A service that belongs to no application is obtained only once, to learn its class. After that, a component that is only activated when it is obtained is left alone.
 5. If a service requires an extension, it never runs without it.
 6. A change affects only the applications the service belongs to. An open event stream blocks neither the rebuild nor other requests.

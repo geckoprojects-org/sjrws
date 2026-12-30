@@ -99,7 +99,7 @@ final class EventSink implements SseEventSink {
 			throw new IllegalArgumentException("The event is null");
 		}
 		if (closed.get()) {
-			throw new IllegalStateException("The event sink is closed");
+			throw new IllegalStateException(whyClosed());
 		}
 		Pending pending = new Pending(event, new CompletableFuture<>());
 		if (waiting.get() >= MAX_QUEUE) {
@@ -112,6 +112,16 @@ final class EventSink implements SseEventSink {
 		queue.add(pending);
 		run(detached);
 		return pending.done();
+	}
+
+	/** Applications which do not look at {@link #isClosed()} get this, so it names the cause. */
+	private String whyClosed() {
+		if (request.ended) {
+			return "The event sink is closed, because its application, its resource or an extension which was there when the stream "
+					+ "began was removed, or because the server stops. The client can connect again. Check SseEventSink.isClosed() "
+					+ "before each event";
+		}
+		return gone ? "The event sink is closed, because the client closed the connection" : "The event sink is closed";
 	}
 
 	/** Sends the response headers when the resource method is complete, even without an event. */
@@ -136,7 +146,7 @@ final class EventSink implements SseEventSink {
 			while (missed != 0) {
 				if (finished) {
 					// queued while the stream ended, nobody else would ever complete these
-					failQueued(new IOException("The event sink is closed"));
+					failQueued(new IOException(whyClosed()));
 				} else {
 					write();
 				}

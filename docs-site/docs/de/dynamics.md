@@ -4,7 +4,7 @@ In OSGi kann jeder Service jederzeit kommen und gehen. Darauf kann man sich verl
 
 1. Kehrt `unregister()` zurück, nimmt der Endpunkt keine neuen Requests für den Service mehr an.
 2. Laufende Requests werden zu Ende geführt. Das Abmelden wartet darauf, aber höchstens `sjrws.shutdown.timeout` Sekunden, ohne Angabe fünf. Danach wird der Service freigegeben, sobald der letzte Request fertig ist.
-3. Offene Event-Streams (SSE) und ausgesetzte Antworten des Service werden beendet, sie halten das Abmelden nicht auf.
+3. Offene Event-Streams (SSE) und ausgesetzte Antworten des Service werden beendet, sie halten das Abmelden nicht auf. Eine Extension wird von jedem Request ihrer Anwendung benutzt. Wird sie abgemeldet, enden deshalb alle Streams der Anwendung, die begonnen haben, während sie angemeldet war. Clients verbinden sich neu, `SseEventSource` und Browser tun das von selbst.
 4. Jeder geholte Service wird genau einmal zurückgegeben. Ein Service, der zu keiner Anwendung gehört, wird nur einmal geholt, um seine Klasse zu erfahren. Danach bleibt eine Komponente, die erst beim Holen aktiviert wird, in Ruhe.
 5. Verlangt ein Service eine Extension, läuft er nie ohne sie.
 6. Eine Änderung betrifft nur die Anwendungen, zu denen der Service gehört. Ein offener Event-Stream blockiert weder den Umbau noch andere Requests.
