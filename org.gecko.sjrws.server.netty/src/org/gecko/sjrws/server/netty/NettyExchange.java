@@ -182,6 +182,12 @@ final class NettyExchange implements Exchange {
 			abort();
 			return;
 		}
+		if (keepAlive && body.isConsumed()) {
+			body.finish();
+			connection.end(context);
+			return;
+		}
+		// the client must not wait for the end of the response while its request is skipped
 		context.writeAndFlush(LastHttpContent.EMPTY_LAST_CONTENT).addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
 		boolean finished = body.finish();
 		if (finished && keepAlive) {

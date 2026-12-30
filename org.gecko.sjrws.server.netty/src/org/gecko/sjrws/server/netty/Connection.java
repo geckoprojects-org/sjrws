@@ -160,13 +160,26 @@ final class Connection extends ChannelInboundHandlerAdapter {
 		}
 	}
 
+	/**
+	 * Sends the end of the response and reads the next request, as the body of this one is consumed. This
+	 * is one task, so that the I/O thread is only woken up once. Called by any thread.
+	 */
+	void end(ChannelHandlerContext context) {
+		context.executor().execute(() -> {
+			context.writeAndFlush(LastHttpContent.EMPTY_LAST_CONTENT).addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
+			nextIfOpen(context);
+		});
+	}
+
 	/** The response is sent and the body is consumed. Called by any thread. */
 	void completed(ChannelHandlerContext context) {
-		context.executor().execute(() -> {
-			if (context.channel().isActive()) {
-				next(context, options.idleTimeout());
-			}
-		});
+		context.executor().execute(() -> nextIfOpen(context));
+	}
+
+	private void nextIfOpen(ChannelHandlerContext context) {
+		if (context.channel().isActive()) {
+			next(context, options.idleTimeout());
+		}
 	}
 
 	@Override
@@ -190,6 +203,8 @@ final class Connection extends ChannelInboundHandlerAdapter {
 			}
 		} else {
 			ReferenceCountUtil.release(message);
+			// the end of a request without a body, which nobody waited for. The next request follows
+			read(context);
 		}
 	}
 
@@ -211,7 +226,10 @@ final class Connection extends ChannelInboundHandlerAdapter {
 			return;
 		}
 		bodyComplete = false;
-		body = new RequestBody(this, context, options.requestTimeout());
+		// the thread of the request need not ask for a body which is not there
+		boolean empty = !request.headers().contains(HttpHeaderNames.CONTENT_LENGTH)
+				&& !request.headers().contains(HttpHeaderNames.TRANSFER_ENCODING);
+		body = new RequestBody(this, context, options.requestTimeout(), empty);
 		NettyExchange exchange = new NettyExchange(this, context, request, body, options);
 		try {
 			executor.execute(() -> requests.handle(exchange));
