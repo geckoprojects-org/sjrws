@@ -84,11 +84,11 @@ Die virtuellen Threads für Requests brauchen keine eigenen Plattform-Threads. D
 |---|---|---|
 | `server.jdk` | `HTTP-Dispatcher` | nimmt Verbindungen an und wartet auf Requests |
 | | `idle-timeout-task`, `req-rsp-timeout-task` | Timer des JDK für unbenutzte Verbindungen und für `sjrws.request.timeout` |
-| `server.jetty` | `Scheduler` | Zeitlimits von Jetty |
-| | `jetty-virtual-thread-pool-keepalive` | hält die JVM am Leben, denn virtuelle Threads tun das nicht |
-| `server.netty` | `sjrws-netty` (Daemon) | der eine I/O-Thread, mehr mit `sjrws.netty.threads` |
+| `server.jetty` | `Scheduler-…` | Zeitlimits von Jetty |
+| | `jetty-virtual-thread-pool-keepalive` | gehört zum Thread-Pool von Jetty |
+| `server.netty` | `sjrws-netty-…` | der eine I/O-Thread, mehr mit `sjrws.netty.threads` |
 
-Die Threads des JDK und der Keepalive-Thread von Jetty sind keine Daemons. Die JVM endet deshalb erst, wenn der Server gestoppt ist.
+Der Server hält die JVM nicht am Leben: `SeBootstrap` und das Whiteboard starten ihn in einem virtuellen Thread, deshalb sind die Threads des Webservers Daemons. Wie das Hauptprogramm wartet und welche Threads es sonst gibt, steht unter [Threads und Grenzen](./threads).
 
 ## Client
 

@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitepress'
+import { defineConfig, type MarkdownRenderer } from 'vitepress'
 
 // The pages have the same file names in both languages, so the language switch leads to the same page.
 const pages = (prefix: string, t: Record<string, string>) => [
@@ -19,6 +19,8 @@ const pages = (prefix: string, t: Record<string, string>) => [
   ] },
   { text: t.background, items: [
     { text: t.architecture, link: `${prefix}/architecture` },
+    { text: t.threads, link: `${prefix}/threads` },
+    { text: t.comparison, link: `${prefix}/comparison` },
     { text: t.security, link: `${prefix}/security` },
     { text: t.resources, link: `${prefix}/resources` },
     { text: t.transport, link: `${prefix}/transport` },
@@ -30,7 +32,8 @@ const en = {
   use: 'Using it', start: 'Getting started', configuration: 'Configuration', operations: 'Operations',
   client: 'Clients and client binding', inject: 'Services with @Inject', dynamics: 'Service dynamics',
   troubleshooting: 'Troubleshooting', migration: 'Migrating from Jersey', background: 'Background',
-  architecture: 'Architecture', security: 'Security', resources: 'Resource consumption',
+  architecture: 'Architecture', threads: 'Threads and limits', comparison: 'Comparison with Jersey',
+  security: 'Security', resources: 'Resource consumption',
   transport: 'Custom transports', tests: 'Compatibility and tests',
 }
 
@@ -38,14 +41,24 @@ const de = {
   use: 'Benutzen', start: 'Erste Schritte', configuration: 'Konfiguration', operations: 'Betrieb',
   client: 'Clients und Client-Bindung', inject: 'Services mit @Inject', dynamics: 'Dynamik der Services',
   troubleshooting: 'Fehler finden', migration: 'Umstieg von Jersey', background: 'Hintergrund',
-  architecture: 'Architektur', security: 'Sicherheit', resources: 'Ressourcenverbrauch',
+  architecture: 'Architektur', threads: 'Threads und Grenzen', comparison: 'Vergleich mit Jersey',
+  security: 'Sicherheit', resources: 'Ressourcenverbrauch',
   transport: 'Eigene Transporte', tests: 'Kompatibilität und Tests',
+}
+
+// ```mermaid blocks become diagrams, GitHub shows them as well
+const mermaid = (md: MarkdownRenderer) => {
+  const fence = md.renderer.rules.fence!
+  md.renderer.rules.fence = (tokens, index, ...rest) => tokens[index].info.trim() === 'mermaid'
+    ? `<Mermaid code="${encodeURIComponent(tokens[index].content)}" />`
+    : fence(tokens, index, ...rest)
 }
 
 export default defineConfig({
   title: 'SJRWS',
   base: '/sjrws/',
   cleanUrls: true,
+  markdown: { config: mermaid },
   lastUpdated: true,
   locales: {
     root: {

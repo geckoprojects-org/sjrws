@@ -66,6 +66,7 @@ SeBootstrap.Configuration configuration = SeBootstrap.Configuration.builder()
 		.host("0.0.0.0").port(8080)
 		.build();
 SeBootstrap.Instance server = SeBootstrap.start(App.class, configuration).toCompletableFuture().join();
+Thread.currentThread().join();
 ```
 
 With TLS, here with client certificates:
