@@ -85,17 +85,23 @@ final class Exchange {
 		connection.start(this);
 		boolean success = false;
 		try {
-			ChannelFuture written = connection.write(head(request, address, absolute));
-			connection.read();
-			if (request.body() == null) {
-				await(written, deadline);
+			ChannelFuture whole = null;
+			if (request.body() == null || request.body() instanceof ByteArrayInputStream) {
+				// all of it is in memory: nothing is copied, and only the response is waited for
+				whole = connection.send(head(request, address, absolute, content(request)));
 			} else {
+				connection.setUploading(true);
+				ChannelFuture written = connection.write(head(request, address, absolute, null));
+				connection.read();
 				upload(request, written, deadline);
 			}
 			TransportResponse result;
 			try {
 				result = response(deadline);
 			} catch (IOException e) {
+				if (whole != null && whole.isDone() && !whole.isSuccess()) {
+					unsent = unsent(whole);
+				}
 				if (unsent != null && !(e instanceof SocketTimeoutException)) {
 					// there is no response either, and this is where it began
 					unsent.addSuppressed(e);
@@ -112,13 +118,32 @@ final class Exchange {
 		}
 	}
 
-	private HttpRequest head(TransportRequest request, Address address, boolean absolute) {
+	private static ByteBuf content(TransportRequest request) throws IOException {
+		if (request.body() == null) {
+			return Unpooled.EMPTY_BUFFER;
+		}
+		byte[] bytes = request.body().readAllBytes();
+		if (request.length() >= 0 && request.length() != bytes.length) {
+			throw wrongLength(request);
+		}
+		return Unpooled.wrappedBuffer(bytes);
+	}
+
+	private static IOException wrongLength(TransportRequest request) {
+		return new IOException("The body does not have the length " + request.length());
+	}
+
+	private static IOException unsent(ChannelFuture written) {
+		return new IOException("The request could not be sent", written.cause());
+	}
+
+	/** @param content all of the body, {@code null} if it is sent later */
+	private static HttpRequest head(TransportRequest request, Address address, boolean absolute, ByteBuf content) {
 		HttpMethod method = HttpMethod.valueOf(request.method());
 		String target = target(request.uri());
 		String uri = absolute ? "http://" + address.header() + target : target;
-		HttpRequest result = request.body() == null
-				? new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, method, uri, Unpooled.EMPTY_BUFFER)
-				: new DefaultHttpRequest(HttpVersion.HTTP_1_1, method, uri);
+		HttpRequest result = content == null ? new DefaultHttpRequest(HttpVersion.HTTP_1_1, method, uri)
+				: new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, method, uri, content);
 		request.headers().forEach((name, values) -> result.headers().add(name, values));
 		result.headers().set(HttpHeaderNames.HOST, address.header());
 		if (request.body() != null) {
@@ -127,7 +152,6 @@ final class Exchange {
 			} else {
 				result.headers().set(HttpHeaderNames.CONTENT_LENGTH, request.length());
 			}
-			connection.setUploading(true);
 		} else if (method.equals(HttpMethod.POST) || method.equals(HttpMethod.PUT) || method.equals(HttpMethod.PATCH)) {
 			result.headers().set(HttpHeaderNames.CONTENT_LENGTH, 0);
 		}
@@ -142,23 +166,13 @@ final class Exchange {
 	/** A failure while reading the body closes the connection, so that the request does not look complete. */
 	private void upload(TransportRequest request, ChannelFuture head, Deadline deadline) throws IOException, InterruptedException {
 		ChannelFuture written = head;
-		// an entity which is in memory is one piece: nothing is copied, and nothing is waited for in between
-		boolean whole = request.body() instanceof ByteArrayInputStream;
-		byte[] buffer = whole ? null : new byte[BUFFER_SIZE];
+		byte[] buffer = new byte[BUFFER_SIZE];
 		long rest = request.length();
 		// each write is awaited, so the buffer can be used again
 		while (await(written, deadline)) {
-			int n;
-			if (rest == 0) {
-				n = -1;
-			} else if (whole) {
-				buffer = request.body().readAllBytes();
-				n = buffer.length == 0 ? -1 : buffer.length;
-			} else {
-				n = request.body().read(buffer);
-			}
+			int n = rest == 0 ? -1 : request.body().read(buffer);
 			if (n < 0 && rest > 0 || rest >= 0 && n > rest) {
-				throw new IOException("The body does not have the length " + request.length());
+				throw wrongLength(request);
 			}
 			if (n < 0) {
 				connection.setUploading(false);
@@ -204,7 +218,7 @@ final class Exchange {
 			lock.unlock();
 		}
 		if (!written.isSuccess()) {
-			unsent = new IOException("The request could not be sent", written.cause());
+			unsent = unsent(written);
 			return false;
 		}
 		return true;
