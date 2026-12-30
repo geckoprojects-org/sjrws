@@ -49,6 +49,8 @@ public class App extends Application {
 }
 
 SeBootstrap.Instance server = SeBootstrap.start(App.class).toCompletableFuture().join();
+// der Server hält die JVM nicht am Leben, also wartet der Hauptthread bis zum Ende des Programms
+Thread.currentThread().join();
 ```
 
 Der Server ist jetzt unter `http://localhost:8080/hello` erreichbar, aber nur vom selben Rechner. Wie man das ändert, steht unter [Konfiguration](./configuration).

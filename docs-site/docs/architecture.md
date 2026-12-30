@@ -16,19 +16,25 @@ Almost every decision in the code follows from one of these five sentences. If y
 
 ## Modules
 
-```
-                         jakarta.ws.rs-api
-                                │
-                             common                 API types, providers, injection
-                    ┌───────────┴───────────┐
-                 server                   client
-        ┌──────────┼─────────┐      ┌───────┼────────┬─────────┐
-   server.jdk  server.jetty  │  client.jdk  client.apache  client.jetty
-   server.netty  server.servlet               client.netty
-        └──────────┬─────────┘
-               whiteboard                 OSGi only: services to applications
-
-   inject, json.nano, json.b, codec       add-ons, each on its own
+```mermaid
+flowchart TD
+    api["jakarta.ws.rs-api"]
+    subgraph core["Core"]
+        common["common<br/>API types, providers, injection"]
+        server["server<br/>path of a request"]
+        client["client<br/>path of a call"]
+        whiteboard["whiteboard<br/>OSGi only: services to applications"]
+    end
+    st["Server transports<br/>server.jdk, server.jetty,<br/>server.netty, server.servlet"]
+    ct["Client transports<br/>client.jdk, client.apache,<br/>client.jetty, client.netty"]
+    addons["Add-ons, each on its own<br/>inject, json.nano, json.b, codec"]
+    common --> api
+    server --> common
+    client --> common
+    whiteboard --> server
+    st --> server
+    ct --> client
+    addons --> common
 ```
 
 | Module | Task | Depends on |
@@ -70,25 +76,25 @@ The separation is strict: `server` knows no web server and no OSGi whiteboard, `
 
 ### The path of a request
 
-```
- Web server (JDK, Jetty, Netty, servlet container)
-     │   creates an Exchange per request, calls handle() in a virtual thread
-     ▼
- RequestLimiter          at most sjrws.max.requests at the same time, otherwise 503
-     ▼
- Router                  checks the request, selects the application with the longest matching path
-     ▼
- ApplicationHandler      one per application
-     │  1. create the ServerRequest, bind it as a ScopedValue
-     │  2. filters before matching (@PreMatching)
-     │  3. RequestMatcher: find the resource class and method
-     │  4. filters of the method
-     │  5. get the instance (InstanceProvider), create the parameters (Parameters)
-     │  6. call the method
-     │  7. turn the result or exception into a response (ExceptionMapper)
-     │  8. response filters, then write the entity (MessageBodies → CommitStream)
-     ▼
- Exchange.commit()       status and headers go to the web server, the body follows
+```mermaid
+sequenceDiagram
+    participant W as Web server
+    participant L as RequestLimiter
+    participant R as Router
+    participant A as ApplicationHandler
+    participant M as Resource method
+    Note over W,M: all in one virtual thread
+    W->>L: handle(Exchange)
+    Note right of L: at most sjrws.max.requests, otherwise 503
+    L->>R: handle(Exchange)
+    Note right of R: check the request, select the application<br/>with the longest matching path
+    R->>A: handle
+    Note right of A: 1. ServerRequest as a ScopedValue<br/>2. filters before matching<br/>3. find the method (RequestMatcher)<br/>4. filters of the method<br/>5. instance and parameters
+    A->>M: 6. call
+    M-->>A: result or exception
+    Note right of A: 7. to a response (ExceptionMapper)<br/>8. response filters
+    A->>W: Exchange.commit(status, headers, length)
+    A->>W: body through MessageBodies and CommitStream
 ```
 
 Steps 2 to 8 are written one below the other in `ApplicationHandler.process` and `respond`. If you want to understand the path, read these two methods.
@@ -127,11 +133,57 @@ When it is created, `ApplicationHandler` computes everything that does not depen
 
 When the application changes, the whiteboard builds a new handler and replaces the whole list in the `Router` (`setApplications`). The old handler is shut down with `retire`: it accepts no new requests, finishes the running ones and then reports that it is empty. Only after that are its services returned.
 
+```mermaid
+stateDiagram-v2
+    state "built" as built
+    state "handles requests" as active
+    state "finishes the running requests" as retired
+    state "empty" as empty
+    [*] --> built : a service changes
+    built --> active : Router.setApplications
+    active --> retired : replaced by a newer one, retire()
+    retired --> empty : last request is finished
+    empty --> [*] : services are returned
+```
+
 The price is that every change costs a new handler. The gain is that the path of a request works without a lock and a request never sees a half-changed state.
 
 ### The transports
 
 Every transport consists of two parts: a class that starts and stops the web server, and an `Exchange` for its request object.
+
+```mermaid
+classDiagram
+    class ServerTransport {
+        <<interface>>
+        start(RequestHandler, ServerOptions) Connector
+    }
+    class Connector {
+        <<interface>>
+        port() int
+        stop(graceSeconds)
+    }
+    class RequestHandler {
+        <<interface>>
+        handle(Exchange)
+    }
+    class Exchange {
+        <<interface>>
+        method() rawPath() headers()
+        body() InputStream
+        commit(status, headers, length) OutputStream
+        abort()
+    }
+    ServerTransport ..> Connector : starts
+    ServerTransport ..> RequestHandler : calls for each request
+    RequestHandler ..> Exchange : reads and answers
+    RequestHandler <|.. RequestLimiter
+    RequestHandler <|.. Router
+    RequestLimiter --> Router
+    ServerTransport <|.. JdkTransport
+    ServerTransport <|.. JettyTransport
+    ServerTransport <|.. NettyTransport
+```
 
 | Module | Classes | Special feature |
 |---|---|---|
@@ -146,20 +198,14 @@ In a servlet container the container decides about address, connections, timeout
 
 The whiteboard turns OSGi services into applications. It works in two separate steps: note the events, and later apply everything in one go.
 
-```
- Service events ──────► Whiteboard          only notes what has changed
-                           │
-                       UpdateWorker         one virtual thread, combines changes
-                           ▼
-                        Selection           computes only on the properties:
-                           │                which service belongs to which application?
-                           ▼
-                        Deployment          per application: get the instances of the extensions,
-                           │                build the ApplicationHandler
-                           ▼
-                  Router.setApplications    replace all applications at once
-                           ▼
-                          Dtos              publish the state as JakartarsServiceRuntime
+```mermaid
+flowchart TD
+    events["Service events"] --> wb["Whiteboard<br/>only notes what has changed"]
+    wb --> worker["UpdateWorker<br/>one virtual thread, combines changes"]
+    worker --> selection["Selection<br/>which service belongs to which application?<br/>computes only on the properties"]
+    selection --> deployment["Deployment<br/>per application: gets the extensions,<br/>builds the ApplicationHandler"]
+    deployment --> router["Router.setApplications<br/>replaces all applications at once"]
+    router --> dtos["Dtos<br/>publishes the state as JakartarsServiceRuntime"]
 ```
 
 | Class | What it does | Why |
@@ -196,15 +242,20 @@ Custom types for `@Context` are supplied by a `ContextValueProvider`. `@Inject` 
 
 ### The path of a call
 
-```
- ClientBuilderImpl ─► ClientImpl ─► TargetImpl ─► InvocationBuilder ─► InvocationImpl
-                          │                                                │
-                     Connections                                   1. ClientRuntime: filters and providers
-                     (Connector, threads,                          2. request filters
-                      timeouts)                                    3. write the entity (EntityBuffer or BodyPipe)
-                          │                                        4. Connector.send() waits for the headers
-                     ClientTransport                               5. response filters
-                     (jdk, apache, jetty, netty)                   6. read the entity through ResponseStream
+```mermaid
+flowchart TB
+    subgraph api["Client API"]
+        direction TB
+        builder["ClientBuilderImpl"] --> cl["ClientImpl"] --> target["TargetImpl"] --> ib["InvocationBuilder"] --> inv["InvocationImpl"]
+    end
+    subgraph call["a call"]
+        direction TB
+        c1["1. ClientRuntime: filters and providers"] --> c2["2. request filters"] --> c3["3. write the entity<br/>(EntityBuffer or BodyPipe)"] --> c4["4. Connector.send()<br/>waits for the headers"] --> c5["5. response filters"] --> c6["6. read the entity<br/>(ResponseStream)"]
+    end
+    inv --> c1
+    cl --> con["Connections<br/>connections, threads, timeouts"]
+    con --> tr["ClientTransport<br/>jdk, apache, jetty, netty"]
+    c4 --> tr
 ```
 
 | Class | What it does | Why |
@@ -244,57 +295,11 @@ See [Clients and client binding](./osgi-client).
 
 ## Threads {#threads}
 
-### Server
-
-| Thread | Who starts it | How long |
-|---|---|---|
-| virtual thread `sjrws-…` per request | the transport | for the duration of `handle` |
-| platform threads of the web server | the web server | until `stop()`, see the table under [Custom transports](./transport) |
-| one virtual thread of the `Watchdog` per server | the transport, if the web server needs it | as long as the server runs |
-| one virtual thread of the `UpdateWorker` | the whiteboard | only during an update |
-
-For requests there is no pool and no executor to configure. The number is limited, not the threads:
-
-- `sjrws.max.requests` limits how many requests are in `handle` at the same time (`RequestLimiter`).
-- `sjrws.max.suspended` limits requests that wait for their response without a thread, and event streams, together (`Router`).
-- `sjrws.application.max.requests` additionally limits the requests of a single application (`ApplicationHandler`), so that a slow application does not take all the slots from the others. See [Limit per application](./configuration#limit-per-application).
-
-A request with `@Suspended AsyncResponse`, a method with `CompletionStage` as its result and an event stream give their thread back as soon as the method returns. The response is written later by the thread that calls `resume` or delivers the result. The shared timeout for this is managed by `SuspendTimer` without a thread of its own: all of them wait equally long, so the oldest one always expires first, and one timer for that one is enough.
-
-### Client
-
-| Thread | Who starts it | What for |
-|---|---|---|
-| the thread of the caller | the application | synchronous calls run there, including filters and reading the entity |
-| virtual threads `sjrws-client-…` | `Connections` | entities that are sent as a stream, and whatever else the client does itself |
-| one virtual thread of `Timeouts` | `Connections` | only as long as there are responses to monitor |
-| threads of the HTTP client | the transport | depending on the transport, `apache` needs none |
-
-You can give the client an `ExecutorService` with `ClientBuilder.executorService(...)`. It only runs the asynchronous calls of the application (`async()`, `rx()`, `submit`), not the internal work of the client, and may therefore be small. When the client is closed, it is left untouched.
-
-All settings for this are described under [Configuration](./configuration).
+A request has one virtual thread, and there is no pool to configure. Which threads exist, who starts and ends them, where you can pass an `ExecutorService` and which setting limits what is described under [Threads and limits](./threads).
 
 ## Comparison with Jersey
 
-The comparison describes the structure, not the quality. Jersey is the reference implementation and can do considerably more.
-
-| Topic | Jersey with HK2 | SJRWS |
-|---|---|---|
-| Injection | a DI container (HK2, through `InjectionManager`) with scopes, binders and proxies generated at runtime; almost every building block is a service in the container | `Injector` with one plan per class; state of the request in the `ScopedValue` |
-| Path of a request | a chain of stages (`Stage`) that is executed in the `ServerRuntime` with callbacks and its own request scope | straight code in a virtual thread: `ApplicationHandler.process` |
-| Model | `ResourceConfig` and a resource model that is built at startup and can be replaced through `reload` | immutable `ApplicationHandler` that is replaced on every change |
-| Connection to the server | `Container` and `ContainerProvider` per web server | `ServerTransport` and `Exchange` |
-| Connection to the HTTP client | `Connector` and `ConnectorProvider` | `ClientTransport` and `Connector` |
-| Threads on the server | threads of the web server, plus executor providers for asynchronous requests and timers | one virtual thread per request, no pool |
-| OSGi | a separate layer (`org.eclipse.osgitech.rest`) that embeds Jersey and HK2 into the whiteboard and reloads the application on changes | `whiteboard` builds directly on the core |
-| Extensibility | very large: custom binders, scopes, model processors, many modules | deliberately small: the extension points of the standard, plus `spi` and the transports |
-
-What follows from this:
-
-- **Less code and fewer dependencies.** The core (`common`, `server`, `client`, `whiteboard`) has around 21,000 lines and needs nothing apart from the Jakarta API.
-- **Java 25 is required.** Virtual threads and `ScopedValue` carry the structure.
-- **What Jersey offers through HK2 does not exist:** `AbstractBinder`, `@RequestScoped`, `ResourceConfig`, the Jersey-specific modules. The counterparts are listed under [Migration from Jersey](./migration).
-- **Blocking code is the normal case.** A resource method may block, and it only occupies a virtual thread while doing so. Long computation on many requests at the same time is limited by `sjrws.max.requests`.
+How the same tasks are solved in Jersey with HK2, step by step and with the classes of both sides, is described under [Comparison with Jersey](./comparison).
 
 ## Where to start reading
 

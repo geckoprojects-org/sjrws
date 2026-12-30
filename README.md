@@ -13,6 +13,7 @@ A small implementation of Jakarta REST: client, server and OSGi whiteboard. With
 
 ```java
 SeBootstrap.start(App.class).toCompletableFuture().join();
+Thread.currentThread().join();
 ```
 
 ## Documentation

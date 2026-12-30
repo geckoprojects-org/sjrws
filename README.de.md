@@ -13,6 +13,7 @@ Eine kleine Jakarta-REST-Implementierung: Client, Server und OSGi Whiteboard. Oh
 
 ```java
 SeBootstrap.start(App.class).toCompletableFuture().join();
+Thread.currentThread().join();
 ```
 
 ## Dokumentation
