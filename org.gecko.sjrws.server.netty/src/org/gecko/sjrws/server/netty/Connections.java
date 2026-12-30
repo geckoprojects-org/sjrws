@@ -29,7 +29,11 @@ import io.netty.handler.ssl.SslHandler;
 /** Sets up new connections and limits their number. */
 final class Connections extends ChannelInitializer<Channel> {
 
-	private static final int CHUNK_SIZE = 8 * 1024;
+	/**
+	 * What one read from the network returned is only cut into parts of this size, not copied. The application
+	 * has to ask the I/O thread for each part, so everything that has arrived is one, as a read returns at most 64 KB.
+	 */
+	private static final int CHUNK_SIZE = 64 * 1024;
 
 	private final RequestHandler requests;
 	private final ServerOptions options;
