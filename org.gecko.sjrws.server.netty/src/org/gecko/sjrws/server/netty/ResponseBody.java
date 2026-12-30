@@ -22,7 +22,11 @@ import io.netty.handler.codec.http.DefaultHttpContent;
 /** The body of a response. Waits if the client is slower than the application. */
 final class ResponseBody extends OutputStream {
 
-	private static final int BUFFER_SIZE = 4 * 1024;
+	/**
+	 * Every piece is handed to the I/O thread and sent by a system call of its own, so small ones are
+	 * expensive. Larger ones than this made large responses slower again. It is also what fits into a TLS record.
+	 */
+	private static final int BUFFER_SIZE = 16 * 1024;
 
 	private final ChannelHandlerContext context;
 	private final int timeoutSeconds;
