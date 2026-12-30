@@ -43,12 +43,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 
 import org.gecko.sjrws.client.ClientImpl;
@@ -374,6 +376,21 @@ public class HostileServerTest {
 		assertTrue(e.getMessage().contains("127.0.0.1:" + unused) && e.getMessage().contains("onnect"), e.getMessage());
 		assertTrue(e.getMessage().length() < 300 && !e.getMessage().contains("\n"), e.getMessage());
 		assertFalse(e.getMessage().contains("Exception"), e.getMessage());
+	}
+
+	/** The end of a connection can be noticed just when it is taken for the next request, which must not wait for ever. */
+	@Test
+	void connectionsWhichAreClosedWithoutNotice() {
+		handler = (socket, head) -> {
+			send(socket, OK);
+			// at once, or while the client already sends the next request
+			LockSupport.parkNanos(ThreadLocalRandom.current().nextInt(150_000));
+			socket.close();
+		};
+		client = builder().readTimeout(5, TimeUnit.SECONDS).build();
+		for (int i = 0; i < 3000; i++) {
+			assertEquals("ok", client.target(base()).request().get(String.class));
+		}
 	}
 
 	@Test

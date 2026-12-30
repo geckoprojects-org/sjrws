@@ -18,6 +18,7 @@ import java.nio.channels.AsynchronousCloseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -43,6 +44,7 @@ import org.eclipse.jetty.http.HttpCookieStore;
 import org.eclipse.jetty.http.HttpField;
 import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.io.ClientConnector;
+import org.eclipse.jetty.io.Connection;
 import org.eclipse.jetty.io.Content;
 import org.eclipse.jetty.util.ssl.SslContextFactory;
 import org.eclipse.jetty.util.thread.VirtualThreadPool;
@@ -68,6 +70,7 @@ public final class JettyClientTransport implements ClientTransport {
 	 */
 	private static final int GRACE = 5;
 	private static final int MAX_HEADER_SIZE = 64 * 1024;
+	private static final Set<String> REPEATABLE = Set.of("GET", "HEAD", "OPTIONS", "PUT", "DELETE", "TRACE");
 
 	private static final class Tls extends SslContextFactory.Client {
 
@@ -196,6 +199,13 @@ public final class JettyClientTransport implements ClientTransport {
 
 		/** Bytes of the entity which have arrived and were not read yet. */
 		private final AtomicLong arrived = new AtomicLong();
+		private volatile boolean answered;
+
+		@Override
+		public void onBegin(Response response) {
+			answered = true;
+			super.onBegin(response);
+		}
 
 		@Override
 		public void onContent(Response response, Content.Chunk chunk, Runnable demander) {
@@ -206,8 +216,8 @@ public final class JettyClientTransport implements ClientTransport {
 
 		@Override
 		public void onComplete(Result result) {
-			boolean answered = result.getResponseFailure() == null && result.getRequestFailure() != null;
-			super.onComplete(answered ? new Result(result.getRequest(), result.getResponse()) : result);
+			boolean complete = result.getResponseFailure() == null && result.getRequestFailure() != null;
+			super.onComplete(complete ? new Result(result.getRequest(), result.getResponse()) : result);
 		}
 	}
 
@@ -215,6 +225,12 @@ public final class JettyClientTransport implements ClientTransport {
 
 		@Override
 		public TransportResponse send(TransportRequest given) throws IOException, InterruptedException {
+			long timeout = options.readTimeout().isZero() ? Long.MAX_VALUE : TimeUnit.MILLISECONDS.toNanos(options.readTimeout().toMillis());
+			return send(given, System.nanoTime() + timeout);
+		}
+
+		/** @param end of the time for the response, a value of {@link System#nanoTime()} */
+		private TransportResponse send(TransportRequest given, long end) throws IOException, InterruptedException {
 			Request request = http.newRequest(given.uri()).method(given.method()).idleTimeout(0, TimeUnit.MILLISECONDS);
 			request.headers(h -> given.headers().forEach((name, values) -> values.forEach(v -> h.add(name, v))));
 			if (given.body() instanceof ByteArrayInputStream memory) {
@@ -230,11 +246,14 @@ public final class JettyClientTransport implements ClientTransport {
 			}
 			Responses listener = new Responses();
 			request.send(listener);
-			long timeout = options.readTimeout().isZero() ? Long.MAX_VALUE : options.readTimeout().toMillis();
 			try {
-				Response response = listener.get(timeout, TimeUnit.MILLISECONDS);
+				Response response = listener.get(end - System.nanoTime(), TimeUnit.NANOSECONDS);
 				return new TransportResponse(response.getStatus(), headers(response), new Body(listener, request, isEmpty(given, response)));
 			} catch (ExecutionException e) {
+				if (http.isRunning() && isRepeatable(given, request, listener)) {
+					// the connection is gone, so this ends at the latest with a new one
+					return send(given, end);
+				}
 				close(given);
 				throw e.getCause() instanceof SocketTimeoutException ? timeout(e.getCause()) : new IOException(e.getCause());
 			} catch (TimeoutException e) {
@@ -246,6 +265,12 @@ public final class JettyClientTransport implements ClientTransport {
 				close(given);
 				throw e;
 			}
+		}
+
+		/** The server may have closed a connection which was not used just before the request arrived. */
+		private static boolean isRepeatable(TransportRequest given, Request request, Responses listener) {
+			return given.body() == null && !listener.answered && REPEATABLE.contains(given.method())
+					&& request.getConnection() instanceof Connection used && used.getMessagesIn() > 0;
 		}
 
 		private static boolean isEmpty(TransportRequest given, Response response) {
