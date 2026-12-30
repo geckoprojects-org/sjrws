@@ -541,7 +541,8 @@ class WhiteboardTest {
 		context.addServiceListener(listener, "(objectClass=" + JakartarsServiceRuntime.class.getName() + ")");
 		try {
 			bundle.start();
-			await(() -> whiteboard.runtime() != null);
+			// the service can be found before the listener has run
+			await(() -> !results.isEmpty() && whiteboard.runtime() != null);
 		} finally {
 			context.removeServiceListener(listener);
 		}
