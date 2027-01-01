@@ -1,0 +1,220 @@
+Dez. 31, 2026 11:33:46 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.osgitech.rest.sse.SseSourceBuilderService of service jakarta.ws.rs.sse.SseEventSource$Builder in bundle org.glassfish.jersey.media.jersey-media-sse
+Dez. 31, 2026 11:33:46 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.jetty.http.Http10FieldPreEncoder of service org.eclipse.jetty.http.HttpFieldPreEncoder in bundle org.apache.felix.http.jetty12
+Dez. 31, 2026 11:33:46 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.jetty.http.Http11FieldPreEncoder of service org.eclipse.jetty.http.HttpFieldPreEncoder in bundle org.apache.felix.http.jetty12
+Dez. 31, 2026 11:33:46 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.jetty.http2.hpack.HpackFieldPreEncoder of service org.eclipse.jetty.http.HttpFieldPreEncoder in bundle org.apache.felix.http.jetty12
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Dez. 31, 2026 11:33:46 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.osgitech.rest.provider.jakartars.RuntimeDelegateService of service jakarta.ws.rs.ext.RuntimeDelegate in bundle org.eclipse.osgitech.rest
+Dez. 31, 2026 11:33:46 PM org.eclipse.osgitech.rest.runtime.common.JerseyBundleTracker updateCondition
+INFORMATION: Registered Jersey runtime condition
+Dez. 31, 2026 11:33:46 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.slf4j.nop.NOPServiceProvider of service org.slf4j.spi.SLF4JServiceProvider in bundle slf4j.nop
+resources registered
+Dez. 31, 2026 11:33:46 PM org.glassfish.jersey.server.wadl.WadlFeature configure
+WARNUNG: JAXBContext implementation could not be found. WADL feature is disabled.
+Dez. 31, 2026 11:33:46 PM org.glassfish.jersey.server.wadl.WadlFeature configure
+WARNUNG: JAXBContext implementation could not be found. WADL feature is disabled.
+Dez. 31, 2026 11:33:46 PM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl will be ignored. 
+Dez. 31, 2026 11:33:46 PM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl will be ignored. 
+Dez. 31, 2026 11:33:46 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content OptionalResponse Filter to application .default class org.eclipse.osgitech.rest.util.OptionalResponseFilter
+Dez. 31, 2026 11:33:46 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_31 to application .default class perf.Hello
+Dez. 31, 2026 11:33:46 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_32 to application .default class perf.Odd
+Dez. 31, 2026 11:33:46 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_33 to application .default class perf.Even
+Dez. 31, 2026 11:33:46 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_34 to application .default class perf.Odd
+Dez. 31, 2026 11:33:46 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_35 to application .default class perf.Even
+Dez. 31, 2026 11:33:46 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_36 to application .default class perf.Odd
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_37 to application .default class perf.Even
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_38 to application .default class perf.Odd
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_39 to application .default class perf.Even
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_40 to application .default class perf.Odd
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_41 to application .default class perf.Even
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_42 to application .default class perf.Odd
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_43 to application .default class perf.Even
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_44 to application .default class perf.Odd
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_45 to application .default class perf.Even
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_46 to application .default class perf.Odd
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_47 to application .default class perf.Even
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_48 to application .default class perf.Odd
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_49 to application .default class perf.Even
+Dez. 31, 2026 11:33:47 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_50 to application .default class perf.Odd
+Dez. 31, 2026 11:33:47 PM org.glassfish.jersey.server.wadl.WadlFeature configure
+WARNUNG: JAXBContext implementation could not be found. WADL feature is disabled.
+Dez. 31, 2026 11:33:47 PM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl will be ignored. 
+Dez. 31, 2026 11:33:47 PM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl will be ignored. 
+Dez. 31, 2026 11:33:47 PM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Odd registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Odd will be ignored. 
+Dez. 31, 2026 11:33:47 PM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Even registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Even will be ignored. 
+Dez. 31, 2026 11:33:47 PM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Hello registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Hello will be ignored. 
+released: before stop heapKB=15234 threads=214 files=57 sockets=2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content OptionalResponse Filter to application .default class org.eclipse.osgitech.rest.util.OptionalResponseFilter
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_32 to application .default class perf.Odd
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@2a1115db to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_33 to application .default class perf.Even
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@4ea0ed7e to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_34 to application .default class perf.Odd
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@364cfd0a to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_35 to application .default class perf.Even
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@77478339 to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_36 to application .default class perf.Odd
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@55daffc7 to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_37 to application .default class perf.Even
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@1cd8231f to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_38 to application .default class perf.Odd
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.common.JerseyBundleTracker removedBundle
+WARNUNG: Removed Jersey bundle: org.glassfish.hk2.osgi-resource-locator
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@4d2d3923 to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_39 to application .default class perf.Even
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@63835f4 to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_40 to application .default class perf.Odd
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@49ec633 to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_41 to application .default class perf.Even
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@5903dd64 to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_42 to application .default class perf.Odd
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@7d431346 to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_43 to application .default class perf.Even
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@3a930e8f to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_44 to application .default class perf.Odd
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@48cee8b0 to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_45 to application .default class perf.Even
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@f61f430 to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_46 to application .default class perf.Odd
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@6a5d0fb9 to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_47 to application .default class perf.Even
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@4898830b to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_48 to application .default class perf.Odd
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@772c79c0 to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_49 to application .default class perf.Even
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@77ecd361 to application .default
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_50 to application .default class perf.Odd
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.application.JerseyApplicationProvider addContent
+WARNUNG: The resource to add is not valid: 2
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+WARNUNG: Unhandled JerseyApplicationContentProvider. Could not add content org.eclipse.osgitech.rest.runtime.application.JerseyResourceProvider@75ce2ae2 to application .default
+Dez. 31, 2026 11:36:13 PM org.glassfish.jersey.server.wadl.WadlFeature configure
+WARNUNG: JAXBContext implementation could not be found. WADL feature is disabled.
+Dez. 31, 2026 11:36:13 PM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl will be ignored. 
+Dez. 31, 2026 11:36:13 PM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl will be ignored. 
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.common.JerseyBundleTracker updateCondition
+INFORMATION: Un-registered Jersey runtime condition
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.common.JerseyBundleTracker removedBundle
+WARNUNG: Removed Jersey bundle: org.glassfish.jersey.core.jersey-common
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.common.JerseyBundleTracker removedBundle
+WARNUNG: Removed Jersey bundle: org.glassfish.jersey.core.jersey-client
+Dez. 31, 2026 11:36:13 PM org.eclipse.osgitech.rest.runtime.common.JerseyBundleTracker removedBundle
+WARNUNG: Removed Jersey bundle: org.glassfish.jersey.inject.jersey-hk2
+released: all bundles stopped in 59 ms, slowest org.glassfish.hk2.osgi-resource-locator with 28 ms
+released: after stop heapKB=12049 threads=9 files=52 sockets=1
+released: thread left: FelixStartLevel
+released: thread left: FelixDispatchQueue
+released: thread left: FelixFrameworkWiring
+released: thread left: Common-Cleaner
+released: thread left: main

@@ -1,0 +1,891 @@
+# 2027-01-01T02:45:39+01:00 x86_64, server on cores 8-11, load on 12-15, -Xmx512m, 20 s each, load average 16.62 19.06 19.50
+jersey-servlet | start | | rssKB=399540 files=58 heapKB=13670 metaKB=41662 cpuMs=76620 threads=52 peak=54 classes=5815 changes=2 uptime=21867 churn: null
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 958 requests/s, p50 3,3 ms, p99 31,0 ms, slowest 195,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2967 requests/s, p50 2,3 ms, p99 16,0 ms, slowest 250,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6340 requests/s, p50 2,1 ms, p99 14,8 ms, slowest 178,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 4493 requests/s, p50 2,8 ms, p99 24,5 ms, slowest 287,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:46:27 | | rssKB=464096 files=58 heapKB=14138 metaKB=49863 cpuMs=153540 threads=81 peak=84 classes=5989 changes=82 uptime=47503 churn: changes=80 runtimeChanges=80 lagMs: median=67 p90=131 max=301 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1060 requests/s, p50 3,4 ms, p99 17,1 ms, slowest 100,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2764 requests/s, p50 2,7 ms, p99 13,0 ms, slowest 75,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6725 requests/s, p50 2,2 ms, p99 10,6 ms, slowest 72,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5235 requests/s, p50 2,7 ms, p99 14,4 ms, slowest 74,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:46:52 | | rssKB=485140 files=58 heapKB=14167 metaKB=52861 cpuMs=228620 threads=78 peak=85 classes=6052 changes=162 uptime=73114 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=72 max=96 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1140 requests/s, p50 3,2 ms, p99 14,4 ms, slowest 53,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3326 requests/s, p50 2,2 ms, p99 9,9 ms, slowest 76,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 5425 requests/s, p50 2,8 ms, p99 12,2 ms, slowest 66,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5179 requests/s, p50 2,8 ms, p99 13,1 ms, slowest 100,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:47:18 | | rssKB=505780 files=58 heapKB=14187 metaKB=54045 cpuMs=303240 threads=78 peak=85 classes=6052 changes=242 uptime=98738 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=85 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1127 requests/s, p50 3,2 ms, p99 14,2 ms, slowest 94,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3258 requests/s, p50 2,3 ms, p99 10,4 ms, slowest 55,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6742 requests/s, p50 2,2 ms, p99 9,6 ms, slowest 61,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5213 requests/s, p50 2,8 ms, p99 12,9 ms, slowest 60,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:47:43 | | rssKB=512372 files=58 heapKB=14184 metaKB=53475 cpuMs=378170 threads=78 peak=85 classes=6053 changes=322 uptime=124368 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=74 max=109 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3071 requests/s, p50 2,4 ms, p99 10,6 ms, slowest 69,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5161 requests/s, p50 2,8 ms, p99 12,9 ms, slowest 76,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1187 requests/s, p50 3,0 ms, p99 13,6 ms, slowest 55,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6508 requests/s, p50 2,3 ms, p99 9,8 ms, slowest 62,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:48:09 | | rssKB=506880 files=58 heapKB=14191 metaKB=52478 cpuMs=452570 threads=78 peak=85 classes=6055 changes=402 uptime=149944 churn: changes=80 runtimeChanges=80 lagMs: median=49 p90=73 max=91 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7199 requests/s, p50 2,1 ms, p99 8,8 ms, slowest 70,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2811 requests/s, p50 2,7 ms, p99 11,0 ms, slowest 67,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1178 requests/s, p50 3,0 ms, p99 13,7 ms, slowest 71,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5222 requests/s, p50 2,8 ms, p99 12,5 ms, slowest 67,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:48:35 | | rssKB=513516 files=58 heapKB=14207 metaKB=52777 cpuMs=527050 threads=77 peak=85 classes=6055 changes=482 uptime=175559 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=72 max=93 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1253 requests/s, p50 2,8 ms, p99 13,6 ms, slowest 73,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3496 requests/s, p50 2,1 ms, p99 9,7 ms, slowest 58,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7402 requests/s, p50 2,0 ms, p99 8,9 ms, slowest 76,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 4896 requests/s, p50 2,9 ms, p99 13,5 ms, slowest 95,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:49:00 | | rssKB=537560 files=58 heapKB=14213 metaKB=53544 cpuMs=601570 threads=78 peak=85 classes=6055 changes=562 uptime=201187 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=76 max=102 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3477 requests/s, p50 2,1 ms, p99 9,5 ms, slowest 45,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1225 requests/s, p50 2,9 ms, p99 12,9 ms, slowest 65,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6539 requests/s, p50 2,3 ms, p99 9,6 ms, slowest 73,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5132 requests/s, p50 2,8 ms, p99 12,6 ms, slowest 49,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:49:26 | | rssKB=544344 files=58 heapKB=14216 metaKB=53754 cpuMs=676350 threads=78 peak=85 classes=6055 changes=642 uptime=226812 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=72 max=83 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5098 requests/s, p50 2,8 ms, p99 12,5 ms, slowest 62,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1242 requests/s, p50 2,9 ms, p99 12,3 ms, slowest 120,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3507 requests/s, p50 2,1 ms, p99 9,0 ms, slowest 51,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6316 requests/s, p50 2,4 ms, p99 9,9 ms, slowest 56,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:49:51 | | rssKB=538564 files=58 heapKB=14222 metaKB=49738 cpuMs=750770 threads=78 peak=85 classes=6055 changes=722 uptime=252387 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=70 max=92 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2958 requests/s, p50 2,5 ms, p99 10,7 ms, slowest 76,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1156 requests/s, p50 3,1 ms, p99 13,9 ms, slowest 65,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6673 requests/s, p50 2,2 ms, p99 9,4 ms, slowest 59,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5204 requests/s, p50 2,8 ms, p99 12,6 ms, slowest 60,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:50:17 | | rssKB=544912 files=58 heapKB=14221 metaKB=50067 cpuMs=825350 threads=78 peak=85 classes=6055 changes=802 uptime=277985 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=77 max=92 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3046 requests/s, p50 2,4 ms, p99 10,5 ms, slowest 73,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1174 requests/s, p50 3,1 ms, p99 13,3 ms, slowest 60,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6623 requests/s, p50 2,3 ms, p99 9,7 ms, slowest 65,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5230 requests/s, p50 2,8 ms, p99 12,4 ms, slowest 65,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:50:43 | | rssKB=539476 files=58 heapKB=14236 metaKB=50202 cpuMs=899970 threads=78 peak=85 classes=6057 changes=882 uptime=303595 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=76 max=106 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1098 requests/s, p50 3,3 ms, p99 14,2 ms, slowest 52,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5301 requests/s, p50 2,7 ms, p99 12,0 ms, slowest 55,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3134 requests/s, p50 2,4 ms, p99 9,8 ms, slowest 63,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6752 requests/s, p50 2,2 ms, p99 9,0 ms, slowest 104,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:51:08 | | rssKB=539088 files=58 heapKB=14229 metaKB=50254 cpuMs=974800 threads=77 peak=85 classes=6058 changes=962 uptime=329191 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=64 max=79 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3503 requests/s, p50 2,1 ms, p99 9,2 ms, slowest 49,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1267 requests/s, p50 2,8 ms, p99 12,4 ms, slowest 131,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7746 requests/s, p50 1,9 ms, p99 8,2 ms, slowest 50,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5052 requests/s, p50 2,8 ms, p99 12,7 ms, slowest 97,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:51:34 | | rssKB=539808 files=58 heapKB=14224 metaKB=50375 cpuMs=1049540 threads=77 peak=85 classes=6058 changes=1042 uptime=354800 churn: changes=80 runtimeChanges=80 lagMs: median=49 p90=76 max=88 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1151 requests/s, p50 3,1 ms, p99 13,4 ms, slowest 71,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3068 requests/s, p50 2,4 ms, p99 10,0 ms, slowest 61,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5189 requests/s, p50 2,8 ms, p99 12,6 ms, slowest 76,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 8363 requests/s, p50 1,7 ms, p99 8,1 ms, slowest 55,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:51:59 | | rssKB=545760 files=58 heapKB=14225 metaKB=50413 cpuMs=1124420 threads=76 peak=85 classes=6058 changes=1122 uptime=380372 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=73 max=90 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1301 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 68,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6615 requests/s, p50 2,3 ms, p99 9,0 ms, slowest 64,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3404 requests/s, p50 2,2 ms, p99 9,3 ms, slowest 55,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5047 requests/s, p50 2,9 ms, p99 12,6 ms, slowest 68,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:52:25 | | rssKB=540108 files=58 heapKB=14236 metaKB=50559 cpuMs=1198830 threads=77 peak=85 classes=6058 changes=1202 uptime=405965 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=71 max=84 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2777 requests/s, p50 2,7 ms, p99 10,8 ms, slowest 62,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6129 requests/s, p50 2,5 ms, p99 10,0 ms, slowest 44,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1114 requests/s, p50 3,2 ms, p99 14,0 ms, slowest 96,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5441 requests/s, p50 2,7 ms, p99 11,8 ms, slowest 46,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:52:51 | | rssKB=546232 files=58 heapKB=14229 metaKB=50688 cpuMs=1273370 threads=77 peak=85 classes=6058 changes=1282 uptime=431580 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=73 max=92 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1126 requests/s, p50 3,2 ms, p99 13,5 ms, slowest 69,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3845 requests/s, p50 1,9 ms, p99 8,7 ms, slowest 57,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7537 requests/s, p50 2,0 ms, p99 8,6 ms, slowest 74,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5172 requests/s, p50 2,8 ms, p99 12,8 ms, slowest 46,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:53:16 | | rssKB=540768 files=58 heapKB=14234 metaKB=50690 cpuMs=1348400 threads=77 peak=85 classes=6058 changes=1362 uptime=457197 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=73 max=90 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3109 requests/s, p50 2,4 ms, p99 10,1 ms, slowest 63,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6946 requests/s, p50 2,2 ms, p99 9,0 ms, slowest 56,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5171 requests/s, p50 2,8 ms, p99 12,4 ms, slowest 102,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1223 requests/s, p50 3,0 ms, p99 13,2 ms, slowest 72,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:53:42 | | rssKB=546716 files=58 heapKB=14229 metaKB=50788 cpuMs=1422890 threads=77 peak=85 classes=6058 changes=1442 uptime=482831 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=71 max=91 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1138 requests/s, p50 3,2 ms, p99 13,4 ms, slowest 102,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2849 requests/s, p50 2,7 ms, p99 10,2 ms, slowest 60,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 8034 requests/s, p50 1,8 ms, p99 8,1 ms, slowest 60,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5239 requests/s, p50 2,8 ms, p99 12,1 ms, slowest 73,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:54:08 | | rssKB=540400 files=58 heapKB=13137 metaKB=50742 cpuMs=1497520 threads=76 peak=85 classes=6036 changes=1522 uptime=508449 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=74 max=90 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1140 requests/s, p50 3,2 ms, p99 12,9 ms, slowest 44,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3291 requests/s, p50 2,3 ms, p99 9,1 ms, slowest 63,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6073 requests/s, p50 2,5 ms, p99 10,1 ms, slowest 81,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5295 requests/s, p50 2,7 ms, p99 11,9 ms, slowest 52,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:54:33 | | rssKB=537748 files=58 heapKB=13051 metaKB=50728 cpuMs=1572130 threads=76 peak=85 classes=6022 changes=1602 uptime=534072 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=67 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3120 requests/s, p50 2,4 ms, p99 9,8 ms, slowest 62,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1251 requests/s, p50 2,9 ms, p99 12,1 ms, slowest 65,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7831 requests/s, p50 1,8 ms, p99 8,2 ms, slowest 72,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5025 requests/s, p50 2,9 ms, p99 12,5 ms, slowest 69,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:54:59 | | rssKB=537772 files=58 heapKB=13053 metaKB=50758 cpuMs=1646770 threads=76 peak=85 classes=6022 changes=1682 uptime=559650 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=74 max=81 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3550 requests/s, p50 2,0 ms, p99 8,9 ms, slowest 86,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1111 requests/s, p50 3,2 ms, p99 14,1 ms, slowest 65,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 5580 requests/s, p50 2,7 ms, p99 10,7 ms, slowest 59,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5323 requests/s, p50 2,7 ms, p99 12,3 ms, slowest 59,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:55:24 | | rssKB=541248 files=58 heapKB=13056 metaKB=50773 cpuMs=1721210 threads=76 peak=85 classes=6022 changes=1762 uptime=585225 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=87 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1334 requests/s, p50 2,7 ms, p99 11,3 ms, slowest 102,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3332 requests/s, p50 2,3 ms, p99 9,5 ms, slowest 58,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6967 requests/s, p50 2,2 ms, p99 9,2 ms, slowest 50,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 4949 requests/s, p50 3,0 ms, p99 12,5 ms, slowest 47,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:55:50 | | rssKB=538456 files=58 heapKB=13057 metaKB=50782 cpuMs=1795860 threads=77 peak=85 classes=6022 changes=1842 uptime=610782 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=75 max=89 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1186 requests/s, p50 3,0 ms, p99 12,7 ms, slowest 103,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3255 requests/s, p50 2,3 ms, p99 9,5 ms, slowest 49,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5101 requests/s, p50 2,8 ms, p99 12,5 ms, slowest 58,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7784 requests/s, p50 1,9 ms, p99 8,4 ms, slowest 49,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:56:15 | | rssKB=541736 files=58 heapKB=13064 metaKB=50776 cpuMs=1870610 threads=78 peak=85 classes=6022 changes=1922 uptime=636339 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=72 max=84 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1184 requests/s, p50 3,0 ms, p99 13,5 ms, slowest 74,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7765 requests/s, p50 1,9 ms, p99 8,2 ms, slowest 71,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3449 requests/s, p50 2,2 ms, p99 8,8 ms, slowest 51,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5153 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 56,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:56:41 | | rssKB=539124 files=58 heapKB=13075 metaKB=50818 cpuMs=1945470 threads=78 peak=85 classes=6034 changes=2002 uptime=661907 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=78 max=87 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1191 requests/s, p50 3,0 ms, p99 13,2 ms, slowest 62,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3297 requests/s, p50 2,3 ms, p99 9,1 ms, slowest 104,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7090 requests/s, p50 2,1 ms, p99 8,8 ms, slowest 63,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5138 requests/s, p50 2,8 ms, p99 12,3 ms, slowest 65,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:57:07 | | rssKB=542500 files=58 heapKB=13076 metaKB=50843 cpuMs=2019900 threads=78 peak=85 classes=6034 changes=2082 uptime=687478 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=68 max=97 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3093 requests/s, p50 2,4 ms, p99 9,7 ms, slowest 54,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6753 requests/s, p50 2,2 ms, p99 9,4 ms, slowest 54,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1171 requests/s, p50 3,1 ms, p99 13,5 ms, slowest 64,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5181 requests/s, p50 2,8 ms, p99 12,3 ms, slowest 63,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:57:32 | | rssKB=542484 files=58 heapKB=13076 metaKB=50857 cpuMs=2094550 threads=78 peak=85 classes=6034 changes=2162 uptime=713070 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=73 max=90 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2812 requests/s, p50 2,7 ms, p99 10,5 ms, slowest 73,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1186 requests/s, p50 3,0 ms, p99 12,4 ms, slowest 101,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 5666 requests/s, p50 2,7 ms, p99 10,5 ms, slowest 49,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5362 requests/s, p50 2,7 ms, p99 11,6 ms, slowest 50,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:57:58 | | rssKB=539376 files=58 heapKB=13072 metaKB=50878 cpuMs=2169230 threads=77 peak=85 classes=6034 changes=2242 uptime=738683 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=67 max=82 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3093 requests/s, p50 2,5 ms, p99 9,9 ms, slowest 60,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7612 requests/s, p50 2,0 ms, p99 8,2 ms, slowest 82,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1195 requests/s, p50 3,0 ms, p99 12,9 ms, slowest 58,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5184 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 62,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:58:23 | | rssKB=542208 files=58 heapKB=13069 metaKB=50897 cpuMs=2243780 threads=77 peak=85 classes=6034 changes=2322 uptime=764308 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=69 max=108 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1125 requests/s, p50 3,2 ms, p99 13,4 ms, slowest 107,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3386 requests/s, p50 2,2 ms, p99 9,1 ms, slowest 57,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7677 requests/s, p50 1,9 ms, p99 8,0 ms, slowest 55,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5221 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 70,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:58:49 | | rssKB=539792 files=58 heapKB=12544 metaKB=50889 cpuMs=2318590 threads=77 peak=85 classes=6034 changes=2402 uptime=789938 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=78 max=93 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3344 requests/s, p50 2,2 ms, p99 9,4 ms, slowest 48,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5080 requests/s, p50 2,8 ms, p99 12,5 ms, slowest 53,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1226 requests/s, p50 2,9 ms, p99 12,3 ms, slowest 58,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7833 requests/s, p50 1,8 ms, p99 8,1 ms, slowest 82,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:59:15 | | rssKB=535232 files=58 heapKB=12535 metaKB=50881 cpuMs=2393570 threads=76 peak=85 classes=6034 changes=2482 uptime=815527 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=72 max=89 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3483 requests/s, p50 2,1 ms, p99 8,8 ms, slowest 55,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1272 requests/s, p50 2,8 ms, p99 12,1 ms, slowest 110,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7129 requests/s, p50 2,1 ms, p99 8,7 ms, slowest 49,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5028 requests/s, p50 2,9 ms, p99 12,9 ms, slowest 76,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 02:59:40 | | rssKB=535024 files=58 heapKB=12542 metaKB=50878 cpuMs=2468240 threads=76 peak=85 classes=6034 changes=2562 uptime=841139 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=69 max=85 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3150 requests/s, p50 2,4 ms, p99 9,8 ms, slowest 48,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5173 requests/s, p50 2,8 ms, p99 12,4 ms, slowest 78,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1209 requests/s, p50 3,0 ms, p99 13,1 ms, slowest 109,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7236 requests/s, p50 2,1 ms, p99 8,5 ms, slowest 68,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:00:06 | | rssKB=539684 files=58 heapKB=12537 metaKB=50871 cpuMs=2542880 threads=76 peak=85 classes=6034 changes=2642 uptime=866752 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=66 max=96 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3411 requests/s, p50 2,2 ms, p99 9,1 ms, slowest 44,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1338 requests/s, p50 2,7 ms, p99 11,2 ms, slowest 104,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6616 requests/s, p50 2,3 ms, p99 9,1 ms, slowest 65,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5034 requests/s, p50 2,9 ms, p99 12,2 ms, slowest 63,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:00:31 | | rssKB=535244 files=58 heapKB=12547 metaKB=50846 cpuMs=2617680 threads=77 peak=85 classes=6035 changes=2722 uptime=892374 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=71 max=85 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1243 requests/s, p50 2,9 ms, p99 12,4 ms, slowest 70,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3321 requests/s, p50 2,3 ms, p99 9,1 ms, slowest 49,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6507 requests/s, p50 2,3 ms, p99 9,3 ms, slowest 66,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5153 requests/s, p50 2,8 ms, p99 12,2 ms, slowest 56,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:00:57 | | rssKB=535904 files=58 heapKB=12551 metaKB=50862 cpuMs=2692400 threads=77 peak=85 classes=6035 changes=2802 uptime=917983 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=73 max=80 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1190 requests/s, p50 3,0 ms, p99 13,2 ms, slowest 60,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2788 requests/s, p50 2,7 ms, p99 10,8 ms, slowest 51,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7103 requests/s, p50 2,1 ms, p99 9,1 ms, slowest 60,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5165 requests/s, p50 2,8 ms, p99 12,2 ms, slowest 80,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:01:23 | | rssKB=541172 files=58 heapKB=12560 metaKB=50877 cpuMs=2766960 threads=79 peak=85 classes=6035 changes=2882 uptime=943619 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=73 max=103 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1148 requests/s, p50 3,1 ms, p99 13,0 ms, slowest 57,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3094 requests/s, p50 2,5 ms, p99 9,8 ms, slowest 53,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5203 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 54,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6946 requests/s, p50 2,2 ms, p99 8,6 ms, slowest 68,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:01:48 | | rssKB=536972 files=58 heapKB=12562 metaKB=50900 cpuMs=2841640 threads=79 peak=85 classes=6036 changes=2962 uptime=969212 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=70 max=85 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1080 requests/s, p50 3,4 ms, p99 13,7 ms, slowest 60,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2990 requests/s, p50 2,5 ms, p99 10,1 ms, slowest 50,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6551 requests/s, p50 2,3 ms, p99 9,3 ms, slowest 48,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5417 requests/s, p50 2,7 ms, p99 11,6 ms, slowest 53,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:02:14 | | rssKB=536992 files=58 heapKB=12562 metaKB=50880 cpuMs=2916260 threads=79 peak=85 classes=6036 changes=3042 uptime=994818 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=71 max=93 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1314 requests/s, p50 2,7 ms, p99 11,5 ms, slowest 126,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2596 requests/s, p50 2,9 ms, p99 11,2 ms, slowest 64,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7345 requests/s, p50 2,0 ms, p99 8,4 ms, slowest 44,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5093 requests/s, p50 2,9 ms, p99 12,1 ms, slowest 73,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:02:40 | | rssKB=541036 files=58 heapKB=12566 metaKB=50889 cpuMs=2990840 threads=79 peak=85 classes=6036 changes=3122 uptime=1020434 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=68 max=74 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1166 requests/s, p50 3,1 ms, p99 12,8 ms, slowest 76,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3468 requests/s, p50 2,1 ms, p99 9,1 ms, slowest 50,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5143 requests/s, p50 2,8 ms, p99 12,2 ms, slowest 90,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7904 requests/s, p50 1,8 ms, p99 7,9 ms, slowest 82,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:03:05 | | rssKB=537084 files=58 heapKB=12558 metaKB=50889 cpuMs=3065520 threads=78 peak=85 classes=6036 changes=3202 uptime=1046002 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=69 max=78 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1126 requests/s, p50 3,2 ms, p99 13,1 ms, slowest 51,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7473 requests/s, p50 2,0 ms, p99 8,4 ms, slowest 52,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3150 requests/s, p50 2,4 ms, p99 9,7 ms, slowest 90,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5264 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 60,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:03:31 | | rssKB=537424 files=58 heapKB=12553 metaKB=50886 cpuMs=3140050 threads=78 peak=85 classes=6036 changes=3282 uptime=1071591 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=68 max=76 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3707 requests/s, p50 2,0 ms, p99 8,4 ms, slowest 46,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1149 requests/s, p50 3,2 ms, p99 13,2 ms, slowest 72,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6339 requests/s, p50 2,4 ms, p99 9,2 ms, slowest 59,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5228 requests/s, p50 2,8 ms, p99 12,2 ms, slowest 69,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:03:56 | | rssKB=541196 files=58 heapKB=12556 metaKB=50906 cpuMs=3214860 threads=78 peak=85 classes=6036 changes=3362 uptime=1097229 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=73 max=81 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3684 requests/s, p50 2,0 ms, p99 8,7 ms, slowest 69,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7098 requests/s, p50 2,1 ms, p99 8,5 ms, slowest 66,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1230 requests/s, p50 3,0 ms, p99 12,1 ms, slowest 62,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5087 requests/s, p50 2,9 ms, p99 12,4 ms, slowest 58,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:04:22 | | rssKB=537020 files=58 heapKB=12550 metaKB=50924 cpuMs=3289660 threads=77 peak=85 classes=6036 changes=3442 uptime=1122891 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=69 max=97 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1206 requests/s, p50 3,0 ms, p99 13,1 ms, slowest 55,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5168 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 52,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3115 requests/s, p50 2,4 ms, p99 9,6 ms, slowest 47,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7076 requests/s, p50 2,1 ms, p99 8,7 ms, slowest 51,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:04:48 | | rssKB=537224 files=58 heapKB=12554 metaKB=50991 cpuMs=3364410 threads=77 peak=85 classes=6036 changes=3522 uptime=1148469 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=66 max=81 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1219 requests/s, p50 3,0 ms, p99 12,0 ms, slowest 50,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3007 requests/s, p50 2,5 ms, p99 9,6 ms, slowest 45,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7592 requests/s, p50 1,9 ms, p99 8,1 ms, slowest 81,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5183 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 93,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:05:13 | | rssKB=541404 files=58 heapKB=12546 metaKB=50996 cpuMs=3439080 threads=76 peak=85 classes=6036 changes=3602 uptime=1174104 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=70 max=88 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1228 requests/s, p50 2,9 ms, p99 12,3 ms, slowest 85,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2981 requests/s, p50 2,5 ms, p99 9,8 ms, slowest 80,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5195 requests/s, p50 2,8 ms, p99 12,2 ms, slowest 57,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7491 requests/s, p50 2,0 ms, p99 8,5 ms, slowest 45,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:05:39 | | rssKB=537168 files=58 heapKB=12554 metaKB=51004 cpuMs=3513810 threads=77 peak=85 classes=6036 changes=3682 uptime=1199697 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=77 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1347 requests/s, p50 2,6 ms, p99 11,7 ms, slowest 50,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2856 requests/s, p50 2,6 ms, p99 10,4 ms, slowest 44,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6512 requests/s, p50 2,3 ms, p99 9,2 ms, slowest 51,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5077 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 139,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:06:04 | | rssKB=537616 files=58 heapKB=12553 metaKB=51020 cpuMs=3588250 threads=78 peak=85 classes=6036 changes=3762 uptime=1225315 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=71 max=83 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1391 requests/s, p50 2,6 ms, p99 10,8 ms, slowest 79,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3294 requests/s, p50 2,3 ms, p99 9,2 ms, slowest 42,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7307 requests/s, p50 2,1 ms, p99 8,5 ms, slowest 60,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 4933 requests/s, p50 2,9 ms, p99 12,3 ms, slowest 75,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:06:30 | | rssKB=541848 files=58 heapKB=12557 metaKB=51017 cpuMs=3662890 threads=78 peak=85 classes=6037 changes=3842 uptime=1250897 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=72 max=82 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1166 requests/s, p50 3,1 ms, p99 13,0 ms, slowest 91,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2803 requests/s, p50 2,7 ms, p99 10,5 ms, slowest 43,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7205 requests/s, p50 2,1 ms, p99 8,4 ms, slowest 47,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5253 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 49,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:06:56 | | rssKB=537760 files=58 heapKB=12557 metaKB=51011 cpuMs=3737480 threads=78 peak=85 classes=6037 changes=3922 uptime=1276516 churn: changes=80 runtimeChanges=80 lagMs: median=49 p90=77 max=90 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2785 requests/s, p50 2,7 ms, p99 9,9 ms, slowest 73,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1091 requests/s, p50 3,3 ms, p99 13,7 ms, slowest 98,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5348 requests/s, p50 2,7 ms, p99 11,6 ms, slowest 52,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6763 requests/s, p50 2,2 ms, p99 8,8 ms, slowest 59,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:07:21 | | rssKB=537396 files=58 heapKB=12560 metaKB=51010 cpuMs=3812210 threads=78 peak=85 classes=6037 changes=4002 uptime=1302157 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=74 max=88 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1173 requests/s, p50 3,1 ms, p99 12,9 ms, slowest 60,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3325 requests/s, p50 2,3 ms, p99 9,0 ms, slowest 53,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5218 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 52,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6810 requests/s, p50 2,2 ms, p99 8,8 ms, slowest 57,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:07:47 | | rssKB=541776 files=58 heapKB=12554 metaKB=51018 cpuMs=3886960 threads=77 peak=85 classes=6037 changes=4082 uptime=1327724 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=72 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1098 requests/s, p50 3,3 ms, p99 15,1 ms, slowest 53,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6087 requests/s, p50 2,5 ms, p99 9,7 ms, slowest 80,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3196 requests/s, p50 2,3 ms, p99 9,2 ms, slowest 66,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5364 requests/s, p50 2,7 ms, p99 11,8 ms, slowest 53,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:08:12 | | rssKB=537636 files=58 heapKB=12558 metaKB=51020 cpuMs=3961450 threads=77 peak=85 classes=6038 changes=4162 uptime=1353313 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=69 max=97 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3508 requests/s, p50 2,1 ms, p99 8,8 ms, slowest 62,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1200 requests/s, p50 3,0 ms, p99 12,8 ms, slowest 50,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7581 requests/s, p50 1,9 ms, p99 8,4 ms, slowest 43,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5112 requests/s, p50 2,8 ms, p99 12,3 ms, slowest 61,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:08:38 | | rssKB=537888 files=58 heapKB=12553 metaKB=51013 cpuMs=4036190 threads=77 peak=85 classes=6038 changes=4242 uptime=1378880 churn: changes=80 runtimeChanges=80 lagMs: median=49 p90=72 max=81 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7426 requests/s, p50 2,0 ms, p99 8,5 ms, slowest 54,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1264 requests/s, p50 2,9 ms, p99 11,4 ms, slowest 71,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3527 requests/s, p50 2,2 ms, p99 8,7 ms, slowest 52,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5016 requests/s, p50 2,9 ms, p99 12,3 ms, slowest 50,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:09:04 | | rssKB=542204 files=58 heapKB=12557 metaKB=51029 cpuMs=4110870 threads=77 peak=85 classes=6038 changes=4322 uptime=1404475 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=69 max=77 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3415 requests/s, p50 2,2 ms, p99 9,3 ms, slowest 45,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1161 requests/s, p50 3,1 ms, p99 12,8 ms, slowest 68,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6636 requests/s, p50 2,3 ms, p99 9,1 ms, slowest 50,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5211 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 57,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:09:29 | | rssKB=538260 files=58 heapKB=12554 metaKB=51029 cpuMs=4185530 threads=77 peak=85 classes=6038 changes=4402 uptime=1430057 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=67 max=78 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3824 requests/s, p50 1,8 ms, p99 8,4 ms, slowest 45,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1213 requests/s, p50 3,0 ms, p99 12,0 ms, slowest 90,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5139 requests/s, p50 2,8 ms, p99 12,1 ms, slowest 57,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6969 requests/s, p50 2,2 ms, p99 8,6 ms, slowest 72,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:09:55 | | rssKB=538056 files=58 heapKB=12554 metaKB=51070 cpuMs=4260590 threads=77 peak=85 classes=6038 changes=4482 uptime=1455655 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=69 max=93 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1169 requests/s, p50 3,1 ms, p99 12,7 ms, slowest 63,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7549 requests/s, p50 2,0 ms, p99 8,3 ms, slowest 49,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3183 requests/s, p50 2,4 ms, p99 9,5 ms, slowest 69,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5213 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 64,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:10:20 | | rssKB=542136 files=58 heapKB=12552 metaKB=51086 cpuMs=4335170 threads=77 peak=85 classes=6038 changes=4562 uptime=1481267 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=68 max=90 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5279 requests/s, p50 2,7 ms, p99 12,0 ms, slowest 49,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3453 requests/s, p50 2,1 ms, p99 9,0 ms, slowest 57,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6739 requests/s, p50 2,2 ms, p99 9,2 ms, slowest 74,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1128 requests/s, p50 3,2 ms, p99 13,0 ms, slowest 126,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:10:46 | | rssKB=540248 files=58 heapKB=12558 metaKB=51088 cpuMs=4410050 threads=77 peak=85 classes=6038 changes=4642 uptime=1506837 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=72 max=80 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1329 requests/s, p50 2,7 ms, p99 11,5 ms, slowest 108,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2974 requests/s, p50 2,5 ms, p99 10,0 ms, slowest 81,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5093 requests/s, p50 2,8 ms, p99 12,1 ms, slowest 49,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6304 requests/s, p50 2,4 ms, p99 9,4 ms, slowest 66,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:11:12 | | rssKB=540240 files=58 heapKB=12549 metaKB=51089 cpuMs=4484620 threads=76 peak=85 classes=6038 changes=4722 uptime=1532416 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=68 max=77 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6193 requests/s, p50 2,5 ms, p99 9,6 ms, slowest 52,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3025 requests/s, p50 2,5 ms, p99 9,6 ms, slowest 52,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1197 requests/s, p50 3,0 ms, p99 12,8 ms, slowest 97,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5246 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 78,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:11:37 | | rssKB=544232 files=58 heapKB=12549 metaKB=51092 cpuMs=4559170 threads=76 peak=85 classes=6038 changes=4802 uptime=1558026 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=70 max=83 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2985 requests/s, p50 2,5 ms, p99 10,2 ms, slowest 65,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6132 requests/s, p50 2,5 ms, p99 9,9 ms, slowest 47,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1311 requests/s, p50 2,7 ms, p99 11,5 ms, slowest 92,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5179 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 72,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:12:03 | | rssKB=540636 files=58 heapKB=12551 metaKB=51093 cpuMs=4633700 threads=76 peak=85 classes=6038 changes=4882 uptime=1583640 churn: changes=80 runtimeChanges=80 lagMs: median=49 p90=76 max=91 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3445 requests/s, p50 2,2 ms, p99 8,7 ms, slowest 62,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1262 requests/s, p50 2,8 ms, p99 12,2 ms, slowest 54,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6716 requests/s, p50 2,3 ms, p99 9,1 ms, slowest 57,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5112 requests/s, p50 2,8 ms, p99 12,1 ms, slowest 79,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:12:28 | | rssKB=540232 files=58 heapKB=12549 metaKB=51093 cpuMs=4708420 threads=76 peak=85 classes=6038 changes=4962 uptime=1609235 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=72 max=93 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1220 requests/s, p50 2,9 ms, p99 12,4 ms, slowest 101,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5121 requests/s, p50 2,8 ms, p99 12,1 ms, slowest 43,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3477 requests/s, p50 2,2 ms, p99 8,6 ms, slowest 44,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7442 requests/s, p50 2,0 ms, p99 8,1 ms, slowest 74,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:12:54 | | rssKB=544568 files=58 heapKB=12551 metaKB=51095 cpuMs=4783210 threads=76 peak=85 classes=6038 changes=5042 uptime=1634850 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=68 max=80 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3354 requests/s, p50 2,2 ms, p99 8,9 ms, slowest 44,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6829 requests/s, p50 2,2 ms, p99 9,2 ms, slowest 47,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1157 requests/s, p50 3,1 ms, p99 13,4 ms, slowest 121,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5202 requests/s, p50 2,8 ms, p99 12,3 ms, slowest 61,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:13:20 | | rssKB=540592 files=58 heapKB=12548 metaKB=51103 cpuMs=4857770 threads=76 peak=85 classes=6038 changes=5122 uptime=1660474 churn: changes=80 runtimeChanges=80 lagMs: median=49 p90=73 max=82 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3260 requests/s, p50 2,3 ms, p99 9,2 ms, slowest 65,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7266 requests/s, p50 2,1 ms, p99 8,5 ms, slowest 52,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1194 requests/s, p50 3,0 ms, p99 12,3 ms, slowest 77,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5143 requests/s, p50 2,8 ms, p99 12,1 ms, slowest 53,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:13:45 | | rssKB=540944 files=58 heapKB=12559 metaKB=51134 cpuMs=4932540 threads=77 peak=85 classes=6038 changes=5202 uptime=1686098 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=69 max=87 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3696 requests/s, p50 1,9 ms, p99 8,7 ms, slowest 90,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1274 requests/s, p50 2,9 ms, p99 11,4 ms, slowest 102,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6682 requests/s, p50 2,3 ms, p99 9,2 ms, slowest 43,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5068 requests/s, p50 2,9 ms, p99 12,1 ms, slowest 63,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:14:11 | | rssKB=545052 files=58 heapKB=12560 metaKB=51132 cpuMs=5007300 threads=77 peak=85 classes=6038 changes=5282 uptime=1711682 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=87 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3028 requests/s, p50 2,5 ms, p99 9,6 ms, slowest 48,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6450 requests/s, p50 2,4 ms, p99 9,4 ms, slowest 54,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1215 requests/s, p50 3,0 ms, p99 12,8 ms, slowest 89,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5227 requests/s, p50 2,8 ms, p99 12,4 ms, slowest 49,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:14:36 | | rssKB=540788 files=58 heapKB=12554 metaKB=51128 cpuMs=5081960 threads=77 peak=85 classes=6038 changes=5362 uptime=1737325 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=75 max=93 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1161 requests/s, p50 3,1 ms, p99 12,8 ms, slowest 57,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3060 requests/s, p50 2,5 ms, p99 10,1 ms, slowest 47,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6644 requests/s, p50 2,3 ms, p99 9,3 ms, slowest 59,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5223 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 102,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:15:02 | | rssKB=544708 files=58 heapKB=12555 metaKB=51196 cpuMs=5156460 threads=77 peak=85 classes=6039 changes=5442 uptime=1762947 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=69 max=81 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2640 requests/s, p50 2,9 ms, p99 11,2 ms, slowest 56,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 5703 requests/s, p50 2,7 ms, p99 10,2 ms, slowest 59,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1217 requests/s, p50 2,9 ms, p99 12,6 ms, slowest 53,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5342 requests/s, p50 2,7 ms, p99 11,6 ms, slowest 59,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:15:28 | | rssKB=548872 files=58 heapKB=12553 metaKB=51201 cpuMs=5231080 threads=76 peak=85 classes=6040 changes=5522 uptime=1788572 churn: changes=80 runtimeChanges=80 lagMs: median=49 p90=75 max=87 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3079 requests/s, p50 2,5 ms, p99 9,4 ms, slowest 41,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1247 requests/s, p50 2,9 ms, p99 12,1 ms, slowest 112,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6372 requests/s, p50 2,4 ms, p99 9,1 ms, slowest 59,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5221 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 46,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:15:53 | | rssKB=545116 files=58 heapKB=12557 metaKB=51189 cpuMs=5305790 threads=77 peak=85 classes=6040 changes=5602 uptime=1814127 churn: changes=80 runtimeChanges=80 lagMs: median=48 p90=72 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1297 requests/s, p50 2,8 ms, p99 11,6 ms, slowest 103,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3539 requests/s, p50 2,0 ms, p99 9,1 ms, slowest 63,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6409 requests/s, p50 2,4 ms, p99 9,5 ms, slowest 52,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5064 requests/s, p50 2,9 ms, p99 12,3 ms, slowest 59,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:16:19 | | rssKB=544900 files=58 heapKB=12563 metaKB=51158 cpuMs=5380520 threads=77 peak=85 classes=6040 changes=5682 uptime=1839747 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=69 max=103 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2581 requests/s, p50 2,9 ms, p99 11,1 ms, slowest 91,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5132 requests/s, p50 2,8 ms, p99 12,2 ms, slowest 63,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7426 requests/s, p50 2,0 ms, p99 8,4 ms, slowest 61,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1289 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 66,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:16:44 | | rssKB=548804 files=58 heapKB=12564 metaKB=51146 cpuMs=5455050 threads=78 peak=85 classes=6040 changes=5762 uptime=1865318 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=74 max=83 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2961 requests/s, p50 2,6 ms, p99 10,1 ms, slowest 55,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6474 requests/s, p50 2,3 ms, p99 9,6 ms, slowest 68,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1116 requests/s, p50 3,2 ms, p99 13,6 ms, slowest 89,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5398 requests/s, p50 2,7 ms, p99 11,6 ms, slowest 50,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:17:10 | | rssKB=545036 files=58 heapKB=12565 metaKB=51147 cpuMs=5529710 threads=78 peak=85 classes=6040 changes=5842 uptime=1890969 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=69 max=87 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3403 requests/s, p50 2,2 ms, p99 9,0 ms, slowest 48,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6707 requests/s, p50 2,3 ms, p99 8,9 ms, slowest 71,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1169 requests/s, p50 3,1 ms, p99 12,7 ms, slowest 106,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5177 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 52,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:17:36 | | rssKB=545348 files=58 heapKB=12562 metaKB=51145 cpuMs=5604400 threads=78 peak=85 classes=6040 changes=5922 uptime=1916573 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=73 max=96 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1183 requests/s, p50 3,1 ms, p99 12,5 ms, slowest 41,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3218 requests/s, p50 2,3 ms, p99 9,1 ms, slowest 81,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6427 requests/s, p50 2,4 ms, p99 9,4 ms, slowest 71,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5277 requests/s, p50 2,8 ms, p99 11,3 ms, slowest 101,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:18:01 | | rssKB=549020 files=58 heapKB=12569 metaKB=51144 cpuMs=5679240 threads=78 peak=85 classes=6040 changes=6002 uptime=1942201 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=75 max=91 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3346 requests/s, p50 2,3 ms, p99 8,9 ms, slowest 58,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1275 requests/s, p50 2,8 ms, p99 11,5 ms, slowest 47,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7659 requests/s, p50 1,9 ms, p99 8,0 ms, slowest 81,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5087 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 81,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:18:27 | | rssKB=545064 files=58 heapKB=12568 metaKB=51148 cpuMs=5754070 threads=77 peak=85 classes=6040 changes=6082 uptime=1967804 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=74 max=84 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1178 requests/s, p50 3,1 ms, p99 13,3 ms, slowest 69,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3146 requests/s, p50 2,4 ms, p99 9,1 ms, slowest 91,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5300 requests/s, p50 2,7 ms, p99 11,7 ms, slowest 70,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6122 requests/s, p50 2,5 ms, p99 9,6 ms, slowest 50,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:18:53 | | rssKB=548860 files=58 heapKB=12563 metaKB=51140 cpuMs=5828780 threads=77 peak=85 classes=6040 changes=6162 uptime=1993439 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=68 max=91 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1230 requests/s, p50 2,9 ms, p99 12,3 ms, slowest 67,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3850 requests/s, p50 1,8 ms, p99 8,3 ms, slowest 77,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6256 requests/s, p50 2,4 ms, p99 10,1 ms, slowest 52,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5103 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 107,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:19:18 | | rssKB=545612 files=58 heapKB=12562 metaKB=51150 cpuMs=5903390 threads=78 peak=85 classes=6040 changes=6242 uptime=2019007 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=77 max=93 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2908 requests/s, p50 2,6 ms, p99 10,0 ms, slowest 43,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1250 requests/s, p50 2,9 ms, p99 12,4 ms, slowest 96,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6789 requests/s, p50 2,2 ms, p99 8,9 ms, slowest 59,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5169 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 59,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:19:44 | | rssKB=549444 files=58 heapKB=12570 metaKB=51150 cpuMs=5977820 threads=78 peak=85 classes=6040 changes=6322 uptime=2044604 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=68 max=82 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3074 requests/s, p50 2,5 ms, p99 9,7 ms, slowest 52,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5101 requests/s, p50 2,9 ms, p99 12,1 ms, slowest 54,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1272 requests/s, p50 2,8 ms, p99 12,1 ms, slowest 88,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6693 requests/s, p50 2,3 ms, p99 8,6 ms, slowest 58,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:20:09 | | rssKB=545044 files=58 heapKB=12565 metaKB=51178 cpuMs=6052500 threads=78 peak=85 classes=6040 changes=6402 uptime=2070196 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=67 max=88 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3695 requests/s, p50 2,0 ms, p99 8,3 ms, slowest 55,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1234 requests/s, p50 2,9 ms, p99 12,5 ms, slowest 52,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6414 requests/s, p50 2,3 ms, p99 9,0 ms, slowest 68,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5112 requests/s, p50 2,9 ms, p99 11,8 ms, slowest 84,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:20:35 | | rssKB=545128 files=58 heapKB=12568 metaKB=51185 cpuMs=6127150 threads=78 peak=85 classes=6040 changes=6482 uptime=2095830 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=82 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1175 requests/s, p50 3,1 ms, p99 12,5 ms, slowest 86,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5239 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 73,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2859 requests/s, p50 2,6 ms, p99 10,2 ms, slowest 99,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7257 requests/s, p50 2,0 ms, p99 8,6 ms, slowest 71,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:21:01 | | rssKB=549496 files=58 heapKB=12568 metaKB=51218 cpuMs=6201990 threads=78 peak=85 classes=6040 changes=6562 uptime=2121410 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=69 max=80 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3587 requests/s, p50 2,1 ms, p99 8,4 ms, slowest 87,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5134 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 85,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1198 requests/s, p50 3,0 ms, p99 12,9 ms, slowest 47,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7748 requests/s, p50 1,9 ms, p99 7,9 ms, slowest 67,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:21:26 | | rssKB=545276 files=58 heapKB=12564 metaKB=51218 cpuMs=6276940 threads=77 peak=85 classes=6040 changes=6642 uptime=2147042 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=71 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3743 requests/s, p50 2,0 ms, p99 8,2 ms, slowest 54,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5144 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 76,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7837 requests/s, p50 1,9 ms, p99 8,0 ms, slowest 56,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1138 requests/s, p50 3,2 ms, p99 14,1 ms, slowest 52,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:21:52 | | rssKB=549192 files=58 heapKB=12565 metaKB=51256 cpuMs=6351760 threads=77 peak=85 classes=6040 changes=6722 uptime=2172631 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=72 max=80 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3171 requests/s, p50 2,4 ms, p99 9,5 ms, slowest 48,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6232 requests/s, p50 2,5 ms, p99 8,9 ms, slowest 93,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1141 requests/s, p50 3,2 ms, p99 12,9 ms, slowest 71,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5370 requests/s, p50 2,7 ms, p99 11,3 ms, slowest 56,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:22:17 | | rssKB=545672 files=58 heapKB=12560 metaKB=51299 cpuMs=6426400 threads=76 peak=85 classes=6040 changes=6802 uptime=2198243 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=69 max=91 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1143 requests/s, p50 3,2 ms, p99 12,9 ms, slowest 54,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 5872 requests/s, p50 2,6 ms, p99 9,7 ms, slowest 50,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3528 requests/s, p50 2,1 ms, p99 8,5 ms, slowest 61,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5268 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 89,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:22:43 | | rssKB=545448 files=58 heapKB=12570 metaKB=51306 cpuMs=6500990 threads=77 peak=85 classes=6040 changes=6882 uptime=2223849 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=68 max=94 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1352 requests/s, p50 2,7 ms, p99 11,3 ms, slowest 46,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3358 requests/s, p50 2,2 ms, p99 9,1 ms, slowest 55,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6807 requests/s, p50 2,2 ms, p99 8,6 ms, slowest 92,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5061 requests/s, p50 2,9 ms, p99 11,8 ms, slowest 100,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:23:09 | | rssKB=549872 files=58 heapKB=12563 metaKB=51306 cpuMs=6575720 threads=77 peak=85 classes=6040 changes=6962 uptime=2249489 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6939 requests/s, p50 2,2 ms, p99 8,8 ms, slowest 45,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3330 requests/s, p50 2,3 ms, p99 8,9 ms, slowest 51,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5202 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 47,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1128 requests/s, p50 3,2 ms, p99 12,9 ms, slowest 83,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:23:34 | | rssKB=545508 files=58 heapKB=12566 metaKB=51306 cpuMs=6650510 threads=77 peak=85 classes=6040 changes=7042 uptime=2275084 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=66 max=78 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3665 requests/s, p50 2,0 ms, p99 8,6 ms, slowest 46,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1241 requests/s, p50 2,9 ms, p99 11,9 ms, slowest 43,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7258 requests/s, p50 2,1 ms, p99 8,4 ms, slowest 53,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5076 requests/s, p50 2,9 ms, p99 12,5 ms, slowest 81,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:24:00 | | rssKB=545708 files=58 heapKB=12566 metaKB=51307 cpuMs=6725240 threads=77 peak=85 classes=6040 changes=7122 uptime=2300703 churn: changes=80 runtimeChanges=80 lagMs: median=49 p90=71 max=84 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1280 requests/s, p50 2,8 ms, p99 12,5 ms, slowest 48,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3565 requests/s, p50 2,2 ms, p99 8,1 ms, slowest 68,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7199 requests/s, p50 2,1 ms, p99 8,4 ms, slowest 46,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5064 requests/s, p50 2,9 ms, p99 12,1 ms, slowest 75,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:24:25 | | rssKB=549244 files=58 heapKB=12572 metaKB=51308 cpuMs=6799930 threads=78 peak=85 classes=6041 changes=7202 uptime=2326313 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=72 max=84 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3337 requests/s, p50 2,3 ms, p99 8,9 ms, slowest 88,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1325 requests/s, p50 2,7 ms, p99 11,2 ms, slowest 131,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5011 requests/s, p50 2,9 ms, p99 12,0 ms, slowest 52,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7387 requests/s, p50 2,0 ms, p99 8,2 ms, slowest 55,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:24:51 | | rssKB=545780 files=58 heapKB=12572 metaKB=51308 cpuMs=6874940 threads=78 peak=85 classes=6041 changes=7282 uptime=2351875 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=73 max=89 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1301 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 74,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3352 requests/s, p50 2,2 ms, p99 8,9 ms, slowest 53,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6420 requests/s, p50 2,4 ms, p99 9,3 ms, slowest 59,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5126 requests/s, p50 2,8 ms, p99 11,5 ms, slowest 80,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:25:17 | | rssKB=549696 files=58 heapKB=12573 metaKB=51308 cpuMs=6949530 threads=78 peak=85 classes=6041 changes=7362 uptime=2377489 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=67 max=73 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3081 requests/s, p50 2,5 ms, p99 9,4 ms, slowest 46,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7600 requests/s, p50 1,9 ms, p99 8,0 ms, slowest 64,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1234 requests/s, p50 2,9 ms, p99 11,9 ms, slowest 108,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5160 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 56,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:25:42 | | rssKB=545696 files=58 heapKB=12570 metaKB=51331 cpuMs=7024290 threads=78 peak=85 classes=6041 changes=7442 uptime=2403116 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=71 max=92 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3461 requests/s, p50 2,1 ms, p99 8,9 ms, slowest 47,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1229 requests/s, p50 2,9 ms, p99 12,7 ms, slowest 59,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6950 requests/s, p50 2,2 ms, p99 8,6 ms, slowest 89,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5122 requests/s, p50 2,8 ms, p99 12,3 ms, slowest 70,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:26:08 | | rssKB=545536 files=58 heapKB=12565 metaKB=51332 cpuMs=7098960 threads=77 peak=85 classes=6041 changes=7522 uptime=2428706 churn: changes=80 runtimeChanges=80 lagMs: median=49 p90=70 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3288 requests/s, p50 2,3 ms, p99 9,4 ms, slowest 50,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7349 requests/s, p50 2,0 ms, p99 8,5 ms, slowest 94,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1194 requests/s, p50 3,0 ms, p99 12,6 ms, slowest 82,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5184 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 57,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:26:33 | | rssKB=550160 files=58 heapKB=12564 metaKB=51315 cpuMs=7173790 threads=77 peak=85 classes=6041 changes=7602 uptime=2454323 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=72 max=88 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3543 requests/s, p50 2,1 ms, p99 8,4 ms, slowest 62,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1344 requests/s, p50 2,7 ms, p99 11,1 ms, slowest 133,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6860 requests/s, p50 2,2 ms, p99 8,8 ms, slowest 66,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 4956 requests/s, p50 2,9 ms, p99 12,2 ms, slowest 96,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:26:59 | | rssKB=545920 files=58 heapKB=12570 metaKB=51334 cpuMs=7248380 threads=77 peak=85 classes=6041 changes=7682 uptime=2479900 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=73 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7165 requests/s, p50 2,1 ms, p99 8,8 ms, slowest 45,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3344 requests/s, p50 2,2 ms, p99 8,9 ms, slowest 52,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1199 requests/s, p50 3,0 ms, p99 12,6 ms, slowest 58,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5187 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 96,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:27:25 | | rssKB=549996 files=58 heapKB=12561 metaKB=51334 cpuMs=7323000 threads=76 peak=85 classes=6041 changes=7762 uptime=2505509 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=70 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3301 requests/s, p50 2,3 ms, p99 9,3 ms, slowest 50,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1225 requests/s, p50 3,0 ms, p99 12,2 ms, slowest 70,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6718 requests/s, p50 2,2 ms, p99 9,2 ms, slowest 47,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5168 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 68,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:27:50 | | rssKB=545864 files=58 heapKB=12567 metaKB=51325 cpuMs=7397710 threads=77 peak=85 classes=6041 changes=7842 uptime=2531112 churn: changes=80 runtimeChanges=80 lagMs: median=49 p90=71 max=90 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3245 requests/s, p50 2,3 ms, p99 9,2 ms, slowest 40,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6867 requests/s, p50 2,2 ms, p99 8,9 ms, slowest 48,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1222 requests/s, p50 2,9 ms, p99 12,5 ms, slowest 130,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5166 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 96,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:28:16 | | rssKB=550184 files=58 heapKB=12567 metaKB=51332 cpuMs=7472420 threads=77 peak=85 classes=6041 changes=7922 uptime=2556729 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=82 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1196 requests/s, p50 3,0 ms, p99 12,8 ms, slowest 99,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3676 requests/s, p50 2,0 ms, p99 8,3 ms, slowest 48,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7378 requests/s, p50 2,0 ms, p99 8,3 ms, slowest 53,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5154 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 65,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:28:41 | | rssKB=545892 files=58 heapKB=12564 metaKB=51332 cpuMs=7547440 threads=77 peak=85 classes=6041 changes=8002 uptime=2582323 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=66 max=78 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1114 requests/s, p50 3,2 ms, p99 13,0 ms, slowest 54,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3018 requests/s, p50 2,5 ms, p99 9,8 ms, slowest 82,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6809 requests/s, p50 2,2 ms, p99 8,9 ms, slowest 52,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5343 requests/s, p50 2,7 ms, p99 12,0 ms, slowest 63,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:29:07 | | rssKB=546376 files=58 heapKB=12564 metaKB=51341 cpuMs=7621990 threads=77 peak=85 classes=6041 changes=8082 uptime=2607927 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=66 max=77 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3229 requests/s, p50 2,3 ms, p99 9,0 ms, slowest 44,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7057 requests/s, p50 2,1 ms, p99 8,7 ms, slowest 72,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1385 requests/s, p50 2,6 ms, p99 10,9 ms, slowest 54,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 4973 requests/s, p50 2,9 ms, p99 11,9 ms, slowest 70,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:29:33 | | rssKB=550668 files=58 heapKB=12558 metaKB=51341 cpuMs=7696440 threads=76 peak=85 classes=6041 changes=8162 uptime=2633557 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=70 max=83 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1111 requests/s, p50 3,2 ms, p99 13,7 ms, slowest 55,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3564 requests/s, p50 2,1 ms, p99 8,5 ms, slowest 65,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6409 requests/s, p50 2,4 ms, p99 9,3 ms, slowest 54,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5315 requests/s, p50 2,7 ms, p99 11,5 ms, slowest 49,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:29:58 | | rssKB=546068 files=58 heapKB=12560 metaKB=51366 cpuMs=7771260 threads=76 peak=85 classes=6041 changes=8242 uptime=2659179 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=72 max=82 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3047 requests/s, p50 2,5 ms, p99 9,6 ms, slowest 56,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1133 requests/s, p50 3,2 ms, p99 12,7 ms, slowest 74,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6693 requests/s, p50 2,3 ms, p99 8,8 ms, slowest 80,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5326 requests/s, p50 2,7 ms, p99 11,6 ms, slowest 99,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:30:24 | | rssKB=546016 files=58 heapKB=12560 metaKB=51373 cpuMs=7845970 threads=76 peak=85 classes=6041 changes=8322 uptime=2684808 churn: changes=80 runtimeChanges=80 lagMs: median=53 p90=73 max=80 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 5005 requests/s, p50 3,0 ms, p99 11,3 ms, slowest 49,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2780 requests/s, p50 2,7 ms, p99 10,3 ms, slowest 78,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1236 requests/s, p50 2,9 ms, p99 12,0 ms, slowest 75,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5339 requests/s, p50 2,7 ms, p99 11,4 ms, slowest 57,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:30:50 | | rssKB=550372 files=58 heapKB=12576 metaKB=51378 cpuMs=7920510 threads=78 peak=85 classes=6041 changes=8402 uptime=2710410 churn: changes=80 runtimeChanges=80 lagMs: median=49 p90=72 max=88 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1257 requests/s, p50 2,9 ms, p99 11,3 ms, slowest 49,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2926 requests/s, p50 2,6 ms, p99 9,8 ms, slowest 58,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6128 requests/s, p50 2,5 ms, p99 9,3 ms, slowest 66,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5246 requests/s, p50 2,8 ms, p99 11,6 ms, slowest 101,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:31:15 | | rssKB=546752 files=58 heapKB=12570 metaKB=51365 cpuMs=7994940 threads=78 peak=85 classes=6042 changes=8482 uptime=2736021 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=75 max=98 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3157 requests/s, p50 2,4 ms, p99 9,6 ms, slowest 43,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 5856 requests/s, p50 2,6 ms, p99 10,0 ms, slowest 52,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1343 requests/s, p50 2,6 ms, p99 11,1 ms, slowest 75,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5105 requests/s, p50 2,9 ms, p99 11,9 ms, slowest 48,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:31:41 | | rssKB=546968 files=58 heapKB=12573 metaKB=51376 cpuMs=8069630 threads=78 peak=85 classes=6042 changes=8562 uptime=2761641 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1379 requests/s, p50 2,6 ms, p99 11,4 ms, slowest 76,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3162 requests/s, p50 2,4 ms, p99 9,1 ms, slowest 107,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7579 requests/s, p50 2,0 ms, p99 8,0 ms, slowest 45,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 4992 requests/s, p50 2,9 ms, p99 12,1 ms, slowest 85,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:32:06 | | rssKB=551088 files=58 heapKB=12569 metaKB=51373 cpuMs=8144360 threads=78 peak=85 classes=6042 changes=8642 uptime=2787230 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=70 max=80 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3590 requests/s, p50 2,1 ms, p99 9,0 ms, slowest 75,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7161 requests/s, p50 2,1 ms, p99 8,8 ms, slowest 47,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1161 requests/s, p50 3,1 ms, p99 12,6 ms, slowest 81,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5228 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 51,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:32:32 | | rssKB=551616 files=58 heapKB=12565 metaKB=51382 cpuMs=8219260 threads=77 peak=85 classes=6042 changes=8722 uptime=2812861 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=72 max=77 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3171 requests/s, p50 2,4 ms, p99 9,5 ms, slowest 51,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5312 requests/s, p50 2,7 ms, p99 11,7 ms, slowest 58,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1195 requests/s, p50 3,0 ms, p99 12,4 ms, slowest 53,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 5867 requests/s, p50 2,6 ms, p99 9,7 ms, slowest 93,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:32:58 | | rssKB=555820 files=58 heapKB=12571 metaKB=51384 cpuMs=8293850 threads=78 peak=85 classes=6042 changes=8802 uptime=2838474 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=83 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3010 requests/s, p50 2,5 ms, p99 9,6 ms, slowest 60,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1139 requests/s, p50 3,2 ms, p99 13,4 ms, slowest 102,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 5788 requests/s, p50 2,6 ms, p99 10,2 ms, slowest 96,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5366 requests/s, p50 2,7 ms, p99 11,7 ms, slowest 63,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:33:23 | | rssKB=551792 files=58 heapKB=12574 metaKB=51375 cpuMs=8368410 threads=78 peak=85 classes=6042 changes=8882 uptime=2864077 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=69 max=88 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1292 requests/s, p50 2,8 ms, p99 11,4 ms, slowest 78,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5072 requests/s, p50 2,9 ms, p99 12,4 ms, slowest 55,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3531 requests/s, p50 2,1 ms, p99 8,7 ms, slowest 53,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6442 requests/s, p50 2,4 ms, p99 9,2 ms, slowest 58,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:33:49 | | rssKB=556404 files=58 heapKB=12574 metaKB=51376 cpuMs=8443210 threads=78 peak=85 classes=6042 changes=8962 uptime=2889651 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=71 max=91 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1285 requests/s, p50 2,8 ms, p99 12,5 ms, slowest 94,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5173 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 53,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2795 requests/s, p50 2,7 ms, p99 10,1 ms, slowest 55,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7077 requests/s, p50 2,1 ms, p99 8,5 ms, slowest 56,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:34:14 | | rssKB=552348 files=58 heapKB=12572 metaKB=51382 cpuMs=8517920 threads=78 peak=85 classes=6042 changes=9042 uptime=2915214 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=72 max=79 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1116 requests/s, p50 3,2 ms, p99 13,1 ms, slowest 74,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6637 requests/s, p50 2,3 ms, p99 9,4 ms, slowest 60,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3265 requests/s, p50 2,3 ms, p99 9,3 ms, slowest 53,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5301 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 49,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:34:40 | | rssKB=556440 files=58 heapKB=12569 metaKB=51382 cpuMs=8592540 threads=77 peak=85 classes=6042 changes=9122 uptime=2940808 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=71 max=89 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3019 requests/s, p50 2,5 ms, p99 10,0 ms, slowest 65,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6471 requests/s, p50 2,3 ms, p99 9,1 ms, slowest 62,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1258 requests/s, p50 2,8 ms, p99 12,1 ms, slowest 108,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5221 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 77,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:35:06 | | rssKB=552612 files=58 heapKB=12571 metaKB=51382 cpuMs=8666910 threads=78 peak=85 classes=6042 changes=9202 uptime=2966418 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=75 max=101 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1311 requests/s, p50 2,7 ms, p99 11,2 ms, slowest 70,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6950 requests/s, p50 2,2 ms, p99 8,6 ms, slowest 104,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3298 requests/s, p50 2,3 ms, p99 8,8 ms, slowest 48,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5091 requests/s, p50 2,9 ms, p99 11,9 ms, slowest 50,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:35:31 | | rssKB=556200 files=58 heapKB=12576 metaKB=51383 cpuMs=8741680 threads=78 peak=85 classes=6042 changes=9282 uptime=2991993 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=71 max=75 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3563 requests/s, p50 2,1 ms, p99 8,5 ms, slowest 49,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5251 requests/s, p50 2,8 ms, p99 11,6 ms, slowest 54,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1198 requests/s, p50 3,0 ms, p99 12,4 ms, slowest 130,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 5971 requests/s, p50 2,6 ms, p99 9,4 ms, slowest 70,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:35:57 | | rssKB=552612 files=58 heapKB=12574 metaKB=51391 cpuMs=8816390 threads=78 peak=85 classes=6042 changes=9362 uptime=3017579 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=71 max=83 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3584 requests/s, p50 2,1 ms, p99 8,3 ms, slowest 47,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6772 requests/s, p50 2,2 ms, p99 8,9 ms, slowest 45,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1197 requests/s, p50 3,0 ms, p99 12,4 ms, slowest 62,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5155 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 93,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:36:22 | | rssKB=556240 files=58 heapKB=12575 metaKB=51395 cpuMs=8891130 threads=78 peak=85 classes=6042 changes=9442 uptime=3043230 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=70 max=87 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3192 requests/s, p50 2,3 ms, p99 9,3 ms, slowest 91,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1262 requests/s, p50 2,8 ms, p99 12,1 ms, slowest 65,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6759 requests/s, p50 2,2 ms, p99 8,8 ms, slowest 46,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5146 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 70,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:36:48 | | rssKB=552280 files=58 heapKB=12574 metaKB=51391 cpuMs=8965780 threads=77 peak=85 classes=6042 changes=9522 uptime=3068870 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=67 max=85 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3407 requests/s, p50 2,2 ms, p99 8,8 ms, slowest 45,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1187 requests/s, p50 3,0 ms, p99 13,0 ms, slowest 45,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6274 requests/s, p50 2,4 ms, p99 9,3 ms, slowest 48,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5230 requests/s, p50 2,8 ms, p99 11,4 ms, slowest 70,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:37:14 | | rssKB=556864 files=58 heapKB=12566 metaKB=51391 cpuMs=9040600 threads=77 peak=85 classes=6042 changes=9602 uptime=3094472 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=76 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3274 requests/s, p50 2,3 ms, p99 8,9 ms, slowest 55,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1149 requests/s, p50 3,1 ms, p99 12,9 ms, slowest 73,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7885 requests/s, p50 1,9 ms, p99 8,0 ms, slowest 66,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5201 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 42,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:37:39 | | rssKB=552168 files=58 heapKB=12574 metaKB=51391 cpuMs=9115510 threads=78 peak=85 classes=6042 changes=9682 uptime=3120046 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=74 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3107 requests/s, p50 2,4 ms, p99 9,3 ms, slowest 57,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1171 requests/s, p50 3,1 ms, p99 12,8 ms, slowest 100,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5213 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 59,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7797 requests/s, p50 1,9 ms, p99 8,0 ms, slowest 56,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:38:05 | | rssKB=556800 files=58 heapKB=12574 metaKB=51396 cpuMs=9190210 threads=78 peak=85 classes=6043 changes=9762 uptime=3145629 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=70 max=84 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5294 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 45,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3549 requests/s, p50 2,1 ms, p99 8,5 ms, slowest 93,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1116 requests/s, p50 3,2 ms, p99 13,3 ms, slowest 88,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6805 requests/s, p50 2,2 ms, p99 9,2 ms, slowest 51,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:38:30 | | rssKB=552380 files=58 heapKB=12579 metaKB=51397 cpuMs=9264800 threads=78 peak=85 classes=6043 changes=9842 uptime=3171197 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=80 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6000 requests/s, p50 2,6 ms, p99 9,6 ms, slowest 94,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5151 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 72,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 4184 requests/s, p50 1,6 ms, p99 7,7 ms, slowest 64,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1174 requests/s, p50 3,1 ms, p99 12,6 ms, slowest 61,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:38:56 | | rssKB=556768 files=58 heapKB=12574 metaKB=51377 cpuMs=9339450 threads=78 peak=85 classes=6043 changes=9922 uptime=3196804 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=73 max=82 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1248 requests/s, p50 2,9 ms, p99 12,2 ms, slowest 43,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3635 requests/s, p50 2,1 ms, p99 8,3 ms, slowest 48,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7192 requests/s, p50 2,1 ms, p99 8,2 ms, slowest 82,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5101 requests/s, p50 2,9 ms, p99 11,9 ms, slowest 49,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:39:21 | | rssKB=552628 files=58 heapKB=12575 metaKB=51377 cpuMs=9414510 threads=78 peak=85 classes=6043 changes=10002 uptime=3222387 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=72 max=87 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3164 requests/s, p50 2,4 ms, p99 9,2 ms, slowest 48,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1216 requests/s, p50 3,0 ms, p99 12,3 ms, slowest 62,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6747 requests/s, p50 2,3 ms, p99 8,7 ms, slowest 42,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5194 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 50,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:39:47 | | rssKB=556644 files=58 heapKB=12571 metaKB=51383 cpuMs=9489020 threads=77 peak=85 classes=6043 changes=10082 uptime=3248013 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=70 max=89 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3116 requests/s, p50 2,5 ms, p99 9,5 ms, slowest 48,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1164 requests/s, p50 3,1 ms, p99 13,3 ms, slowest 145,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6631 requests/s, p50 2,3 ms, p99 8,9 ms, slowest 67,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5237 requests/s, p50 2,8 ms, p99 11,6 ms, slowest 61,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:40:13 | | rssKB=552936 files=58 heapKB=12568 metaKB=51387 cpuMs=9563500 threads=77 peak=85 classes=6044 changes=10162 uptime=3273583 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=70 max=93 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2947 requests/s, p50 2,6 ms, p99 9,7 ms, slowest 53,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1322 requests/s, p50 2,7 ms, p99 11,3 ms, slowest 56,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6550 requests/s, p50 2,3 ms, p99 9,5 ms, slowest 53,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5102 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 82,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:40:38 | | rssKB=556652 files=58 heapKB=12564 metaKB=51414 cpuMs=9637900 threads=76 peak=85 classes=6045 changes=10242 uptime=3299195 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=70 max=93 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2725 requests/s, p50 2,8 ms, p99 10,7 ms, slowest 44,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1239 requests/s, p50 2,9 ms, p99 12,5 ms, slowest 44,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6608 requests/s, p50 2,3 ms, p99 8,8 ms, slowest 68,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5281 requests/s, p50 2,7 ms, p99 11,4 ms, slowest 82,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:41:04 | | rssKB=552700 files=58 heapKB=12570 metaKB=51421 cpuMs=9712350 threads=77 peak=85 classes=6045 changes=10322 uptime=3324832 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=68 max=85 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2848 requests/s, p50 2,7 ms, p99 10,2 ms, slowest 40,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6574 requests/s, p50 2,3 ms, p99 8,8 ms, slowest 50,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1303 requests/s, p50 2,7 ms, p99 11,5 ms, slowest 56,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5145 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 82,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:41:30 | | rssKB=556504 files=58 heapKB=12571 metaKB=51452 cpuMs=9786990 threads=77 peak=85 classes=6045 changes=10402 uptime=3350451 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=69 max=88 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1223 requests/s, p50 3,0 ms, p99 12,2 ms, slowest 40,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3127 requests/s, p50 2,4 ms, p99 9,4 ms, slowest 53,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6637 requests/s, p50 2,3 ms, p99 8,8 ms, slowest 43,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5228 requests/s, p50 2,8 ms, p99 11,6 ms, slowest 125,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:41:55 | | rssKB=552876 files=58 heapKB=12568 metaKB=51443 cpuMs=9861610 threads=77 peak=85 classes=6046 changes=10482 uptime=3376048 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=69 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1295 requests/s, p50 2,7 ms, p99 12,0 ms, slowest 95,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3070 requests/s, p50 2,4 ms, p99 9,3 ms, slowest 105,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6658 requests/s, p50 2,3 ms, p99 8,8 ms, slowest 51,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5121 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 79,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:42:21 | | rssKB=556692 files=58 heapKB=12577 metaKB=51445 cpuMs=9936100 threads=78 peak=85 classes=6046 changes=10562 uptime=3401685 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=70 max=99 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1190 requests/s, p50 3,0 ms, p99 12,4 ms, slowest 70,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3076 requests/s, p50 2,4 ms, p99 9,2 ms, slowest 58,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5292 requests/s, p50 2,8 ms, p99 11,4 ms, slowest 81,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6983 requests/s, p50 2,2 ms, p99 8,4 ms, slowest 54,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:42:46 | | rssKB=552692 files=58 heapKB=12573 metaKB=51459 cpuMs=10010800 threads=78 peak=85 classes=6046 changes=10642 uptime=3427258 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=72 max=90 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3149 requests/s, p50 2,4 ms, p99 9,3 ms, slowest 57,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1261 requests/s, p50 2,9 ms, p99 11,8 ms, slowest 64,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7422 requests/s, p50 2,0 ms, p99 8,4 ms, slowest 45,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5175 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 53,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:43:12 | | rssKB=556976 files=58 heapKB=12574 metaKB=51459 cpuMs=10085690 threads=78 peak=85 classes=6046 changes=10722 uptime=3452897 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=83 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1184 requests/s, p50 3,1 ms, p99 12,7 ms, slowest 56,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3050 requests/s, p50 2,5 ms, p99 9,9 ms, slowest 59,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7498 requests/s, p50 2,0 ms, p99 8,3 ms, slowest 57,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5257 requests/s, p50 2,8 ms, p99 11,4 ms, slowest 100,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:43:38 | | rssKB=553564 files=58 heapKB=12572 metaKB=51445 cpuMs=10160380 threads=78 peak=85 classes=6046 changes=10802 uptime=3478504 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=73 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1253 requests/s, p50 2,9 ms, p99 12,2 ms, slowest 99,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2845 requests/s, p50 2,6 ms, p99 10,0 ms, slowest 88,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6594 requests/s, p50 2,3 ms, p99 9,1 ms, slowest 61,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5236 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 62,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:44:03 | | rssKB=557392 files=58 heapKB=12571 metaKB=51447 cpuMs=10234780 threads=77 peak=85 classes=6047 changes=10882 uptime=3504109 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=70 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2780 requests/s, p50 2,7 ms, p99 10,2 ms, slowest 49,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1202 requests/s, p50 3,0 ms, p99 12,5 ms, slowest 47,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7026 requests/s, p50 2,1 ms, p99 8,5 ms, slowest 60,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5268 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 89,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:44:29 | | rssKB=553668 files=58 heapKB=12570 metaKB=51451 cpuMs=10309340 threads=77 peak=85 classes=6047 changes=10962 uptime=3529726 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=66 max=81 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3124 requests/s, p50 2,4 ms, p99 9,0 ms, slowest 48,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6592 requests/s, p50 2,3 ms, p99 9,2 ms, slowest 82,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1295 requests/s, p50 2,8 ms, p99 11,5 ms, slowest 159,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5161 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 51,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:44:54 | | rssKB=553168 files=58 heapKB=12569 metaKB=51451 cpuMs=10384050 threads=77 peak=85 classes=6047 changes=11042 uptime=3555315 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=72 max=92 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3098 requests/s, p50 2,5 ms, p99 9,6 ms, slowest 58,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1317 requests/s, p50 2,7 ms, p99 11,6 ms, slowest 106,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6945 requests/s, p50 2,2 ms, p99 8,6 ms, slowest 110,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5077 requests/s, p50 2,9 ms, p99 12,0 ms, slowest 62,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:45:20 | | rssKB=557320 files=58 heapKB=12575 metaKB=51451 cpuMs=10458610 threads=78 peak=85 classes=6047 changes=11122 uptime=3580928 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=92 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3175 requests/s, p50 2,4 ms, p99 9,1 ms, slowest 44,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1180 requests/s, p50 3,1 ms, p99 13,0 ms, slowest 51,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 5997 requests/s, p50 2,5 ms, p99 9,4 ms, slowest 53,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5301 requests/s, p50 2,7 ms, p99 11,2 ms, slowest 51,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:45:46 | | rssKB=553284 files=58 heapKB=12579 metaKB=51456 cpuMs=10533180 threads=78 peak=85 classes=6047 changes=11202 uptime=3606532 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=71 max=94 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1150 requests/s, p50 3,2 ms, p99 12,7 ms, slowest 51,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3446 requests/s, p50 2,1 ms, p99 8,9 ms, slowest 91,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6572 requests/s, p50 2,3 ms, p99 9,1 ms, slowest 48,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5285 requests/s, p50 2,8 ms, p99 11,6 ms, slowest 51,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:46:11 | | rssKB=557716 files=58 heapKB=12574 metaKB=51456 cpuMs=10607740 threads=78 peak=85 classes=6047 changes=11282 uptime=3632149 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=70 max=87 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3267 requests/s, p50 2,3 ms, p99 9,2 ms, slowest 58,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1169 requests/s, p50 3,1 ms, p99 13,1 ms, slowest 47,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5209 requests/s, p50 2,8 ms, p99 11,6 ms, slowest 64,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7673 requests/s, p50 1,9 ms, p99 8,1 ms, slowest 91,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:46:37 | | rssKB=553660 files=58 heapKB=12572 metaKB=51459 cpuMs=10682400 threads=78 peak=85 classes=6047 changes=11362 uptime=3657737 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=71 max=88 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2730 requests/s, p50 2,8 ms, p99 10,1 ms, slowest 51,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1208 requests/s, p50 3,0 ms, p99 12,2 ms, slowest 46,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 5482 requests/s, p50 2,8 ms, p99 10,2 ms, slowest 78,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5387 requests/s, p50 2,7 ms, p99 11,5 ms, slowest 72,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:47:02 | | rssKB=557676 files=58 heapKB=12570 metaKB=51459 cpuMs=10756910 threads=77 peak=85 classes=6047 changes=11442 uptime=3683369 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=68 max=88 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3021 requests/s, p50 2,5 ms, p99 10,0 ms, slowest 79,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1200 requests/s, p50 3,0 ms, p99 12,6 ms, slowest 116,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7152 requests/s, p50 2,1 ms, p99 8,7 ms, slowest 56,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5240 requests/s, p50 2,8 ms, p99 12,2 ms, slowest 46,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:47:28 | | rssKB=553572 files=58 heapKB=12569 metaKB=51459 cpuMs=10831580 threads=77 peak=85 classes=6047 changes=11522 uptime=3708979 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=70 max=83 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3264 requests/s, p50 2,3 ms, p99 9,0 ms, slowest 65,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5200 requests/s, p50 2,8 ms, p99 11,6 ms, slowest 63,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7684 requests/s, p50 1,9 ms, p99 7,9 ms, slowest 50,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1193 requests/s, p50 3,0 ms, p99 12,4 ms, slowest 54,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:47:54 | | rssKB=557680 files=58 heapKB=12574 metaKB=51459 cpuMs=10906410 threads=77 peak=85 classes=6047 changes=11602 uptime=3734597 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=87 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5058 requests/s, p50 2,9 ms, p99 12,0 ms, slowest 49,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1327 requests/s, p50 2,7 ms, p99 11,5 ms, slowest 64,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3128 requests/s, p50 2,4 ms, p99 9,4 ms, slowest 53,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7790 requests/s, p50 1,9 ms, p99 8,2 ms, slowest 81,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:48:19 | | rssKB=554116 files=58 heapKB=12576 metaKB=51459 cpuMs=10981340 threads=78 peak=85 classes=6047 changes=11682 uptime=3760221 churn: changes=80 runtimeChanges=80 lagMs: median=49 p90=70 max=83 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1194 requests/s, p50 3,1 ms, p99 12,0 ms, slowest 46,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7097 requests/s, p50 2,2 ms, p99 8,5 ms, slowest 52,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 4270 requests/s, p50 1,6 ms, p99 7,6 ms, slowest 49,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5076 requests/s, p50 2,9 ms, p99 11,8 ms, slowest 75,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:48:45 | | rssKB=557700 files=58 heapKB=12573 metaKB=51459 cpuMs=11056210 threads=78 peak=85 classes=6047 changes=11762 uptime=3785825 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=67 max=84 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2603 requests/s, p50 2,9 ms, p99 11,1 ms, slowest 54,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6952 requests/s, p50 2,2 ms, p99 8,8 ms, slowest 49,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1211 requests/s, p50 3,0 ms, p99 12,2 ms, slowest 50,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5304 requests/s, p50 2,7 ms, p99 11,5 ms, slowest 70,0 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:49:11 | | rssKB=562504 files=58 heapKB=12586 metaKB=51399 cpuMs=11130930 threads=79 peak=85 classes=6048 changes=11842 uptime=3811437 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=73 max=95 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1084 requests/s, p50 3,3 ms, p99 14,9 ms, slowest 50,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7338 requests/s, p50 2,0 ms, p99 8,4 ms, slowest 50,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3298 requests/s, p50 2,3 ms, p99 9,0 ms, slowest 88,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5256 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 49,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:49:36 | | rssKB=566916 files=58 heapKB=12585 metaKB=51399 cpuMs=11205540 threads=79 peak=85 classes=6048 changes=11922 uptime=3837027 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=66 max=88 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5251 requests/s, p50 2,8 ms, p99 12,2 ms, slowest 61,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7395 requests/s, p50 2,0 ms, p99 8,4 ms, slowest 95,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1121 requests/s, p50 3,2 ms, p99 14,5 ms, slowest 42,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3347 requests/s, p50 2,2 ms, p99 8,9 ms, slowest 81,4 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:50:02 | | rssKB=562952 files=58 heapKB=12582 metaKB=51399 cpuMs=11280240 threads=79 peak=85 classes=6048 changes=12002 uptime=3862607 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=72 max=79 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3081 requests/s, p50 2,4 ms, p99 9,6 ms, slowest 78,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1359 requests/s, p50 2,7 ms, p99 10,7 ms, slowest 59,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6435 requests/s, p50 2,4 ms, p99 9,3 ms, slowest 46,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5113 requests/s, p50 2,9 ms, p99 11,9 ms, slowest 55,7 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:50:27 | | rssKB=566952 files=58 heapKB=12580 metaKB=51399 cpuMs=11354910 threads=79 peak=85 classes=6048 changes=12082 uptime=3888241 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=68 max=80 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3762 requests/s, p50 1,9 ms, p99 7,9 ms, slowest 88,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6237 requests/s, p50 2,4 ms, p99 9,1 ms, slowest 59,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1214 requests/s, p50 3,0 ms, p99 12,4 ms, slowest 65,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5175 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 63,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:50:53 | | rssKB=563084 files=58 heapKB=12577 metaKB=51399 cpuMs=11429450 threads=78 peak=85 classes=6048 changes=12162 uptime=3913832 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=68 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7136 requests/s, p50 2,1 ms, p99 8,5 ms, slowest 46,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3028 requests/s, p50 2,5 ms, p99 9,6 ms, slowest 91,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1161 requests/s, p50 3,1 ms, p99 12,7 ms, slowest 48,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5269 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 52,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:51:19 | | rssKB=566784 files=58 heapKB=12587 metaKB=51399 cpuMs=11504090 threads=79 peak=85 classes=6048 changes=12242 uptime=3939419 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=71 max=83 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3075 requests/s, p50 2,5 ms, p99 9,9 ms, slowest 49,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1173 requests/s, p50 3,1 ms, p99 12,8 ms, slowest 57,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6863 requests/s, p50 2,2 ms, p99 8,8 ms, slowest 74,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5281 requests/s, p50 2,7 ms, p99 12,2 ms, slowest 80,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:51:44 | | rssKB=562888 files=58 heapKB=12587 metaKB=51399 cpuMs=11578710 threads=79 peak=85 classes=6048 changes=12322 uptime=3965056 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=69 max=84 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1337 requests/s, p50 2,7 ms, p99 11,2 ms, slowest 58,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2733 requests/s, p50 2,8 ms, p99 10,6 ms, slowest 50,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5155 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 65,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6287 requests/s, p50 2,4 ms, p99 9,7 ms, slowest 79,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:52:10 | | rssKB=567352 files=58 heapKB=12583 metaKB=51399 cpuMs=11653190 threads=79 peak=85 classes=6048 changes=12402 uptime=3990612 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=79 max=105 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2895 requests/s, p50 2,6 ms, p99 9,9 ms, slowest 43,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1188 requests/s, p50 3,0 ms, p99 12,7 ms, slowest 71,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7004 requests/s, p50 2,2 ms, p99 8,5 ms, slowest 37,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5302 requests/s, p50 2,8 ms, p99 11,5 ms, slowest 57,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:52:35 | | rssKB=562680 files=58 heapKB=12581 metaKB=51399 cpuMs=11727790 threads=79 peak=85 classes=6048 changes=12482 uptime=4016234 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=66 max=79 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3335 requests/s, p50 2,2 ms, p99 8,7 ms, slowest 53,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1271 requests/s, p50 2,8 ms, p99 11,6 ms, slowest 107,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6156 requests/s, p50 2,5 ms, p99 9,4 ms, slowest 59,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5188 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 96,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:53:01 | | rssKB=567032 files=58 heapKB=12584 metaKB=51399 cpuMs=11802390 threads=79 peak=85 classes=6048 changes=12562 uptime=4041845 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=71 max=84 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1259 requests/s, p50 2,9 ms, p99 11,9 ms, slowest 60,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3451 requests/s, p50 2,2 ms, p99 8,5 ms, slowest 53,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6412 requests/s, p50 2,4 ms, p99 9,2 ms, slowest 65,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5191 requests/s, p50 2,8 ms, p99 11,5 ms, slowest 46,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:53:27 | | rssKB=562440 files=58 heapKB=12575 metaKB=51399 cpuMs=11877230 threads=78 peak=85 classes=6048 changes=12642 uptime=4067466 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=66 max=88 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3677 requests/s, p50 2,0 ms, p99 8,4 ms, slowest 63,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1158 requests/s, p50 3,1 ms, p99 13,1 ms, slowest 44,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7403 requests/s, p50 2,0 ms, p99 8,2 ms, slowest 72,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5190 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 77,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:53:52 | | rssKB=567296 files=58 heapKB=12575 metaKB=51399 cpuMs=11952100 threads=78 peak=85 classes=6048 changes=12722 uptime=4093094 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=69 max=85 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3453 requests/s, p50 2,2 ms, p99 8,7 ms, slowest 79,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7151 requests/s, p50 2,1 ms, p99 8,6 ms, slowest 59,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1238 requests/s, p50 2,9 ms, p99 12,0 ms, slowest 41,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5109 requests/s, p50 2,9 ms, p99 11,7 ms, slowest 70,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:54:18 | | rssKB=570908 files=58 heapKB=12570 metaKB=51376 cpuMs=12026970 threads=77 peak=85 classes=6049 changes=12802 uptime=4118693 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=72 max=91 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3166 requests/s, p50 2,4 ms, p99 9,3 ms, slowest 61,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1348 requests/s, p50 2,6 ms, p99 11,9 ms, slowest 48,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6267 requests/s, p50 2,4 ms, p99 9,1 ms, slowest 45,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5076 requests/s, p50 2,9 ms, p99 11,9 ms, slowest 101,5 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:54:43 | | rssKB=575032 files=58 heapKB=12572 metaKB=51380 cpuMs=12101550 threads=77 peak=85 classes=6049 changes=12882 uptime=4144274 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=83 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7085 requests/s, p50 2,1 ms, p99 8,6 ms, slowest 54,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1263 requests/s, p50 2,9 ms, p99 11,6 ms, slowest 91,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3538 requests/s, p50 2,1 ms, p99 8,4 ms, slowest 63,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5106 requests/s, p50 2,9 ms, p99 11,6 ms, slowest 59,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:55:09 | | rssKB=570216 files=58 heapKB=12567 metaKB=51380 cpuMs=12176270 threads=77 peak=85 classes=6049 changes=12962 uptime=4169868 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=102 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1230 requests/s, p50 2,9 ms, p99 12,6 ms, slowest 48,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3006 requests/s, p50 2,5 ms, p99 9,3 ms, slowest 75,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6594 requests/s, p50 2,3 ms, p99 9,1 ms, slowest 50,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5222 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 116,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:55:35 | | rssKB=574768 files=58 heapKB=12581 metaKB=51379 cpuMs=12250700 threads=79 peak=85 classes=6049 changes=13042 uptime=4195453 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=68 max=92 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1300 requests/s, p50 2,7 ms, p99 11,4 ms, slowest 63,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6018 requests/s, p50 2,5 ms, p99 9,9 ms, slowest 57,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3101 requests/s, p50 2,4 ms, p99 9,4 ms, slowest 85,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5170 requests/s, p50 2,8 ms, p99 11,7 ms, slowest 55,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:56:00 | | rssKB=570928 files=58 heapKB=12588 metaKB=51379 cpuMs=12325220 threads=79 peak=85 classes=6049 changes=13122 uptime=4221062 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=66 max=91 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1334 requests/s, p50 2,7 ms, p99 11,1 ms, slowest 83,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7293 requests/s, p50 2,1 ms, p99 8,3 ms, slowest 45,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3441 requests/s, p50 2,2 ms, p99 8,7 ms, slowest 59,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5003 requests/s, p50 2,9 ms, p99 12,2 ms, slowest 61,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:56:26 | | rssKB=575188 files=58 heapKB=12584 metaKB=51381 cpuMs=12399880 threads=79 peak=85 classes=6049 changes=13202 uptime=4246681 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=87 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1240 requests/s, p50 2,9 ms, p99 12,6 ms, slowest 93,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3394 requests/s, p50 2,2 ms, p99 8,9 ms, slowest 39,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 8094 requests/s, p50 1,8 ms, p99 7,8 ms, slowest 49,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5050 requests/s, p50 2,9 ms, p99 12,2 ms, slowest 49,3 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:56:51 | | rssKB=571148 files=58 heapKB=12582 metaKB=51399 cpuMs=12474810 threads=79 peak=85 classes=6049 changes=13282 uptime=4272297 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=70 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 3473 requests/s, p50 2,2 ms, p99 8,7 ms, slowest 49,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1254 requests/s, p50 2,9 ms, p99 12,1 ms, slowest 97,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6833 requests/s, p50 2,3 ms, p99 8,6 ms, slowest 63,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5093 requests/s, p50 2,9 ms, p99 11,9 ms, slowest 53,1 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:57:17 | | rssKB=574704 files=58 heapKB=12583 metaKB=51399 cpuMs=12549700 threads=79 peak=85 classes=6049 changes=13362 uptime=4297928 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=72 max=97 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1126 requests/s, p50 3,2 ms, p99 13,0 ms, slowest 46,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3342 requests/s, p50 2,3 ms, p99 8,7 ms, slowest 63,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7209 requests/s, p50 2,1 ms, p99 8,3 ms, slowest 95,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5255 requests/s, p50 2,8 ms, p99 12,3 ms, slowest 63,9 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:57:43 | | rssKB=570832 files=58 heapKB=12575 metaKB=51383 cpuMs=12624360 threads=78 peak=85 classes=6049 changes=13442 uptime=4323503 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=71 max=82 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2926 requests/s, p50 2,6 ms, p99 10,2 ms, slowest 78,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1259 requests/s, p50 2,9 ms, p99 11,9 ms, slowest 97,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5177 requests/s, p50 2,8 ms, p99 12,0 ms, slowest 45,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7674 requests/s, p50 1,9 ms, p99 8,0 ms, slowest 51,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:58:08 | | rssKB=575168 files=58 heapKB=12573 metaKB=51383 cpuMs=12699290 threads=78 peak=85 classes=6049 changes=13522 uptime=4349081 churn: changes=80 runtimeChanges=80 lagMs: median=52 p90=67 max=82 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1363 requests/s, p50 2,6 ms, p99 11,3 ms, slowest 62,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3379 requests/s, p50 2,2 ms, p99 8,8 ms, slowest 52,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7370 requests/s, p50 2,0 ms, p99 8,0 ms, slowest 48,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 4979 requests/s, p50 2,9 ms, p99 11,8 ms, slowest 86,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:58:34 | | rssKB=571096 files=58 heapKB=12573 metaKB=51386 cpuMs=12773980 threads=77 peak=85 classes=6049 changes=13602 uptime=4374696 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=72 max=81 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1107 requests/s, p50 3,3 ms, p99 13,7 ms, slowest 77,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6011 requests/s, p50 2,5 ms, p99 9,6 ms, slowest 53,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2825 requests/s, p50 2,7 ms, p99 10,3 ms, slowest 54,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5451 requests/s, p50 2,7 ms, p99 11,2 ms, slowest 49,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:58:59 | | rssKB=575448 files=58 heapKB=12571 metaKB=51386 cpuMs=12848560 threads=77 peak=85 classes=6049 changes=13682 uptime=4400313 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=72 max=102 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1259 requests/s, p50 2,8 ms, p99 12,1 ms, slowest 78,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 2834 requests/s, p50 2,7 ms, p99 9,9 ms, slowest 46,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7072 requests/s, p50 2,1 ms, p99 8,3 ms, slowest 50,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5227 requests/s, p50 2,8 ms, p99 11,6 ms, slowest 47,6 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:59:25 | | rssKB=570988 files=58 heapKB=12570 metaKB=51386 cpuMs=12923520 threads=77 peak=85 classes=6049 changes=13762 uptime=4425914 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=70 max=91 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/upload, 8 connections: 2808 requests/s, p50 2,7 ms, p99 10,0 ms, slowest 107,0 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1125 requests/s, p50 3,2 ms, p99 13,5 ms, slowest 67,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 7281 requests/s, p50 2,0 ms, p99 8,5 ms, slowest 72,3 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5330 requests/s, p50 2,8 ms, p99 11,4 ms, slowest 90,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 03:59:51 | | rssKB=577968 files=58 heapKB=12592 metaKB=51376 cpuMs=12998270 threads=78 peak=85 classes=6050 changes=13842 uptime=4451541 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=74 max=97 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6344 requests/s, p50 2,4 ms, p99 9,4 ms, slowest 50,2 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1218 requests/s, p50 3,0 ms, p99 11,7 ms, slowest 116,5 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5146 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 51,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3712 requests/s, p50 2,0 ms, p99 8,2 ms, slowest 53,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 04:00:16 | | rssKB=573932 files=58 heapKB=12576 metaKB=51379 cpuMs=13072820 threads=78 peak=85 classes=6050 changes=13922 uptime=4477115 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=68 max=86 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1234 requests/s, p50 3,0 ms, p99 11,8 ms, slowest 42,6 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3104 requests/s, p50 2,4 ms, p99 8,9 ms, slowest 69,7 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 6575 requests/s, p50 2,3 ms, p99 9,0 ms, slowest 42,9 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5198 requests/s, p50 2,8 ms, p99 11,9 ms, slowest 62,8 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 04:00:42 | | rssKB=577832 files=58 heapKB=12586 metaKB=51393 cpuMs=13147490 threads=79 peak=85 classes=6051 changes=14002 uptime=4502747 churn: changes=80 runtimeChanges=80 lagMs: median=50 p90=73 max=84 notSeenIn20000ms=0
+jersey-servlet | load | | /perf/large?kb=1024, 4 connections: 1197 requests/s, p50 3,0 ms, p99 12,5 ms, slowest 51,4 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/upload, 8 connections: 3287 requests/s, p50 2,3 ms, p99 9,3 ms, slowest 65,1 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/hello/x?q=1, 16 connections: 8103 requests/s, p50 1,8 ms, p99 7,6 ms, slowest 49,8 ms, 503: 0, errors: 0 
+jersey-servlet | load | | /perf/events?count=100, 16 connections: 5176 requests/s, p50 2,8 ms, p99 11,8 ms, slowest 48,2 ms, 503: 0, errors: 0 
+jersey-servlet | turn at 04:01:07 | | rssKB=573700 files=58 heapKB=12584 metaKB=51393 cpuMs=13222480 threads=79 peak=85 classes=6051 changes=14082 uptime=4528353 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=74 max=83 notSeenIn20000ms=0
+jersey-servlet | end | | rssKB=573784 files=58 heapKB=12584 metaKB=51393 cpuMs=13222550 threads=79 peak=85 classes=6051 changes=14082 uptime=4528400 churn: changes=80 runtimeChanges=80 lagMs: median=51 p90=74 max=83 notSeenIn20000ms=0
+jersey-servlet | release | | before stop heapKB=12577 threads=79 files=57 sockets=2
+jersey-servlet | release | | all bundles stopped in 28 ms, slowest org.apache.felix.http.jetty12 with 11 ms
+jersey-servlet | release | | after stop heapKB=10701 threads=9 files=52 sockets=1
+jersey-servlet | release | | thread left: Common-Cleaner
+jersey-servlet | release | | thread left: FelixStartLevel
+jersey-servlet | release | | thread left: FelixFrameworkWiring
+jersey-servlet | release | | thread left: FelixDispatchQueue
+jersey-servlet | release | | thread left: main

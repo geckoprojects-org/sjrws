@@ -1,0 +1,29 @@
+Dez. 31, 2026 11:41:36 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.jetty.compression.gzip.GzipCompression of service org.eclipse.jetty.compression.Compression in bundle org.eclipse.jetty.compression.gzip
+Dez. 31, 2026 11:41:36 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.jetty.http.Http10FieldPreEncoder of service org.eclipse.jetty.http.HttpFieldPreEncoder in bundle org.eclipse.jetty.http
+Dez. 31, 2026 11:41:36 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.jetty.http.Http11FieldPreEncoder of service org.eclipse.jetty.http.HttpFieldPreEncoder in bundle org.eclipse.jetty.http
+Dez. 31, 2026 11:41:36 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.slf4j.nop.NOPServiceProvider of service org.slf4j.spi.SLF4JServiceProvider in bundle slf4j.nop
+resources registered
+Dez. 31, 2026 11:41:36 PM org.gecko.sjrws.whiteboard.Server start
+INFORMATION: The whiteboard is available at http://localhost:18095/
+Dez. 31, 2026 11:41:36 PM org.gecko.sjrws.whiteboard.Server start
+INFORMATION: It can only be reached from this computer or container. For access from the network, set sjrws.host=0.0.0.0
+released: before stop heapKB=10000 threads=22 files=50 sockets=2
+released: all bundles stopped in 79 ms, slowest perf.app with 63 ms
+released: after stop heapKB=8886 threads=17 files=47 sockets=1
+released: thread left: ForkJoinPool-1-delayScheduler
+released: thread left: ForkJoinPool-1-worker-3
+released: thread left: FelixDispatchQueue
+released: thread left: VirtualThread-unblocker
+released: thread left: ForkJoinPool-1-worker-2
+released: thread left: Common-Cleaner
+released: thread left: main
+released: thread left: MasterPoller
+released: thread left: ForkJoinPool-1-worker-4
+released: thread left: FelixFrameworkWiring
+released: thread left: ForkJoinPool.commonPool-delayScheduler
+released: thread left: ForkJoinPool-1-worker-1
+released: thread left: FelixStartLevel

@@ -9,9 +9,12 @@
  */
 package org.gecko.sjrws.server.netty;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.gecko.sjrws.server.transport.Lingering;
 import org.gecko.sjrws.server.transport.RequestHandler;
@@ -42,6 +45,11 @@ import io.netty.util.concurrent.Future;
  * never waits. Nothing is read from the network before somebody needs it.
  */
 final class Connection extends ChannelInboundHandlerAdapter {
+
+	private static final Logger LOG = System.getLogger(Connection.class.getName());
+
+	/** When the next warning about missing memory may be logged, a value of {@link System#nanoTime()}. */
+	private static final AtomicLong NEXT_WARNING = new AtomicLong(System.nanoTime());
 
 	private final RequestHandler requests;
 	private final ServerOptions options;
@@ -343,6 +351,20 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	@Override
 	public void exceptionCaught(ChannelHandlerContext context, Throwable cause) {
 		// usually the client closed the connection or the TLS handshake failed
+		if (cause instanceof OutOfMemoryError) {
+			warnOfMemory(cause);
+		}
 		context.close();
+	}
+
+	/** Not for each connection, as all of them fail when the memory is used up. */
+	private static void warnOfMemory(Throwable cause) {
+		long now = System.nanoTime();
+		long next = NEXT_WARNING.get();
+		if (now - next >= 0 && NEXT_WARNING.compareAndSet(next, now + TimeUnit.MINUTES.toNanos(1))) {
+			LOG.log(Level.WARNING, "Connections are closed without a response, because no memory is left for what they send. Allow more with "
+					+ "-XX:MaxDirectMemorySize, which is as much as the heap by default, or fewer connections with sjrws.max.connections. "
+					+ "This is logged once a minute at most", cause);
+		}
 	}
 }

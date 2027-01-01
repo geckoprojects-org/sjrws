@@ -56,6 +56,40 @@ In short: in both environments SJRWS needs considerably fewer threads, classes a
 - **Load generator:** It ran on the same machine. On the Pi it may have limited the values of SJRWS.
 - The numbers apply to small responses and only for comparison with each other.
 
+## Under heavy load
+
+Measured on the notebook in the night to January 1, 2027, with `performance/matrix.sh`: 512 MB of heap, four cores for the server, four for the load generator, three rounds of 8 seconds per case, median. "SJRWS Servlet" and "Jersey" run in the same Jetty 12 of Felix, Jersey with the servlet whiteboard of `org.eclipse.osgitech.rest` 1.2.3. SJRWS Netty was measured again in the morning with the changes which came out of the night. No request failed in any case. Responses per second:
+
+| | SJRWS Servlet | Jersey | SJRWS JDK | SJRWS Jetty | SJRWS Netty |
+|---|---:|---:|---:|---:|---:|
+| Small response, 16 connections | 147,633 | 114,112 | 148,412 | 149,447 | 140,763 |
+| Small response, 2000 | 112,444 | 116,880 | 116,888 | 128,822 | 120,048 |
+| Request of 200 KB, 16 | 49,542 | 47,110 | 50,161 | 50,450 | 44,417 |
+| Request of 200 KB, 2000 | 44,633 | 41,443 | 44,272 | 44,832 | 24,250 |
+| Response of 1 MB, 200 | 5,712 | 6,261 | 4,747 | 6,256 | 4,626 |
+| Response of 1 MB, 2000 | 6,268 | 6,067 | 5,863 | 5,944 | 3,490 |
+| Stream of 100 events, 16 | 11,655 | 7,969 | 13,779 | 10,761 | 16,146 |
+| Stream of 100 events, 2000 | 13,197 | 8,281 | 13,674 | 12,693 | 9,072 |
+
+- **Against Jersey in the same container**, SJRWS answers small requests up to 29 % faster and event streams 38 to 59 % faster. With small responses and 2000 connections Jersey was 4 % ahead, which is within the spread.
+- **`server.jdk` with large responses:** the web server of the JDK sends a response without a length in pieces of 4 KB, each with a system call of its own. With a known length, for example a `byte[]` or a file, this does not apply.
+- **`server.netty`** is ahead with event streams on a few connections and behind with large bodies on very many.
+
+**75 minutes of everything at the same time**, while resources came and went (14,080 changes per server):
+
+| | SJRWS Servlet | Jersey | SJRWS JDK | SJRWS Jetty | SJRWS Netty |
+|---|---:|---:|---:|---:|---:|
+| Memory of the process at the end | 435 MB | 574 MB | 384 MB | 415 MB | 418 MB |
+| Heap after a collection | 10.8 MB | 12.6 MB | 6.7 MB | 9.0 MB | 8.3 MB |
+| Threads | 82 | 79 | 23 | 22 | 19 |
+| A change takes effect after, median | 1 ms | 51 ms | 1 ms | 1 ms | 1 ms |
+
+Heap, threads and open files did not grow on any of them. The long run of SJRWS Netty took place before the changes mentioned above.
+
+**Injection** with the bundle `inject` costs about 1 to 3 µs of processor time per request with 16 connections.
+
+The raw data is in `performance/results/notebook-load-2026-12-31/`.
+
 ## Settings for small devices
 
 ```sh

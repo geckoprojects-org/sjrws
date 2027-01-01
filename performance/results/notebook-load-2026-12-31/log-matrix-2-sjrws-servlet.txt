@@ -1,0 +1,25 @@
+Dez. 31, 2026 11:28:32 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.jetty.http.Http10FieldPreEncoder of service org.eclipse.jetty.http.HttpFieldPreEncoder in bundle org.apache.felix.http.jetty12
+Dez. 31, 2026 11:28:32 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.jetty.http.Http11FieldPreEncoder of service org.eclipse.jetty.http.HttpFieldPreEncoder in bundle org.apache.felix.http.jetty12
+Dez. 31, 2026 11:28:32 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.jetty.http2.hpack.HpackFieldPreEncoder of service org.eclipse.jetty.http.HttpFieldPreEncoder in bundle org.apache.felix.http.jetty12
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Dez. 31, 2026 11:28:33 PM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.slf4j.nop.NOPServiceProvider of service org.slf4j.spi.SLF4JServiceProvider in bundle slf4j.nop
+resources registered
+Dez. 31, 2026 11:28:33 PM org.gecko.sjrws.whiteboard.Server start
+INFORMATION: The whiteboard is available at http://127.0.0.1:18095/
+released: before stop heapKB=12379 threads=215 files=38 sockets=2
+released: all bundles stopped in 111 ms, slowest perf.app with 78 ms
+released: after stop heapKB=10318 threads=12 files=33 sockets=1
+released: thread left: VirtualThread-unblocker
+released: thread left: FelixFrameworkWiring
+released: thread left: FelixStartLevel
+released: thread left: ForkJoinPool-1-worker-3
+released: thread left: Common-Cleaner
+released: thread left: ForkJoinPool.commonPool-delayScheduler
+released: thread left: main
+released: thread left: FelixDispatchQueue

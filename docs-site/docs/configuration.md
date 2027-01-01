@@ -120,13 +120,13 @@ The headers set are `X-Content-Type-Options: nosniff`, `Content-Security-Policy:
 
 | Property | Default | Range | Meaning |
 |---|---|---|---|
-| `sjrws.netty.threads` | `1` | `1` to `1024` | only `server.netty` in the whiteboard: number of I/O threads |
+| `sjrws.netty.threads` | `2`, `1` with one processor | `1` to `1024` | only `server.netty` in the whiteboard: number of I/O threads |
 | `sjrws.session.shared` | `false` | `true`, `false` | only `server.servlet` in the whiteboard: all applications share one servlet context and the [sessions](./osgi#sessions) |
 | `osgi.http.whiteboard.*` | none | | only `server.servlet` in the whiteboard: are passed on to the servlets and contexts, for example `osgi.http.whiteboard.target`. The filter in `osgi.http.whiteboard.target` also selects the `HttpServiceRuntime` whose addresses are in `osgi.jakartars.endpoint` |
 
 | Property | Why this default | When to change it, and what it costs |
 |---|---|---|
-| `sjrws.netty.threads` | One is enough because the requests run in virtual threads and the I/O thread only passes data on | increase if this thread uses up a processor core with very many connections. Each further one is a platform thread with its own stack |
+| `sjrws.netty.threads` | Two are enough because the requests run in virtual threads and the I/O threads only pass data on. In the load measurement the second one raised uploads and event streams by more than half, four added little to most cases | `1` saves a platform thread with its stack; increase for very many event streams |
 | `sjrws.session.shared` | Separate contexts separate the sessions of the applications, as the specification requires | only if several applications have to share a login by session. A vulnerability in one application then affects the sessions of all |
 | `osgi.http.whiteboard.*` | Without a value the servlets are in every servlet whiteboard of the framework | `osgi.http.whiteboard.target` if there are several and the applications should be reachable in only one. `osgi.http.whiteboard.context.select` puts all applications into an existing context, they then share the sessions as with `sjrws.session.shared` |
 

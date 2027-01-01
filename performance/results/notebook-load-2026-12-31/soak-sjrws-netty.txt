@@ -1,0 +1,897 @@
+# 2027-01-01T04:01:18+01:00 x86_64, server on cores 8-11, load on 12-15, -Xmx512m, 20 s each, load average 14.94 17.36 17.70
+sjrws-netty | start | | rssKB=385764 files=39 heapKB=8327 metaKB=29285 cpuMs=43650 threads=22 peak=23 classes=4283 changes=2 uptime=21315 churn: null
+sjrws-netty | load | | /perf/upload, 8 connections: 728 requests/s, p50 10,3 ms, p99 25,0 ms, slowest 83,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5905 requests/s, p50 2,6 ms, p99 5,9 ms, slowest 44,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 715 requests/s, p50 5,0 ms, p99 14,5 ms, slowest 90,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5831 requests/s, p50 2,7 ms, p99 6,0 ms, slowest 33,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:02:05 | | rssKB=372664 files=39 heapKB=8652 metaKB=32718 cpuMs=82320 threads=23 peak=25 classes=4452 changes=82 uptime=46913 churn: changes=80 runtimeChanges=80 lagMs: median=12 p90=28 max=68 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 766 requests/s, p50 10,2 ms, p99 14,3 ms, slowest 25,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 761 requests/s, p50 5,0 ms, p99 8,8 ms, slowest 71,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6134 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 44,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5994 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 60,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:02:30 | | rssKB=395332 files=39 heapKB=8663 metaKB=33491 cpuMs=118180 threads=19 peak=25 classes=4455 changes=162 uptime=72521 churn: changes=80 runtimeChanges=80 lagMs: median=4 p90=10 max=20 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 746 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 83,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6136 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 51,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 772 requests/s, p50 10,4 ms, p99 14,1 ms, slowest 67,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5883 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 55,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:02:56 | | rssKB=397120 files=39 heapKB=8670 metaKB=34041 cpuMs=153200 threads=19 peak=25 classes=4456 changes=242 uptime=98097 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 763 requests/s, p50 10,8 ms, p99 15,0 ms, slowest 25,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5886 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 31,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5670 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 120,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 723 requests/s, p50 5,3 ms, p99 9,3 ms, slowest 95,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:03:21 | | rssKB=396368 files=39 heapKB=8678 metaKB=34624 cpuMs=188460 threads=19 peak=25 classes=4458 changes=322 uptime=123687 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 748 requests/s, p50 10,7 ms, p99 14,3 ms, slowest 67,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5756 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 84,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 728 requests/s, p50 5,3 ms, p99 9,2 ms, slowest 102,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5862 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 64,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:03:47 | | rssKB=398788 files=39 heapKB=8692 metaKB=35162 cpuMs=223560 threads=19 peak=25 classes=4458 changes=402 uptime=149248 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 742 requests/s, p50 11,0 ms, p99 14,6 ms, slowest 53,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5800 requests/s, p50 2,7 ms, p99 4,3 ms, slowest 63,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5680 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 85,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 711 requests/s, p50 5,5 ms, p99 9,5 ms, slowest 94,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:04:13 | | rssKB=399840 files=39 heapKB=8695 metaKB=35463 cpuMs=258540 threads=19 peak=25 classes=4458 changes=482 uptime=174871 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 767 requests/s, p50 10,3 ms, p99 14,5 ms, slowest 67,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5980 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 50,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 755 requests/s, p50 5,0 ms, p99 8,9 ms, slowest 46,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5919 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 72,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:04:38 | | rssKB=400092 files=39 heapKB=8697 metaKB=35808 cpuMs=293340 threads=19 peak=25 classes=4461 changes=562 uptime=200492 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 796 requests/s, p50 10,4 ms, p99 14,0 ms, slowest 36,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 745 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 127,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6053 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 90,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5844 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 80,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:05:04 | | rssKB=400364 files=39 heapKB=8699 metaKB=36002 cpuMs=328230 threads=19 peak=25 classes=4461 changes=642 uptime=226080 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 748 requests/s, p50 10,8 ms, p99 15,4 ms, slowest 25,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 731 requests/s, p50 5,2 ms, p99 9,1 ms, slowest 91,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5802 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 65,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5853 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 83,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:05:29 | | rssKB=405804 files=39 heapKB=8701 metaKB=36222 cpuMs=363370 threads=19 peak=25 classes=4461 changes=722 uptime=251616 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 739 requests/s, p50 10,8 ms, p99 15,6 ms, slowest 37,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5824 requests/s, p50 2,6 ms, p99 5,4 ms, slowest 78,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 731 requests/s, p50 5,2 ms, p99 9,1 ms, slowest 91,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5825 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 62,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:05:55 | | rssKB=404004 files=39 heapKB=8702 metaKB=36380 cpuMs=398410 threads=19 peak=25 classes=4461 changes=802 uptime=277157 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 749 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 143,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 780 requests/s, p50 10,3 ms, p99 14,1 ms, slowest 60,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6016 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 62,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5938 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 69,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:06:20 | | rssKB=404176 files=39 heapKB=8702 metaKB=36463 cpuMs=433120 threads=19 peak=25 classes=4461 changes=882 uptime=302754 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 751 requests/s, p50 10,6 ms, p99 15,0 ms, slowest 90,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 732 requests/s, p50 5,1 ms, p99 9,3 ms, slowest 78,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6020 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 40,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5826 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 60,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:06:46 | | rssKB=404328 files=39 heapKB=8703 metaKB=36499 cpuMs=468290 threads=19 peak=25 classes=4461 changes=962 uptime=328341 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 749 requests/s, p50 10,8 ms, p99 15,8 ms, slowest 38,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 739 requests/s, p50 5,2 ms, p99 9,0 ms, slowest 52,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5873 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 60,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5908 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 73,5 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:07:12 | | rssKB=404668 files=39 heapKB=8703 metaKB=36593 cpuMs=503610 threads=19 peak=25 classes=4461 changes=1042 uptime=353907 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 764 requests/s, p50 10,4 ms, p99 13,7 ms, slowest 56,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 747 requests/s, p50 5,1 ms, p99 8,7 ms, slowest 91,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6056 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 71,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5885 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 46,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:07:37 | | rssKB=404844 files=39 heapKB=8703 metaKB=36638 cpuMs=539000 threads=19 peak=25 classes=4461 changes=1122 uptime=379512 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 779 requests/s, p50 10,9 ms, p99 14,3 ms, slowest 37,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6053 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 48,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 720 requests/s, p50 5,5 ms, p99 9,1 ms, slowest 83,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5633 requests/s, p50 2,7 ms, p99 5,1 ms, slowest 89,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:08:03 | | rssKB=404984 files=39 heapKB=8703 metaKB=36664 cpuMs=574400 threads=19 peak=25 classes=4461 changes=1202 uptime=405123 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 756 requests/s, p50 10,6 ms, p99 14,2 ms, slowest 69,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5885 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 95,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 741 requests/s, p50 5,2 ms, p99 9,1 ms, slowest 41,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5799 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 62,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:08:28 | | rssKB=405256 files=39 heapKB=8706 metaKB=36785 cpuMs=609300 threads=19 peak=25 classes=4461 changes=1282 uptime=430746 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 773 requests/s, p50 10,3 ms, p99 14,4 ms, slowest 33,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5777 requests/s, p50 2,7 ms, p99 5,5 ms, slowest 95,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 746 requests/s, p50 5,1 ms, p99 8,8 ms, slowest 87,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5897 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 52,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:08:54 | | rssKB=405500 files=39 heapKB=8707 metaKB=36796 cpuMs=644330 threads=19 peak=25 classes=4461 changes=1362 uptime=456346 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 732 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 78,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 767 requests/s, p50 10,5 ms, p99 14,3 ms, slowest 94,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5836 requests/s, p50 2,7 ms, p99 5,1 ms, slowest 47,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5977 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 38,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:09:20 | | rssKB=405680 files=39 heapKB=8712 metaKB=36734 cpuMs=679540 threads=19 peak=25 classes=4461 changes=1442 uptime=481942 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 747 requests/s, p50 10,6 ms, p99 15,1 ms, slowest 37,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 735 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 74,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5883 requests/s, p50 2,6 ms, p99 4,7 ms, slowest 72,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5839 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 37,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:09:45 | | rssKB=405844 files=39 heapKB=8310 metaKB=36659 cpuMs=714600 threads=19 peak=25 classes=4435 changes=1522 uptime=507484 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 760 requests/s, p50 10,6 ms, p99 14,3 ms, slowest 84,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 735 requests/s, p50 5,2 ms, p99 9,0 ms, slowest 67,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6004 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 51,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5745 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 83,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:10:11 | | rssKB=403944 files=39 heapKB=8247 metaKB=36695 cpuMs=749610 threads=19 peak=25 classes=4416 changes=1602 uptime=533042 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 748 requests/s, p50 10,7 ms, p99 14,3 ms, slowest 45,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 726 requests/s, p50 5,3 ms, p99 9,1 ms, slowest 89,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5775 requests/s, p50 2,7 ms, p99 5,1 ms, slowest 37,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5862 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 63,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:10:36 | | rssKB=406152 files=39 heapKB=8247 metaKB=36712 cpuMs=784360 threads=19 peak=25 classes=4416 changes=1682 uptime=558655 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 756 requests/s, p50 10,7 ms, p99 14,0 ms, slowest 31,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5867 requests/s, p50 2,7 ms, p99 4,2 ms, slowest 83,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 735 requests/s, p50 5,3 ms, p99 9,1 ms, slowest 107,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5795 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 56,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:11:02 | | rssKB=404328 files=39 heapKB=8247 metaKB=36700 cpuMs=819360 threads=19 peak=25 classes=4416 changes=1762 uptime=584214 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 771 requests/s, p50 10,4 ms, p99 14,5 ms, slowest 59,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 747 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 76,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6083 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 47,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5898 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 91,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:11:27 | | rssKB=406604 files=39 heapKB=8248 metaKB=36737 cpuMs=854290 threads=19 peak=25 classes=4416 changes=1842 uptime=609782 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 733 requests/s, p50 10,9 ms, p99 15,0 ms, slowest 38,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 717 requests/s, p50 5,3 ms, p99 9,5 ms, slowest 59,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5785 requests/s, p50 2,7 ms, p99 4,6 ms, slowest 78,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5666 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 73,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:11:53 | | rssKB=404664 files=39 heapKB=8248 metaKB=36747 cpuMs=888850 threads=19 peak=25 classes=4416 changes=1922 uptime=635387 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 769 requests/s, p50 10,5 ms, p99 13,9 ms, slowest 32,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5972 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 71,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5846 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 60,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 740 requests/s, p50 5,2 ms, p99 8,9 ms, slowest 140,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:12:19 | | rssKB=406864 files=39 heapKB=8248 metaKB=36747 cpuMs=924280 threads=19 peak=25 classes=4416 changes=2002 uptime=661016 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 744 requests/s, p50 11,0 ms, p99 14,7 ms, slowest 53,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 716 requests/s, p50 5,5 ms, p99 9,5 ms, slowest 46,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5849 requests/s, p50 2,7 ms, p99 4,5 ms, slowest 72,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5678 requests/s, p50 2,7 ms, p99 5,2 ms, slowest 75,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:12:44 | | rssKB=404940 files=39 heapKB=8248 metaKB=36797 cpuMs=959210 threads=19 peak=25 classes=4416 changes=2082 uptime=686617 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 737 requests/s, p50 10,9 ms, p99 14,8 ms, slowest 64,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 723 requests/s, p50 5,3 ms, p99 9,2 ms, slowest 96,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5731 requests/s, p50 2,7 ms, p99 5,3 ms, slowest 86,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5695 requests/s, p50 2,7 ms, p99 5,3 ms, slowest 71,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:13:10 | | rssKB=407156 files=39 heapKB=8248 metaKB=36800 cpuMs=994180 threads=19 peak=25 classes=4416 changes=2162 uptime=712201 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 777 requests/s, p50 10,4 ms, p99 15,1 ms, slowest 44,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 754 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 39,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6020 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 88,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5894 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 69,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:13:35 | | rssKB=405204 files=39 heapKB=8249 metaKB=36806 cpuMs=1029130 threads=19 peak=25 classes=4416 changes=2242 uptime=737782 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 734 requests/s, p50 10,9 ms, p99 15,5 ms, slowest 35,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 722 requests/s, p50 5,4 ms, p99 9,2 ms, slowest 167,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5865 requests/s, p50 2,7 ms, p99 4,8 ms, slowest 58,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5801 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 43,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:14:01 | | rssKB=407416 files=39 heapKB=8249 metaKB=36804 cpuMs=1064250 threads=19 peak=25 classes=4416 changes=2322 uptime=763352 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 759 requests/s, p50 10,9 ms, p99 14,7 ms, slowest 29,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 727 requests/s, p50 5,4 ms, p99 9,0 ms, slowest 89,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5866 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 76,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5748 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 58,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:14:27 | | rssKB=405520 files=39 heapKB=8250 metaKB=36800 cpuMs=1099530 threads=19 peak=25 classes=4416 changes=2402 uptime=788975 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 737 requests/s, p50 10,6 ms, p99 16,7 ms, slowest 43,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5860 requests/s, p50 2,7 ms, p99 5,5 ms, slowest 42,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5888 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 39,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 740 requests/s, p50 5,0 ms, p99 9,4 ms, slowest 62,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:14:52 | | rssKB=407708 files=39 heapKB=8250 metaKB=36792 cpuMs=1134320 threads=19 peak=25 classes=4416 changes=2482 uptime=814576 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 772 requests/s, p50 10,5 ms, p99 15,0 ms, slowest 37,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5954 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 62,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5962 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 66,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 742 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 82,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:15:18 | | rssKB=405708 files=39 heapKB=8251 metaKB=36815 cpuMs=1169410 threads=19 peak=25 classes=4416 changes=2562 uptime=840198 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 760 requests/s, p50 10,4 ms, p99 14,0 ms, slowest 46,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6026 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 69,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5885 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 76,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 752 requests/s, p50 5,1 ms, p99 8,8 ms, slowest 64,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:15:43 | | rssKB=407924 files=39 heapKB=8251 metaKB=36814 cpuMs=1204530 threads=19 peak=25 classes=4416 changes=2642 uptime=865815 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 758 requests/s, p50 10,9 ms, p99 14,4 ms, slowest 32,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 723 requests/s, p50 5,5 ms, p99 9,3 ms, slowest 58,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5793 requests/s, p50 2,7 ms, p99 4,3 ms, slowest 127,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5703 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 79,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:16:09 | | rssKB=405904 files=39 heapKB=8251 metaKB=36807 cpuMs=1239570 threads=19 peak=25 classes=4416 changes=2722 uptime=891441 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 766 requests/s, p50 10,4 ms, p99 14,2 ms, slowest 52,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6047 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 68,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 749 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 61,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5917 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 61,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:16:35 | | rssKB=408044 files=39 heapKB=8253 metaKB=36821 cpuMs=1274300 threads=19 peak=25 classes=4416 changes=2802 uptime=917005 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 735 requests/s, p50 10,9 ms, p99 14,1 ms, slowest 94,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 730 requests/s, p50 5,4 ms, p99 9,1 ms, slowest 65,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5862 requests/s, p50 2,7 ms, p99 4,3 ms, slowest 65,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5814 requests/s, p50 2,8 ms, p99 4,9 ms, slowest 43,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:17:00 | | rssKB=406028 files=39 heapKB=8253 metaKB=36842 cpuMs=1309620 threads=19 peak=25 classes=4416 changes=2882 uptime=942589 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 783 requests/s, p50 10,4 ms, p99 14,2 ms, slowest 35,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 742 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 58,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6028 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 94,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5832 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 67,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:17:26 | | rssKB=408136 files=39 heapKB=8253 metaKB=36836 cpuMs=1344680 threads=19 peak=25 classes=4416 changes=2962 uptime=968150 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 773 requests/s, p50 10,4 ms, p99 15,0 ms, slowest 59,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 751 requests/s, p50 5,0 ms, p99 8,9 ms, slowest 73,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6141 requests/s, p50 2,6 ms, p99 4,5 ms, slowest 30,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5884 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 93,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:17:51 | | rssKB=406092 files=39 heapKB=8253 metaKB=36829 cpuMs=1379860 threads=19 peak=25 classes=4416 changes=3042 uptime=993773 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 722 requests/s, p50 11,1 ms, p99 15,3 ms, slowest 66,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5757 requests/s, p50 2,7 ms, p99 4,4 ms, slowest 90,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5686 requests/s, p50 2,7 ms, p99 5,1 ms, slowest 69,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 717 requests/s, p50 5,5 ms, p99 9,5 ms, slowest 77,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:18:17 | | rssKB=408196 files=39 heapKB=8253 metaKB=36829 cpuMs=1414460 threads=19 peak=25 classes=4416 changes=3122 uptime=1019368 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 803 requests/s, p50 10,1 ms, p99 13,7 ms, slowest 39,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6261 requests/s, p50 2,5 ms, p99 4,3 ms, slowest 34,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 6030 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 78,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 768 requests/s, p50 5,0 ms, p99 8,5 ms, slowest 124,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:18:43 | | rssKB=406180 files=39 heapKB=8253 metaKB=36826 cpuMs=1449310 threads=19 peak=25 classes=4416 changes=3202 uptime=1044979 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 752 requests/s, p50 10,8 ms, p99 14,1 ms, slowest 107,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 731 requests/s, p50 5,4 ms, p99 9,0 ms, slowest 33,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5870 requests/s, p50 2,6 ms, p99 4,6 ms, slowest 68,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5778 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 82,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:19:08 | | rssKB=408312 files=39 heapKB=8253 metaKB=36830 cpuMs=1484570 threads=19 peak=25 classes=4416 changes=3282 uptime=1070577 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 741 requests/s, p50 10,8 ms, p99 14,3 ms, slowest 63,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5823 requests/s, p50 2,6 ms, p99 4,7 ms, slowest 43,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5768 requests/s, p50 2,7 ms, p99 5,2 ms, slowest 44,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 731 requests/s, p50 5,4 ms, p99 8,9 ms, slowest 67,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:19:34 | | rssKB=406300 files=39 heapKB=8253 metaKB=36842 cpuMs=1519960 threads=19 peak=25 classes=4416 changes=3362 uptime=1096194 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 780 requests/s, p50 10,6 ms, p99 14,7 ms, slowest 34,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5925 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 64,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 728 requests/s, p50 5,3 ms, p99 9,0 ms, slowest 155,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5812 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 106,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:19:59 | | rssKB=408412 files=39 heapKB=8253 metaKB=36854 cpuMs=1555050 threads=19 peak=25 classes=4416 changes=3442 uptime=1121785 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 769 requests/s, p50 10,6 ms, p99 14,8 ms, slowest 44,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5853 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 108,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5984 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 73,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 742 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 101,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:20:25 | | rssKB=406416 files=39 heapKB=8253 metaKB=36884 cpuMs=1590170 threads=19 peak=25 classes=4417 changes=3522 uptime=1147405 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 750 requests/s, p50 10,9 ms, p99 14,8 ms, slowest 58,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5853 requests/s, p50 2,7 ms, p99 4,3 ms, slowest 64,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 723 requests/s, p50 5,4 ms, p99 9,0 ms, slowest 153,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5776 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 47,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:20:51 | | rssKB=408548 files=39 heapKB=8257 metaKB=36877 cpuMs=1625570 threads=19 peak=25 classes=4417 changes=3602 uptime=1173011 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 786 requests/s, p50 10,2 ms, p99 14,3 ms, slowest 40,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6154 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 52,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5944 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 94,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 753 requests/s, p50 5,0 ms, p99 9,0 ms, slowest 86,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:21:16 | | rssKB=406480 files=39 heapKB=8308 metaKB=36868 cpuMs=1660360 threads=19 peak=25 classes=4417 changes=3682 uptime=1198602 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 758 requests/s, p50 10,4 ms, p99 15,3 ms, slowest 77,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5950 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 61,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6028 requests/s, p50 2,6 ms, p99 5,2 ms, slowest 31,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 750 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 69,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:21:42 | | rssKB=411200 files=39 heapKB=8308 metaKB=36893 cpuMs=1695730 threads=19 peak=25 classes=4418 changes=3762 uptime=1224172 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 736 requests/s, p50 11,2 ms, p99 14,7 ms, slowest 63,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 709 requests/s, p50 5,6 ms, p99 9,4 ms, slowest 77,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5832 requests/s, p50 2,7 ms, p99 4,3 ms, slowest 58,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5667 requests/s, p50 2,8 ms, p99 4,9 ms, slowest 59,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:22:07 | | rssKB=411304 files=39 heapKB=8308 metaKB=36955 cpuMs=1731050 threads=19 peak=25 classes=4418 changes=3842 uptime=1249787 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 772 requests/s, p50 10,4 ms, p99 14,2 ms, slowest 69,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 752 requests/s, p50 5,1 ms, p99 8,8 ms, slowest 94,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6026 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 68,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5873 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 112,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:22:33 | | rssKB=411412 files=39 heapKB=8308 metaKB=36955 cpuMs=1765850 threads=19 peak=25 classes=4418 changes=3922 uptime=1275381 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 739 requests/s, p50 10,7 ms, p99 14,6 ms, slowest 93,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 734 requests/s, p50 5,2 ms, p99 9,2 ms, slowest 96,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5841 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 43,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5971 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 46,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:22:59 | | rssKB=411428 files=39 heapKB=8308 metaKB=36953 cpuMs=1800730 threads=19 peak=25 classes=4418 changes=4002 uptime=1300988 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5912 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 46,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 744 requests/s, p50 10,9 ms, p99 14,3 ms, slowest 70,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 730 requests/s, p50 5,5 ms, p99 8,9 ms, slowest 38,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5737 requests/s, p50 2,7 ms, p99 5,1 ms, slowest 83,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:23:24 | | rssKB=411452 files=39 heapKB=8308 metaKB=36951 cpuMs=1835970 threads=19 peak=25 classes=4418 changes=4082 uptime=1326612 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 779 requests/s, p50 10,5 ms, p99 14,7 ms, slowest 32,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5942 requests/s, p50 2,6 ms, p99 4,5 ms, slowest 60,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 734 requests/s, p50 5,1 ms, p99 9,2 ms, slowest 156,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5817 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 71,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:23:50 | | rssKB=411464 files=39 heapKB=8308 metaKB=36963 cpuMs=1871010 threads=19 peak=25 classes=4418 changes=4162 uptime=1352222 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 740 requests/s, p50 5,2 ms, p99 8,9 ms, slowest 74,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 777 requests/s, p50 10,5 ms, p99 14,4 ms, slowest 38,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5934 requests/s, p50 2,6 ms, p99 4,7 ms, slowest 68,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5801 requests/s, p50 2,7 ms, p99 5,1 ms, slowest 113,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:24:15 | | rssKB=411492 files=39 heapKB=8309 metaKB=36938 cpuMs=1906330 threads=19 peak=25 classes=4418 changes=4242 uptime=1377773 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 778 requests/s, p50 10,2 ms, p99 14,4 ms, slowest 49,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6036 requests/s, p50 2,6 ms, p99 4,7 ms, slowest 68,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 758 requests/s, p50 5,0 ms, p99 8,8 ms, slowest 89,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5955 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 87,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:24:41 | | rssKB=411528 files=39 heapKB=8312 metaKB=36960 cpuMs=1941360 threads=19 peak=25 classes=4418 changes=4322 uptime=1403388 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=7 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 752 requests/s, p50 10,8 ms, p99 14,5 ms, slowest 64,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 724 requests/s, p50 5,4 ms, p99 9,1 ms, slowest 72,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5910 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 65,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5775 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 51,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:25:07 | | rssKB=411544 files=39 heapKB=8312 metaKB=36960 cpuMs=1976350 threads=19 peak=25 classes=4418 changes=4402 uptime=1428989 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5960 requests/s, p50 2,6 ms, p99 4,7 ms, slowest 71,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 782 requests/s, p50 10,4 ms, p99 15,0 ms, slowest 29,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 740 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 115,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5819 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 106,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:25:32 | | rssKB=411552 files=39 heapKB=8312 metaKB=36965 cpuMs=2011320 threads=19 peak=25 classes=4418 changes=4482 uptime=1454596 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 739 requests/s, p50 5,2 ms, p99 9,0 ms, slowest 69,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 779 requests/s, p50 10,5 ms, p99 14,2 ms, slowest 37,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5904 requests/s, p50 2,6 ms, p99 4,5 ms, slowest 79,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5796 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 65,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:25:58 | | rssKB=411600 files=39 heapKB=8312 metaKB=36979 cpuMs=2046520 threads=19 peak=25 classes=4418 changes=4562 uptime=1480221 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 772 requests/s, p50 10,6 ms, p99 14,3 ms, slowest 47,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 741 requests/s, p50 5,2 ms, p99 9,0 ms, slowest 56,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5999 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 72,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5788 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 105,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:26:23 | | rssKB=411632 files=39 heapKB=8312 metaKB=36917 cpuMs=2081560 threads=19 peak=25 classes=4418 changes=4642 uptime=1505819 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 757 requests/s, p50 10,4 ms, p99 14,0 ms, slowest 70,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 751 requests/s, p50 5,1 ms, p99 8,8 ms, slowest 97,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5901 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 45,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5954 requests/s, p50 2,6 ms, p99 4,7 ms, slowest 86,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:26:49 | | rssKB=411636 files=39 heapKB=8312 metaKB=36917 cpuMs=2116450 threads=19 peak=25 classes=4418 changes=4722 uptime=1531379 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 763 requests/s, p50 10,4 ms, p99 14,2 ms, slowest 44,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5904 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 38,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5906 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 120,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 755 requests/s, p50 5,1 ms, p99 8,8 ms, slowest 83,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:27:15 | | rssKB=411668 files=39 heapKB=8312 metaKB=36933 cpuMs=2151500 threads=19 peak=25 classes=4418 changes=4802 uptime=1556944 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5970 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 82,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 778 requests/s, p50 10,4 ms, p99 14,1 ms, slowest 59,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 750 requests/s, p50 5,1 ms, p99 8,8 ms, slowest 48,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5810 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 90,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:27:40 | | rssKB=411680 files=39 heapKB=8312 metaKB=36934 cpuMs=2186560 threads=19 peak=25 classes=4418 changes=4882 uptime=1582536 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 771 requests/s, p50 10,6 ms, p99 14,1 ms, slowest 87,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6188 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 39,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 728 requests/s, p50 5,2 ms, p99 9,3 ms, slowest 66,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5735 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 115,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:28:06 | | rssKB=411724 files=39 heapKB=8312 metaKB=36923 cpuMs=2221420 threads=19 peak=25 classes=4418 changes=4962 uptime=1608120 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 763 requests/s, p50 10,5 ms, p99 14,1 ms, slowest 50,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6016 requests/s, p50 2,6 ms, p99 4,0 ms, slowest 122,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 746 requests/s, p50 5,1 ms, p99 8,8 ms, slowest 63,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5883 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 55,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:28:31 | | rssKB=411724 files=39 heapKB=8312 metaKB=36926 cpuMs=2256240 threads=19 peak=25 classes=4418 changes=5042 uptime=1633712 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 761 requests/s, p50 10,4 ms, p99 14,8 ms, slowest 67,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 750 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 62,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6076 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 47,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5908 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 64,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:28:57 | | rssKB=411736 files=39 heapKB=8312 metaKB=36934 cpuMs=2291100 threads=19 peak=25 classes=4418 changes=5122 uptime=1659309 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 754 requests/s, p50 10,8 ms, p99 14,3 ms, slowest 32,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5775 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 54,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 727 requests/s, p50 5,4 ms, p99 9,1 ms, slowest 85,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5819 requests/s, p50 2,7 ms, p99 4,3 ms, slowest 59,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:29:23 | | rssKB=411760 files=39 heapKB=8317 metaKB=36926 cpuMs=2326170 threads=19 peak=25 classes=4418 changes=5202 uptime=1684867 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 800 requests/s, p50 10,3 ms, p99 14,0 ms, slowest 32,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 745 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 139,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5981 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 73,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5899 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 57,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:29:48 | | rssKB=411768 files=39 heapKB=8314 metaKB=36919 cpuMs=2360980 threads=19 peak=25 classes=4418 changes=5282 uptime=1710500 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 763 requests/s, p50 5,0 ms, p99 8,7 ms, slowest 40,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 773 requests/s, p50 10,2 ms, p99 13,9 ms, slowest 72,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6094 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 137,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5952 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 66,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:30:14 | | rssKB=411772 files=39 heapKB=8314 metaKB=36918 cpuMs=2395700 threads=19 peak=25 classes=4418 changes=5362 uptime=1736091 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 792 requests/s, p50 10,3 ms, p99 14,2 ms, slowest 32,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 748 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 84,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6090 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 48,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5878 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 73,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:30:39 | | rssKB=411784 files=39 heapKB=8317 metaKB=36922 cpuMs=2430310 threads=19 peak=25 classes=4418 changes=5442 uptime=1761686 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=5 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 707 requests/s, p50 11,5 ms, p99 14,7 ms, slowest 58,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 691 requests/s, p50 5,7 ms, p99 9,2 ms, slowest 81,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5498 requests/s, p50 2,9 ms, p99 5,0 ms, slowest 96,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5464 requests/s, p50 2,9 ms, p99 5,4 ms, slowest 53,5 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:31:05 | | rssKB=411848 files=39 heapKB=8314 metaKB=36943 cpuMs=2465590 threads=19 peak=25 classes=4418 changes=5522 uptime=1787241 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 726 requests/s, p50 5,3 ms, p99 9,3 ms, slowest 87,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 745 requests/s, p50 10,8 ms, p99 14,7 ms, slowest 62,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5878 requests/s, p50 2,6 ms, p99 4,6 ms, slowest 42,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5765 requests/s, p50 2,6 ms, p99 5,1 ms, slowest 57,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:31:30 | | rssKB=411848 files=39 heapKB=8314 metaKB=36943 cpuMs=2500720 threads=19 peak=25 classes=4418 changes=5602 uptime=1812822 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 758 requests/s, p50 10,7 ms, p99 14,1 ms, slowest 80,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5838 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 71,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5933 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 63,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 741 requests/s, p50 5,2 ms, p99 9,0 ms, slowest 96,5 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:31:56 | | rssKB=415584 files=39 heapKB=8315 metaKB=36976 cpuMs=2535820 threads=19 peak=25 classes=4418 changes=5682 uptime=1838365 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 743 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 165,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 758 requests/s, p50 10,5 ms, p99 14,1 ms, slowest 90,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6043 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 40,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5824 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 71,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:32:22 | | rssKB=415584 files=39 heapKB=8315 metaKB=36969 cpuMs=2570630 threads=19 peak=25 classes=4418 changes=5762 uptime=1863941 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 743 requests/s, p50 5,1 ms, p99 9,2 ms, slowest 52,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 752 requests/s, p50 10,5 ms, p99 14,5 ms, slowest 44,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5928 requests/s, p50 2,6 ms, p99 4,5 ms, slowest 101,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5837 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 72,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:32:47 | | rssKB=415596 files=39 heapKB=8315 metaKB=36964 cpuMs=2605480 threads=19 peak=25 classes=4418 changes=5842 uptime=1889534 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 770 requests/s, p50 10,5 ms, p99 14,2 ms, slowest 43,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 743 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 50,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6033 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 42,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5788 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 136,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:33:13 | | rssKB=415668 files=39 heapKB=8318 metaKB=36964 cpuMs=2640520 threads=19 peak=25 classes=4418 changes=5922 uptime=1915084 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 753 requests/s, p50 10,9 ms, p99 14,4 ms, slowest 43,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 716 requests/s, p50 5,5 ms, p99 9,2 ms, slowest 94,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5902 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 37,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5730 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 67,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:33:38 | | rssKB=415668 files=39 heapKB=8315 metaKB=36970 cpuMs=2675420 threads=19 peak=25 classes=4418 changes=6002 uptime=1940674 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 763 requests/s, p50 10,2 ms, p99 14,4 ms, slowest 87,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6066 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 60,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 755 requests/s, p50 5,0 ms, p99 8,8 ms, slowest 51,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5920 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 83,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:34:04 | | rssKB=415668 files=39 heapKB=8315 metaKB=36970 cpuMs=2710250 threads=19 peak=25 classes=4418 changes=6082 uptime=1966269 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 776 requests/s, p50 10,6 ms, p99 14,4 ms, slowest 35,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5872 requests/s, p50 2,7 ms, p99 4,8 ms, slowest 57,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 731 requests/s, p50 5,2 ms, p99 9,2 ms, slowest 145,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5791 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 56,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:34:29 | | rssKB=415668 files=39 heapKB=8315 metaKB=36970 cpuMs=2744960 threads=19 peak=25 classes=4418 changes=6162 uptime=1991832 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 757 requests/s, p50 10,7 ms, p99 15,1 ms, slowest 43,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 730 requests/s, p50 5,1 ms, p99 9,2 ms, slowest 141,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5993 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 72,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5803 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 153,5 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:34:55 | | rssKB=415672 files=39 heapKB=8315 metaKB=36970 cpuMs=2779740 threads=19 peak=25 classes=4418 changes=6242 uptime=2017432 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 803 requests/s, p50 10,1 ms, p99 14,0 ms, slowest 28,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 763 requests/s, p50 5,0 ms, p99 8,7 ms, slowest 104,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5983 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 88,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6140 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 76,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:35:21 | | rssKB=416940 files=39 heapKB=8315 metaKB=36973 cpuMs=2814560 threads=19 peak=25 classes=4418 changes=6322 uptime=2043020 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 741 requests/s, p50 5,2 ms, p99 8,9 ms, slowest 52,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 751 requests/s, p50 10,6 ms, p99 14,1 ms, slowest 65,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5853 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 53,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5949 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 108,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:35:46 | | rssKB=416940 files=39 heapKB=8315 metaKB=36977 cpuMs=2849430 threads=19 peak=25 classes=4418 changes=6402 uptime=2068556 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6053 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 47,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 770 requests/s, p50 10,4 ms, p99 14,0 ms, slowest 77,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 750 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 41,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5903 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 57,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:36:12 | | rssKB=416952 files=39 heapKB=8315 metaKB=36993 cpuMs=2884170 threads=19 peak=25 classes=4418 changes=6482 uptime=2094133 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 757 requests/s, p50 10,5 ms, p99 14,1 ms, slowest 34,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5833 requests/s, p50 2,6 ms, p99 5,1 ms, slowest 93,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5909 requests/s, p50 2,6 ms, p99 4,6 ms, slowest 95,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 740 requests/s, p50 5,2 ms, p99 8,8 ms, slowest 97,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:36:37 | | rssKB=416952 files=39 heapKB=8315 metaKB=36994 cpuMs=2919540 threads=19 peak=25 classes=4418 changes=6562 uptime=2119688 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 749 requests/s, p50 10,4 ms, p99 14,2 ms, slowest 104,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6191 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 53,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 750 requests/s, p50 5,0 ms, p99 9,0 ms, slowest 75,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5925 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 110,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:37:03 | | rssKB=416952 files=39 heapKB=8315 metaKB=36994 cpuMs=2954160 threads=19 peak=25 classes=4418 changes=6642 uptime=2145246 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 708 requests/s, p50 11,4 ms, p99 17,7 ms, slowest 72,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 707 requests/s, p50 5,5 ms, p99 10,1 ms, slowest 104,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5732 requests/s, p50 2,7 ms, p99 5,7 ms, slowest 41,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5709 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 83,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:37:28 | | rssKB=416960 files=39 heapKB=8315 metaKB=36994 cpuMs=2989210 threads=19 peak=25 classes=4418 changes=6722 uptime=2170840 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 755 requests/s, p50 10,9 ms, p99 14,7 ms, slowest 39,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5823 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 82,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 727 requests/s, p50 5,4 ms, p99 9,0 ms, slowest 147,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5770 requests/s, p50 2,7 ms, p99 5,1 ms, slowest 46,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:37:54 | | rssKB=416964 files=39 heapKB=8315 metaKB=36993 cpuMs=3024490 threads=19 peak=25 classes=4418 changes=6802 uptime=2196437 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 788 requests/s, p50 10,4 ms, p99 14,6 ms, slowest 25,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5982 requests/s, p50 2,6 ms, p99 5,2 ms, slowest 43,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 739 requests/s, p50 5,0 ms, p99 9,1 ms, slowest 67,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5851 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 90,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:38:20 | | rssKB=416968 files=39 heapKB=8315 metaKB=37008 cpuMs=3059480 threads=19 peak=25 classes=4418 changes=6882 uptime=2222035 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 760 requests/s, p50 10,6 ms, p99 14,2 ms, slowest 40,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 734 requests/s, p50 5,2 ms, p99 9,1 ms, slowest 59,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6017 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 54,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5809 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 129,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:38:45 | | rssKB=416976 files=39 heapKB=8315 metaKB=37008 cpuMs=3094560 threads=19 peak=25 classes=4418 changes=6962 uptime=2247664 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 772 requests/s, p50 10,3 ms, p99 14,4 ms, slowest 70,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5845 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 90,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6008 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 58,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 750 requests/s, p50 5,1 ms, p99 9,3 ms, slowest 54,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:39:11 | | rssKB=416976 files=39 heapKB=8315 metaKB=37010 cpuMs=3129160 threads=19 peak=25 classes=4418 changes=7042 uptime=2273225 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5767 requests/s, p50 2,6 ms, p99 5,8 ms, slowest 48,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 728 requests/s, p50 10,9 ms, p99 17,3 ms, slowest 70,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 730 requests/s, p50 5,2 ms, p99 9,5 ms, slowest 47,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5787 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 98,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:39:36 | | rssKB=416976 files=39 heapKB=8315 metaKB=37009 cpuMs=3164470 threads=19 peak=25 classes=4418 changes=7122 uptime=2298819 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 797 requests/s, p50 10,2 ms, p99 13,7 ms, slowest 51,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 758 requests/s, p50 5,0 ms, p99 8,8 ms, slowest 93,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6151 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 48,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5953 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 72,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:40:02 | | rssKB=416996 files=39 heapKB=8318 metaKB=37006 cpuMs=3199340 threads=19 peak=25 classes=4418 changes=7202 uptime=2324409 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5608 requests/s, p50 2,7 ms, p99 5,7 ms, slowest 60,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 711 requests/s, p50 5,5 ms, p99 9,6 ms, slowest 120,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 724 requests/s, p50 11,1 ms, p99 16,2 ms, slowest 43,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5761 requests/s, p50 2,7 ms, p99 4,7 ms, slowest 69,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:40:28 | | rssKB=417000 files=39 heapKB=8318 metaKB=37011 cpuMs=3234690 threads=19 peak=25 classes=4418 changes=7282 uptime=2349994 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 730 requests/s, p50 5,4 ms, p99 9,1 ms, slowest 66,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 730 requests/s, p50 10,9 ms, p99 15,6 ms, slowest 93,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5790 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 76,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5728 requests/s, p50 2,7 ms, p99 5,6 ms, slowest 74,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:40:53 | | rssKB=417032 files=39 heapKB=8318 metaKB=37014 cpuMs=3269630 threads=19 peak=25 classes=4418 changes=7362 uptime=2375522 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=2 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 772 requests/s, p50 10,4 ms, p99 14,0 ms, slowest 41,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 752 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 59,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5958 requests/s, p50 2,6 ms, p99 4,5 ms, slowest 94,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5887 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 110,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:41:19 | | rssKB=417032 files=39 heapKB=8318 metaKB=37019 cpuMs=3304400 threads=19 peak=25 classes=4418 changes=7442 uptime=2401102 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 755 requests/s, p50 10,5 ms, p99 14,6 ms, slowest 84,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5995 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 54,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 737 requests/s, p50 5,1 ms, p99 9,2 ms, slowest 74,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5815 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 73,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:41:44 | | rssKB=417056 files=39 heapKB=8318 metaKB=37018 cpuMs=3339170 threads=19 peak=25 classes=4418 changes=7522 uptime=2426707 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 758 requests/s, p50 10,9 ms, p99 14,3 ms, slowest 40,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 722 requests/s, p50 5,5 ms, p99 9,2 ms, slowest 49,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5851 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 85,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5690 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 106,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:42:10 | | rssKB=417060 files=39 heapKB=8318 metaKB=37023 cpuMs=3374020 threads=19 peak=25 classes=4418 changes=7602 uptime=2452272 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 743 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 71,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 754 requests/s, p50 10,5 ms, p99 13,8 ms, slowest 85,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6020 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 33,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5890 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 64,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:42:35 | | rssKB=417064 files=39 heapKB=8318 metaKB=37023 cpuMs=3409270 threads=19 peak=25 classes=4418 changes=7682 uptime=2477836 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 776 requests/s, p50 10,3 ms, p99 14,0 ms, slowest 60,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 748 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 53,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6035 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 57,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5912 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 68,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:43:01 | | rssKB=417064 files=39 heapKB=8318 metaKB=37023 cpuMs=3443920 threads=19 peak=25 classes=4418 changes=7762 uptime=2503436 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 772 requests/s, p50 10,4 ms, p99 13,9 ms, slowest 47,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 751 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 37,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5912 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 55,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6001 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 61,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:43:27 | | rssKB=417064 files=39 heapKB=8318 metaKB=37023 cpuMs=3478690 threads=19 peak=25 classes=4418 changes=7842 uptime=2528992 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 794 requests/s, p50 10,8 ms, p99 14,1 ms, slowest 22,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 731 requests/s, p50 5,5 ms, p99 9,0 ms, slowest 54,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5792 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 83,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5731 requests/s, p50 2,7 ms, p99 5,1 ms, slowest 92,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:43:52 | | rssKB=417068 files=39 heapKB=8318 metaKB=37023 cpuMs=3514060 threads=19 peak=25 classes=4418 changes=7922 uptime=2554610 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 748 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 110,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 783 requests/s, p50 10,3 ms, p99 13,9 ms, slowest 45,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6002 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 112,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5930 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 51,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:44:18 | | rssKB=417068 files=39 heapKB=8318 metaKB=37024 cpuMs=3548730 threads=19 peak=25 classes=4418 changes=8002 uptime=2580193 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 744 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 61,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 777 requests/s, p50 10,4 ms, p99 14,3 ms, slowest 47,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5973 requests/s, p50 2,6 ms, p99 4,6 ms, slowest 51,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5826 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 128,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:44:43 | | rssKB=417068 files=39 heapKB=8318 metaKB=37027 cpuMs=3583890 threads=19 peak=25 classes=4418 changes=8082 uptime=2605732 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5801 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 49,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 749 requests/s, p50 10,9 ms, p99 14,5 ms, slowest 46,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 718 requests/s, p50 5,5 ms, p99 9,4 ms, slowest 85,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5723 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 98,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:45:09 | | rssKB=417072 files=39 heapKB=8318 metaKB=37027 cpuMs=3618680 threads=19 peak=25 classes=4418 changes=8162 uptime=2631318 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 768 requests/s, p50 10,4 ms, p99 14,3 ms, slowest 36,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 744 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 91,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5933 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 108,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5879 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 33,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:45:35 | | rssKB=417088 files=39 heapKB=8318 metaKB=37059 cpuMs=3653830 threads=19 peak=25 classes=4418 changes=8242 uptime=2656905 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 785 requests/s, p50 10,4 ms, p99 14,1 ms, slowest 26,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 743 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 74,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5997 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 57,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5833 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 111,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:46:00 | | rssKB=417088 files=39 heapKB=8318 metaKB=37059 cpuMs=3688670 threads=19 peak=25 classes=4418 changes=8322 uptime=2682507 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6090 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 64,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 767 requests/s, p50 10,3 ms, p99 14,2 ms, slowest 65,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 751 requests/s, p50 5,0 ms, p99 9,2 ms, slowest 89,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5930 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 140,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:46:26 | | rssKB=417088 files=39 heapKB=8318 metaKB=37059 cpuMs=3723150 threads=19 peak=25 classes=4418 changes=8402 uptime=2708086 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 785 requests/s, p50 10,2 ms, p99 13,6 ms, slowest 66,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6190 requests/s, p50 2,6 ms, p99 4,0 ms, slowest 65,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 6002 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 97,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 767 requests/s, p50 5,0 ms, p99 8,6 ms, slowest 59,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:46:51 | | rssKB=417088 files=39 heapKB=8318 metaKB=37059 cpuMs=3758270 threads=19 peak=25 classes=4418 changes=8482 uptime=2733701 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 747 requests/s, p50 10,9 ms, p99 14,7 ms, slowest 60,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 727 requests/s, p50 5,5 ms, p99 9,0 ms, slowest 87,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5910 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 50,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5750 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 128,5 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:47:17 | | rssKB=417096 files=39 heapKB=8320 metaKB=37064 cpuMs=3793460 threads=19 peak=25 classes=4418 changes=8562 uptime=2759256 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 772 requests/s, p50 10,4 ms, p99 14,6 ms, slowest 28,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5957 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 103,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 746 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 77,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5883 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 43,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:47:43 | | rssKB=417096 files=39 heapKB=8320 metaKB=37065 cpuMs=3828000 threads=19 peak=25 classes=4418 changes=8642 uptime=2784853 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 776 requests/s, p50 10,3 ms, p99 13,9 ms, slowest 45,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 750 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 41,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6051 requests/s, p50 2,6 ms, p99 4,5 ms, slowest 125,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5933 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 91,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:48:08 | | rssKB=417096 files=39 heapKB=8320 metaKB=37065 cpuMs=3862730 threads=19 peak=25 classes=4418 changes=8722 uptime=2810418 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 762 requests/s, p50 5,0 ms, p99 8,8 ms, slowest 70,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 763 requests/s, p50 10,3 ms, p99 14,1 ms, slowest 88,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5966 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 71,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6108 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 63,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:48:34 | | rssKB=417096 files=39 heapKB=8320 metaKB=37064 cpuMs=3897670 threads=19 peak=25 classes=4418 changes=8802 uptime=2835997 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 772 requests/s, p50 10,4 ms, p99 14,4 ms, slowest 37,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5865 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 82,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 744 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 78,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5946 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 127,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:48:59 | | rssKB=417108 files=39 heapKB=8320 metaKB=37075 cpuMs=3932680 threads=19 peak=25 classes=4418 changes=8882 uptime=2861544 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 738 requests/s, p50 10,8 ms, p99 14,6 ms, slowest 46,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 724 requests/s, p50 5,4 ms, p99 9,4 ms, slowest 77,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5786 requests/s, p50 2,6 ms, p99 5,4 ms, slowest 51,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5740 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 92,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:49:25 | | rssKB=417108 files=39 heapKB=8320 metaKB=37075 cpuMs=3967690 threads=19 peak=25 classes=4418 changes=8962 uptime=2887137 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 723 requests/s, p50 5,4 ms, p99 9,3 ms, slowest 68,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 747 requests/s, p50 10,8 ms, p99 14,5 ms, slowest 40,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5814 requests/s, p50 2,6 ms, p99 4,6 ms, slowest 75,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5784 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 41,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:49:50 | | rssKB=417112 files=39 heapKB=8320 metaKB=37088 cpuMs=4002690 threads=19 peak=25 classes=4418 changes=9042 uptime=2912711 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 733 requests/s, p50 5,4 ms, p99 9,1 ms, slowest 76,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 750 requests/s, p50 10,8 ms, p99 14,3 ms, slowest 68,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5968 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 58,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5773 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 91,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:50:16 | | rssKB=417112 files=39 heapKB=8320 metaKB=37089 cpuMs=4037720 threads=19 peak=25 classes=4418 changes=9122 uptime=2938310 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 757 requests/s, p50 10,4 ms, p99 14,6 ms, slowest 128,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5989 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 48,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5897 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 51,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 742 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 122,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:50:42 | | rssKB=417128 files=39 heapKB=8320 metaKB=37090 cpuMs=4072840 threads=19 peak=25 classes=4418 changes=9202 uptime=2963914 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 737 requests/s, p50 11,0 ms, p99 14,5 ms, slowest 51,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 722 requests/s, p50 5,5 ms, p99 9,1 ms, slowest 131,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5933 requests/s, p50 2,7 ms, p99 4,2 ms, slowest 40,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5746 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 64,5 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:51:07 | | rssKB=417128 files=39 heapKB=8320 metaKB=37090 cpuMs=4107850 threads=19 peak=25 classes=4418 changes=9282 uptime=2989466 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 762 requests/s, p50 10,7 ms, p99 14,4 ms, slowest 27,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5838 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 113,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 727 requests/s, p50 5,2 ms, p99 9,3 ms, slowest 107,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5775 requests/s, p50 2,7 ms, p99 4,8 ms, slowest 63,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:51:33 | | rssKB=417144 files=39 heapKB=8320 metaKB=37103 cpuMs=4142630 threads=19 peak=25 classes=4418 changes=9362 uptime=3015044 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 755 requests/s, p50 10,6 ms, p99 14,1 ms, slowest 57,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5912 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 112,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 745 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 69,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5878 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 56,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:51:58 | | rssKB=417152 files=39 heapKB=8321 metaKB=37106 cpuMs=4177470 threads=19 peak=25 classes=4418 changes=9442 uptime=3040647 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 798 requests/s, p50 10,4 ms, p99 13,7 ms, slowest 45,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 745 requests/s, p50 5,2 ms, p99 8,8 ms, slowest 60,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6029 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 54,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5873 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 170,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:52:24 | | rssKB=417152 files=39 heapKB=8321 metaKB=37108 cpuMs=4212650 threads=19 peak=25 classes=4418 changes=9522 uptime=3066233 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6216 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 59,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 766 requests/s, p50 5,0 ms, p99 8,6 ms, slowest 67,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 797 requests/s, p50 10,0 ms, p99 13,8 ms, slowest 41,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5981 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 77,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:52:49 | | rssKB=417156 files=39 heapKB=8321 metaKB=37113 cpuMs=4247410 threads=19 peak=25 classes=4418 changes=9602 uptime=3091809 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 754 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 40,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 768 requests/s, p50 10,5 ms, p99 14,0 ms, slowest 49,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5925 requests/s, p50 2,7 ms, p99 4,2 ms, slowest 78,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5797 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 111,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:53:15 | | rssKB=417156 files=39 heapKB=8321 metaKB=37122 cpuMs=4282390 threads=19 peak=25 classes=4418 changes=9682 uptime=3117383 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 758 requests/s, p50 10,6 ms, p99 14,1 ms, slowest 56,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5936 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 50,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 732 requests/s, p50 5,2 ms, p99 9,2 ms, slowest 66,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5830 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 84,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:53:41 | | rssKB=417156 files=39 heapKB=8321 metaKB=37128 cpuMs=4317450 threads=19 peak=25 classes=4418 changes=9762 uptime=3142944 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 761 requests/s, p50 10,4 ms, p99 14,2 ms, slowest 81,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6026 requests/s, p50 2,6 ms, p99 4,7 ms, slowest 74,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 742 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 50,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5879 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 68,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:54:06 | | rssKB=417156 files=39 heapKB=8321 metaKB=37133 cpuMs=4352430 threads=19 peak=25 classes=4418 changes=9842 uptime=3168546 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 734 requests/s, p50 5,2 ms, p99 9,0 ms, slowest 46,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 755 requests/s, p50 10,7 ms, p99 14,1 ms, slowest 50,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5840 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 29,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5947 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 37,5 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:54:32 | | rssKB=417164 files=39 heapKB=8321 metaKB=37153 cpuMs=4387620 threads=19 peak=25 classes=4418 changes=9922 uptime=3194125 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 766 requests/s, p50 10,5 ms, p99 14,7 ms, slowest 40,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5902 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 54,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 746 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 79,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6081 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 50,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:54:57 | | rssKB=417184 files=39 heapKB=8321 metaKB=37152 cpuMs=4422410 threads=19 peak=25 classes=4418 changes=10002 uptime=3219723 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=4 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 792 requests/s, p50 10,5 ms, p99 14,7 ms, slowest 23,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 737 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 119,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5954 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 56,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5850 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 90,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:55:23 | | rssKB=417188 files=39 heapKB=8321 metaKB=37161 cpuMs=4457460 threads=19 peak=25 classes=4418 changes=10082 uptime=3245310 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 787 requests/s, p50 10,3 ms, p99 14,5 ms, slowest 29,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 745 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 67,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6017 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 64,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5881 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 73,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:55:49 | | rssKB=417188 files=39 heapKB=8320 metaKB=37166 cpuMs=4492110 threads=19 peak=25 classes=4419 changes=10162 uptime=3270883 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 741 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 33,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 754 requests/s, p50 10,6 ms, p99 14,5 ms, slowest 36,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5880 requests/s, p50 2,7 ms, p99 4,8 ms, slowest 69,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5794 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 62,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:56:14 | | rssKB=417204 files=39 heapKB=8321 metaKB=37197 cpuMs=4526980 threads=19 peak=25 classes=4420 changes=10242 uptime=3296457 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 777 requests/s, p50 10,6 ms, p99 14,5 ms, slowest 34,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 726 requests/s, p50 5,2 ms, p99 9,2 ms, slowest 59,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5947 requests/s, p50 2,7 ms, p99 4,3 ms, slowest 54,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5741 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 83,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:56:40 | | rssKB=417208 files=39 heapKB=8321 metaKB=37197 cpuMs=4561880 threads=19 peak=25 classes=4420 changes=10322 uptime=3322049 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 765 requests/s, p50 10,3 ms, p99 13,9 ms, slowest 42,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5949 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 49,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6146 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 44,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 750 requests/s, p50 5,1 ms, p99 8,8 ms, slowest 203,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:57:05 | | rssKB=417208 files=39 heapKB=8321 metaKB=37199 cpuMs=4596600 threads=19 peak=25 classes=4420 changes=10402 uptime=3347649 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 773 requests/s, p50 10,2 ms, p99 14,8 ms, slowest 40,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 755 requests/s, p50 5,0 ms, p99 8,8 ms, slowest 48,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6054 requests/s, p50 2,6 ms, p99 4,5 ms, slowest 110,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5960 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 67,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:57:31 | | rssKB=417232 files=39 heapKB=8321 metaKB=37194 cpuMs=4631640 threads=19 peak=25 classes=4420 changes=10482 uptime=3373254 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 732 requests/s, p50 11,0 ms, p99 14,6 ms, slowest 47,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5741 requests/s, p50 2,7 ms, p99 5,1 ms, slowest 66,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 720 requests/s, p50 5,5 ms, p99 9,1 ms, slowest 68,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5848 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 93,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:57:56 | | rssKB=417232 files=39 heapKB=8321 metaKB=37194 cpuMs=4666450 threads=19 peak=25 classes=4420 changes=10562 uptime=3398799 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 777 requests/s, p50 10,3 ms, p99 13,8 ms, slowest 63,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 759 requests/s, p50 5,0 ms, p99 8,9 ms, slowest 42,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6122 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 45,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5931 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 65,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:58:22 | | rssKB=417232 files=39 heapKB=8321 metaKB=37197 cpuMs=4701260 threads=19 peak=25 classes=4420 changes=10642 uptime=3424356 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 784 requests/s, p50 10,5 ms, p99 14,6 ms, slowest 31,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5903 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 94,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 730 requests/s, p50 5,2 ms, p99 9,0 ms, slowest 75,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5791 requests/s, p50 2,6 ms, p99 5,1 ms, slowest 74,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:58:48 | | rssKB=417252 files=39 heapKB=8321 metaKB=37204 cpuMs=4736740 threads=19 peak=25 classes=4420 changes=10722 uptime=3449951 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 743 requests/s, p50 10,7 ms, p99 14,4 ms, slowest 76,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 737 requests/s, p50 5,2 ms, p99 9,0 ms, slowest 54,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5881 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 106,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5807 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 58,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:59:13 | | rssKB=417260 files=39 heapKB=8321 metaKB=37191 cpuMs=4771580 threads=19 peak=25 classes=4420 changes=10802 uptime=3475536 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 779 requests/s, p50 10,2 ms, p99 14,1 ms, slowest 65,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 755 requests/s, p50 5,0 ms, p99 8,9 ms, slowest 91,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6193 requests/s, p50 2,6 ms, p99 4,7 ms, slowest 47,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5955 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 145,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 04:59:39 | | rssKB=417260 files=39 heapKB=8321 metaKB=37191 cpuMs=4806190 threads=19 peak=25 classes=4420 changes=10882 uptime=3501082 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 744 requests/s, p50 10,7 ms, p99 14,4 ms, slowest 64,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5893 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 57,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 732 requests/s, p50 5,3 ms, p99 9,1 ms, slowest 35,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5775 requests/s, p50 2,7 ms, p99 5,2 ms, slowest 82,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:00:04 | | rssKB=417260 files=39 heapKB=8321 metaKB=37191 cpuMs=4841160 threads=19 peak=25 classes=4420 changes=10962 uptime=3526677 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 734 requests/s, p50 5,2 ms, p99 9,2 ms, slowest 63,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 748 requests/s, p50 10,7 ms, p99 14,7 ms, slowest 80,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5963 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 38,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5823 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 62,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:00:30 | | rssKB=417268 files=39 heapKB=8321 metaKB=37188 cpuMs=4876240 threads=19 peak=25 classes=4420 changes=11042 uptime=3552260 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 758 requests/s, p50 10,9 ms, p99 14,4 ms, slowest 40,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5684 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 95,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 717 requests/s, p50 5,5 ms, p99 9,3 ms, slowest 102,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5801 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 52,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:00:55 | | rssKB=417268 files=39 heapKB=8321 metaKB=37187 cpuMs=4911100 threads=19 peak=25 classes=4420 changes=11122 uptime=3577823 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 767 requests/s, p50 10,5 ms, p99 14,4 ms, slowest 41,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 737 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 71,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6083 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 72,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5866 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 80,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:01:21 | | rssKB=417268 files=39 heapKB=8321 metaKB=37187 cpuMs=4945990 threads=19 peak=25 classes=4420 changes=11202 uptime=3603415 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 774 requests/s, p50 10,7 ms, p99 14,5 ms, slowest 37,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5837 requests/s, p50 2,6 ms, p99 4,6 ms, slowest 76,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 730 requests/s, p50 5,3 ms, p99 9,1 ms, slowest 82,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5762 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 72,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:01:47 | | rssKB=417284 files=39 heapKB=8321 metaKB=37196 cpuMs=4980840 threads=19 peak=25 classes=4420 changes=11282 uptime=3628961 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 779 requests/s, p50 10,3 ms, p99 13,9 ms, slowest 62,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6145 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 63,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5929 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 84,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 761 requests/s, p50 5,0 ms, p99 8,7 ms, slowest 75,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:02:12 | | rssKB=417284 files=39 heapKB=8321 metaKB=37197 cpuMs=5015540 threads=19 peak=25 classes=4420 changes=11362 uptime=3654565 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 798 requests/s, p50 10,4 ms, p99 14,0 ms, slowest 30,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6027 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 39,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5832 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 102,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 744 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 108,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:02:38 | | rssKB=417284 files=39 heapKB=8321 metaKB=37197 cpuMs=5050590 threads=19 peak=25 classes=4420 changes=11442 uptime=3680180 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 774 requests/s, p50 10,5 ms, p99 14,2 ms, slowest 59,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 742 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 93,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6083 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 68,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5785 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 105,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:03:03 | | rssKB=417284 files=39 heapKB=8321 metaKB=37196 cpuMs=5085440 threads=19 peak=25 classes=4420 changes=11522 uptime=3705777 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 775 requests/s, p50 10,4 ms, p99 14,1 ms, slowest 55,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 740 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 101,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5913 requests/s, p50 2,7 ms, p99 4,8 ms, slowest 63,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5845 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 55,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:03:29 | | rssKB=417284 files=39 heapKB=8321 metaKB=37196 cpuMs=5120350 threads=19 peak=25 classes=4420 changes=11602 uptime=3731325 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 728 requests/s, p50 5,5 ms, p99 9,1 ms, slowest 63,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 748 requests/s, p50 10,8 ms, p99 14,3 ms, slowest 58,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5856 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 89,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5743 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 65,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:03:55 | | rssKB=417284 files=39 heapKB=8321 metaKB=37196 cpuMs=5155490 threads=19 peak=25 classes=4420 changes=11682 uptime=3756912 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 751 requests/s, p50 10,7 ms, p99 14,0 ms, slowest 56,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 734 requests/s, p50 5,3 ms, p99 8,9 ms, slowest 59,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5805 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 40,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5941 requests/s, p50 2,6 ms, p99 4,5 ms, slowest 71,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:04:20 | | rssKB=417284 files=39 heapKB=8321 metaKB=37196 cpuMs=5190370 threads=19 peak=25 classes=4420 changes=11762 uptime=3782539 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 782 requests/s, p50 10,3 ms, p99 14,1 ms, slowest 52,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 761 requests/s, p50 5,0 ms, p99 8,8 ms, slowest 99,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6114 requests/s, p50 2,6 ms, p99 3,9 ms, slowest 118,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5965 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 41,5 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:04:46 | | rssKB=417284 files=39 heapKB=8321 metaKB=37196 cpuMs=5225310 threads=19 peak=25 classes=4420 changes=11842 uptime=3808130 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 786 requests/s, p50 10,5 ms, p99 13,8 ms, slowest 39,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5973 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 130,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 741 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 81,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5869 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 85,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:05:11 | | rssKB=417284 files=39 heapKB=8321 metaKB=37195 cpuMs=5260310 threads=19 peak=25 classes=4420 changes=11922 uptime=3833720 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 792 requests/s, p50 10,3 ms, p99 14,5 ms, slowest 27,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6026 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 54,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 735 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 129,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5843 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 91,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:05:37 | | rssKB=417284 files=39 heapKB=8321 metaKB=37195 cpuMs=5295080 threads=19 peak=25 classes=4420 changes=12002 uptime=3859282 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 772 requests/s, p50 10,5 ms, p99 14,3 ms, slowest 37,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 741 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 110,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6050 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 44,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5848 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 113,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:06:03 | | rssKB=417292 files=39 heapKB=8321 metaKB=37195 cpuMs=5329750 threads=19 peak=25 classes=4420 changes=12082 uptime=3884868 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 782 requests/s, p50 10,3 ms, p99 14,4 ms, slowest 25,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5995 requests/s, p50 2,6 ms, p99 4,6 ms, slowest 82,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 754 requests/s, p50 5,0 ms, p99 8,8 ms, slowest 85,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5898 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 60,8 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:06:28 | | rssKB=417296 files=39 heapKB=8321 metaKB=37191 cpuMs=5364690 threads=19 peak=25 classes=4420 changes=12162 uptime=3910453 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 747 requests/s, p50 10,7 ms, p99 14,5 ms, slowest 55,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5813 requests/s, p50 2,7 ms, p99 5,3 ms, slowest 51,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 731 requests/s, p50 5,2 ms, p99 9,1 ms, slowest 76,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5829 requests/s, p50 2,7 ms, p99 4,8 ms, slowest 63,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:06:54 | | rssKB=417296 files=39 heapKB=8321 metaKB=37191 cpuMs=5399800 threads=19 peak=25 classes=4420 changes=12242 uptime=3936036 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 767 requests/s, p50 10,7 ms, p99 14,3 ms, slowest 41,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5889 requests/s, p50 2,7 ms, p99 4,4 ms, slowest 108,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 733 requests/s, p50 5,3 ms, p99 9,0 ms, slowest 51,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5780 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 98,5 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:07:19 | | rssKB=417296 files=39 heapKB=8321 metaKB=37191 cpuMs=5434940 threads=19 peak=25 classes=4420 changes=12322 uptime=3961600 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 781 requests/s, p50 10,2 ms, p99 14,7 ms, slowest 68,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 759 requests/s, p50 5,0 ms, p99 8,8 ms, slowest 95,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6060 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 55,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5994 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 105,5 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:07:45 | | rssKB=417396 files=39 heapKB=8321 metaKB=37191 cpuMs=5469700 threads=19 peak=25 classes=4420 changes=12402 uptime=3987172 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 720 requests/s, p50 5,5 ms, p99 9,1 ms, slowest 57,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5927 requests/s, p50 2,7 ms, p99 4,2 ms, slowest 43,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 750 requests/s, p50 11,0 ms, p99 14,3 ms, slowest 68,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5726 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 61,1 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:08:10 | | rssKB=417396 files=39 heapKB=8321 metaKB=37191 cpuMs=5504640 threads=19 peak=25 classes=4420 changes=12482 uptime=4012729 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 756 requests/s, p50 10,6 ms, p99 14,1 ms, slowest 64,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6058 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 46,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 739 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 141,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5831 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 84,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:08:36 | | rssKB=417396 files=39 heapKB=8321 metaKB=37191 cpuMs=5539380 threads=19 peak=25 classes=4420 changes=12562 uptime=4038277 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 771 requests/s, p50 10,4 ms, p99 13,9 ms, slowest 81,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6029 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 56,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 750 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 56,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5885 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 90,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:09:02 | | rssKB=417400 files=39 heapKB=8321 metaKB=37191 cpuMs=5574240 threads=19 peak=25 classes=4420 changes=12642 uptime=4063883 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 776 requests/s, p50 10,5 ms, p99 14,1 ms, slowest 53,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 737 requests/s, p50 5,2 ms, p99 9,1 ms, slowest 79,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5982 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 52,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5821 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 62,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:09:27 | | rssKB=417400 files=39 heapKB=8322 metaKB=37191 cpuMs=5609120 threads=19 peak=25 classes=4420 changes=12722 uptime=4089479 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6036 requests/s, p50 2,6 ms, p99 4,1 ms, slowest 53,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 782 requests/s, p50 10,5 ms, p99 14,7 ms, slowest 28,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 749 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 59,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5872 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 53,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:09:53 | | rssKB=417400 files=39 heapKB=8322 metaKB=37191 cpuMs=5644250 threads=19 peak=25 classes=4420 changes=12802 uptime=4115062 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 756 requests/s, p50 10,6 ms, p99 14,2 ms, slowest 69,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 735 requests/s, p50 5,2 ms, p99 9,0 ms, slowest 99,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5969 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 42,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5751 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 91,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:10:18 | | rssKB=417440 files=39 heapKB=8322 metaKB=37191 cpuMs=5679050 threads=19 peak=25 classes=4420 changes=12882 uptime=4140652 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 785 requests/s, p50 10,3 ms, p99 13,8 ms, slowest 40,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5996 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 88,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 755 requests/s, p50 5,1 ms, p99 8,8 ms, slowest 41,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5917 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 84,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:10:44 | | rssKB=417440 files=39 heapKB=8322 metaKB=37193 cpuMs=5713810 threads=19 peak=25 classes=4420 changes=12962 uptime=4166243 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 776 requests/s, p50 10,4 ms, p99 14,4 ms, slowest 23,1 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5918 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 147,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 743 requests/s, p50 5,1 ms, p99 9,2 ms, slowest 53,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5835 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 72,5 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:11:09 | | rssKB=417440 files=39 heapKB=8322 metaKB=37193 cpuMs=5748300 threads=19 peak=25 classes=4420 changes=13042 uptime=4191833 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 806 requests/s, p50 10,1 ms, p99 13,8 ms, slowest 46,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 758 requests/s, p50 5,0 ms, p99 8,6 ms, slowest 91,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5957 requests/s, p50 2,6 ms, p99 5,1 ms, slowest 90,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5928 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 99,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:11:35 | | rssKB=417452 files=39 heapKB=8322 metaKB=37199 cpuMs=5783310 threads=19 peak=25 classes=4420 changes=13122 uptime=4217475 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 756 requests/s, p50 10,4 ms, p99 13,9 ms, slowest 109,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6044 requests/s, p50 2,6 ms, p99 4,7 ms, slowest 45,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 746 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 119,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5945 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 46,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:12:01 | | rssKB=417452 files=39 heapKB=8321 metaKB=37199 cpuMs=5818320 threads=19 peak=25 classes=4420 changes=13202 uptime=4243083 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 751 requests/s, p50 10,9 ms, p99 14,8 ms, slowest 63,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 727 requests/s, p50 5,4 ms, p99 9,1 ms, slowest 64,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5809 requests/s, p50 2,7 ms, p99 4,4 ms, slowest 61,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5751 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 50,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:12:26 | | rssKB=417452 files=39 heapKB=8321 metaKB=37199 cpuMs=5853110 threads=19 peak=25 classes=4420 changes=13282 uptime=4268638 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5942 requests/s, p50 2,6 ms, p99 4,7 ms, slowest 57,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 759 requests/s, p50 10,5 ms, p99 14,2 ms, slowest 93,7 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 741 requests/s, p50 5,1 ms, p99 8,8 ms, slowest 78,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5886 requests/s, p50 2,7 ms, p99 4,9 ms, slowest 36,6 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:12:52 | | rssKB=417484 files=39 heapKB=8321 metaKB=37225 cpuMs=5888400 threads=19 peak=25 classes=4420 changes=13362 uptime=4294183 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 786 requests/s, p50 10,3 ms, p99 14,2 ms, slowest 37,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5943 requests/s, p50 2,6 ms, p99 4,5 ms, slowest 82,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 742 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 67,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5854 requests/s, p50 2,7 ms, p99 5,2 ms, slowest 73,7 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:13:17 | | rssKB=417488 files=39 heapKB=8322 metaKB=37225 cpuMs=5923450 threads=19 peak=25 classes=4420 changes=13442 uptime=4319791 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 749 requests/s, p50 10,6 ms, p99 14,3 ms, slowest 117,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5863 requests/s, p50 2,6 ms, p99 5,0 ms, slowest 66,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 746 requests/s, p50 5,1 ms, p99 9,0 ms, slowest 54,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5942 requests/s, p50 2,6 ms, p99 4,8 ms, slowest 60,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:13:43 | | rssKB=417496 files=39 heapKB=8322 metaKB=37226 cpuMs=5958350 threads=19 peak=25 classes=4420 changes=13522 uptime=4345356 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 786 requests/s, p50 10,3 ms, p99 14,2 ms, slowest 45,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6034 requests/s, p50 2,6 ms, p99 4,2 ms, slowest 65,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 747 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 62,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5857 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 128,4 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:14:09 | | rssKB=417496 files=39 heapKB=8321 metaKB=37226 cpuMs=5992980 threads=19 peak=25 classes=4420 changes=13602 uptime=4370912 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 761 requests/s, p50 10,5 ms, p99 14,0 ms, slowest 94,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6073 requests/s, p50 2,6 ms, p99 4,5 ms, slowest 41,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 741 requests/s, p50 5,1 ms, p99 8,9 ms, slowest 82,4 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5897 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 49,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:14:34 | | rssKB=417500 files=39 heapKB=8322 metaKB=37226 cpuMs=6027930 threads=19 peak=25 classes=4420 changes=13682 uptime=4396506 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 739 requests/s, p50 10,8 ms, p99 15,5 ms, slowest 77,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 736 requests/s, p50 5,2 ms, p99 9,2 ms, slowest 70,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 6000 requests/s, p50 2,6 ms, p99 4,4 ms, slowest 34,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5782 requests/s, p50 2,7 ms, p99 5,1 ms, slowest 73,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:15:00 | | rssKB=417504 files=39 heapKB=8322 metaKB=37226 cpuMs=6063120 threads=19 peak=25 classes=4420 changes=13762 uptime=4422054 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 751 requests/s, p50 10,8 ms, p99 14,7 ms, slowest 56,3 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5890 requests/s, p50 2,6 ms, p99 4,5 ms, slowest 52,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 717 requests/s, p50 5,3 ms, p99 9,5 ms, slowest 104,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5718 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 80,2 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:15:25 | | rssKB=417504 files=39 heapKB=8322 metaKB=37226 cpuMs=6097770 threads=19 peak=25 classes=4420 changes=13842 uptime=4447627 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=3 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 738 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 46,8 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/upload, 8 connections: 767 requests/s, p50 10,6 ms, p99 14,7 ms, slowest 71,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5908 requests/s, p50 2,6 ms, p99 4,3 ms, slowest 89,9 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5798 requests/s, p50 2,7 ms, p99 5,0 ms, slowest 78,0 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:15:51 | | rssKB=417504 files=39 heapKB=8321 metaKB=37224 cpuMs=6132590 threads=19 peak=25 classes=4420 changes=13922 uptime=4473214 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 761 requests/s, p50 10,4 ms, p99 14,8 ms, slowest 38,2 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5947 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 41,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5957 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 78,0 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 751 requests/s, p50 5,0 ms, p99 9,0 ms, slowest 106,3 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:16:16 | | rssKB=417504 files=39 heapKB=8322 metaKB=37224 cpuMs=6167360 threads=19 peak=25 classes=4420 changes=14002 uptime=4498766 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | load | | /perf/upload, 8 connections: 770 requests/s, p50 10,3 ms, p99 14,2 ms, slowest 67,6 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/hello/x?q=1, 16 connections: 5963 requests/s, p50 2,6 ms, p99 4,7 ms, slowest 114,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/events?count=100, 16 connections: 5903 requests/s, p50 2,6 ms, p99 4,9 ms, slowest 84,5 ms, 503: 0, errors: 0 
+sjrws-netty | load | | /perf/large?kb=1024, 4 connections: 745 requests/s, p50 5,1 ms, p99 9,1 ms, slowest 111,9 ms, 503: 0, errors: 0 
+sjrws-netty | turn at 05:16:42 | | rssKB=417504 files=39 heapKB=8324 metaKB=37224 cpuMs=6202160 threads=19 peak=25 classes=4420 changes=14082 uptime=4524354 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | end | | rssKB=417504 files=39 heapKB=8326 metaKB=37224 cpuMs=6202200 threads=19 peak=25 classes=4420 changes=14082 uptime=4524387 churn: changes=80 runtimeChanges=80 lagMs: median=1 p90=1 max=2 notSeenIn20000ms=0
+sjrws-netty | release | | before stop heapKB=8320 threads=19 files=38 sockets=2
+sjrws-netty | release | | all bundles stopped in 29 ms, slowest perf.app with 18 ms
+sjrws-netty | release | | after stop heapKB=7531 threads=15 files=35 sockets=1
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-1
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-2
+sjrws-netty | release | | thread left: FelixStartLevel
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-4
+sjrws-netty | release | | thread left: main
+sjrws-netty | release | | thread left: VirtualThread-unblocker
+sjrws-netty | release | | thread left: ForkJoinPool-1-delayScheduler
+sjrws-netty | release | | thread left: FelixDispatchQueue
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-3
+sjrws-netty | release | | thread left: Common-Cleaner
+sjrws-netty | release | | thread left: FelixFrameworkWiring

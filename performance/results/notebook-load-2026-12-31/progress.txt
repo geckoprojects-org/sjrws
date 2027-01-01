@@ -1,0 +1,31 @@
+2026-12-31T23:05:00+01:00 begin, 0cdf48a
+2026-12-31T23:05:00+01:00 matrix round 1 sjrws-servlet
+2026-12-31T23:07:37+01:00 matrix round 1 jersey-servlet
+2026-12-31T23:10:15+01:00 matrix round 1 sjrws-jdk
+2026-12-31T23:12:51+01:00 matrix round 1 sjrws-jetty
+2026-12-31T23:15:28+01:00 matrix round 1 sjrws-netty
+2026-12-31T23:18:05+01:00 matrix round 2 sjrws-netty
+2026-12-31T23:20:41+01:00 matrix round 2 sjrws-jetty
+2026-12-31T23:23:18+01:00 matrix round 2 sjrws-jdk
+2026-12-31T23:25:54+01:00 matrix round 2 jersey-servlet
+2026-12-31T23:28:31+01:00 matrix round 2 sjrws-servlet
+2026-12-31T23:31:08+01:00 matrix round 3 sjrws-jdk
+2026-12-31T23:33:44+01:00 matrix round 3 jersey-servlet
+2026-12-31T23:36:21+01:00 matrix round 3 sjrws-netty
+2026-12-31T23:38:57+01:00 matrix round 3 sjrws-servlet
+2026-12-31T23:41:34+01:00 matrix round 3 sjrws-jetty
+2026-12-31T23:44:11+01:00 inject sjrws-jdk
+2026-12-31T23:46:12+01:00 inject sjrws-servlet
+2026-12-31T23:48:14+01:00 inject sjrws-netty
+2026-12-31T23:50:16+01:00 issue 28: cores 8-15, delay 100000, 8 240 0 true
+2026-12-31T23:54:16+01:00 issue 28: cores 8-15, delay 20000, 8 240 0 true
+2026-12-31T23:58:17+01:00 issue 28: cores 8-9, delay 100000, 8 240 0 true
+2027-01-01T00:02:18+01:00 issue 28: cores 8, delay 50000, 4 240 0 true
+2027-01-01T00:06:18+01:00 issue 28: cores 8-15, delay 100000, 64 240 0 true
+2027-01-01T00:10:19+01:00 issue 28: cores 8-9, delay 100000, 32 240 5 true
+2027-01-01T00:14:20+01:00 soak sjrws-jdk
+2027-01-01T01:29:57+01:00 soak sjrws-servlet
+2027-01-01T02:45:37+01:00 soak jersey-servlet
+2027-01-01T04:01:16+01:00 soak sjrws-netty
+2027-01-01T05:16:50+01:00 soak sjrws-jetty
+2027-01-01T06:32:29+01:00 end
