@@ -1,0 +1,24 @@
+resources registered
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by io.netty.util.internal.NativeLibraryUtil in an unnamed module (file:/opt/git/osgi-rest-small/workspace/performance/target/matrix/sjrws-netty/netty-common-4.2.22.Final.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Dez. 31, 2026 11:15:31 PM org.gecko.sjrws.whiteboard.Server start
+INFORMATION: The whiteboard is available at http://localhost:18095/
+Dez. 31, 2026 11:15:31 PM org.gecko.sjrws.whiteboard.Server start
+INFORMATION: It can only be reached from this computer or container. For access from the network, set sjrws.host=0.0.0.0
+released: before stop heapKB=9096 threads=19 files=38 sockets=2
+released: all bundles stopped in 79 ms, slowest perf.app with 62 ms
+released: after stop heapKB=8059 threads=15 files=35 sockets=1
+released: thread left: ForkJoinPool-1-worker-4
+released: thread left: ForkJoinPool-1-delayScheduler
+released: thread left: ForkJoinPool-1-worker-2
+released: thread left: Common-Cleaner
+released: thread left: main
+released: thread left: ForkJoinPool-1-worker-3
+released: thread left: FelixDispatchQueue
+released: thread left: VirtualThread-unblocker
+released: thread left: FelixStartLevel
+released: thread left: FelixFrameworkWiring
+released: thread left: ForkJoinPool-1-worker-1

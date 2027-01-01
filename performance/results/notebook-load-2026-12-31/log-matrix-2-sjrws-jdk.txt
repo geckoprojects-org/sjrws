@@ -1,0 +1,21 @@
+resources registered
+Dez. 31, 2026 11:23:20 PM org.gecko.sjrws.whiteboard.Server start
+INFORMATION: The whiteboard is available at http://localhost:18095/
+Dez. 31, 2026 11:23:20 PM org.gecko.sjrws.whiteboard.Server start
+INFORMATION: It can only be reached from this computer or container. For access from the network, set sjrws.host=0.0.0.0
+released: before stop heapKB=7279 threads=23 files=32 sockets=2
+released: all bundles stopped in 88 ms, slowest perf.app with 77 ms
+released: after stop heapKB=6509 threads=17 files=29 sockets=1
+released: thread left: ForkJoinPool-1-worker-1
+released: thread left: FelixFrameworkWiring
+released: thread left: FelixStartLevel
+released: thread left: ForkJoinPool-1-worker-3
+released: thread left: MasterPoller
+released: thread left: main
+released: thread left: ForkJoinPool-1-delayScheduler
+released: thread left: Common-Cleaner
+released: thread left: ForkJoinPool-1-worker-2
+released: thread left: VirtualThread-unblocker
+released: thread left: ForkJoinPool-1-worker-4
+released: thread left: ForkJoinPool.commonPool-delayScheduler
+released: thread left: FelixDispatchQueue

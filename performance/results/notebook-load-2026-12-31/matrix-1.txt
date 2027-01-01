@@ -1,0 +1,160 @@
+# 2026-12-31T23:05:02+01:00 x86_64, server on cores 8-11, load on 12-15, -Xmx512m, 8 s each, load average 0.51 0.19 0.16
+sjrws-servlet | start | | rssKB=389812 files=39 heapKB=11139 metaKB=35495 cpuMs=30400 threads=53 peak=55 classes=4956 changes=2 uptime=9652 churn: null
+sjrws-servlet | small response | 1 | 11011 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 26,9 ms, 503: 0, errors: 0  | server cpuMs=6420
+sjrws-servlet | request of 200 KB | 1 | 4963 requests/s, p50 0,2 ms, p99 0,3 ms, slowest 9,8 ms, 503: 0, errors: 0  | server cpuMs=6730
+sjrws-servlet | response of 1 MB | 1 | 1374 requests/s, p50 0,5 ms, p99 1,5 ms, slowest 16,4 ms, 503: 0, errors: 0  | server cpuMs=8410
+sjrws-servlet | stream of 100 events | 1 | 2661 requests/s, p50 0,4 ms, p99 0,6 ms, slowest 22,5 ms, 503: 0, errors: 0  | server cpuMs=8730
+sjrws-servlet | small response | 16 | 150251 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 36,3 ms, 503: 0, errors: 0  | server cpuMs=26090
+sjrws-servlet | request of 200 KB | 16 | 49542 requests/s, p50 0,3 ms, p99 0,7 ms, slowest 30,8 ms, 503: 0, errors: 0  | server cpuMs=24530
+sjrws-servlet | response of 1 MB | 16 | 5308 requests/s, p50 2,7 ms, p99 5,3 ms, slowest 34,1 ms, 503: 0, errors: 0  | server cpuMs=21380
+sjrws-servlet | stream of 100 events | 16 | 11429 requests/s, p50 1,3 ms, p99 4,3 ms, slowest 36,3 ms, 503: 0, errors: 0  | server cpuMs=30010
+sjrws-servlet | small response | 200 | 135519 requests/s, p50 1,2 ms, p99 5,2 ms, slowest 93,9 ms, 503: 0, errors: 0  | server cpuMs=25010
+sjrws-servlet | request of 200 KB | 200 | 46437 requests/s, p50 3,4 ms, p99 9,5 ms, slowest 97,9 ms, 503: 0, errors: 0  | server cpuMs=24390
+sjrws-servlet | response of 1 MB | 200 | 5712 requests/s, p50 34,3 ms, p99 53,5 ms, slowest 234,0 ms, 503: 0, errors: 0  | server cpuMs=21650
+sjrws-servlet | stream of 100 events | 200 | 12141 requests/s, p50 14,4 ms, p99 68,0 ms, slowest 326,1 ms, 503: 0, errors: 0  | server cpuMs=31360
+sjrws-servlet | small response | 2000 | 112444 requests/s, p50 15,3 ms, p99 69,3 ms, slowest 440,7 ms, 503: 0, errors: 0  | server cpuMs=24880
+sjrws-servlet | request of 200 KB | 2000 | 44633 requests/s, p50 34,7 ms, p99 91,6 ms, slowest 597,1 ms, 503: 0, errors: 0  | server cpuMs=25720
+sjrws-servlet | response of 1 MB | 2000 | 6453 requests/s, p50 276,9 ms, p99 767,1 ms, slowest 1178,7 ms, 503: 0, errors: 0  | server cpuMs=24500
+sjrws-servlet | stream of 100 events | 2000 | 12741 requests/s, p50 153,0 ms, p99 370,3 ms, slowest 1547,6 ms, 503: 0, errors: 0  | server cpuMs=31530
+sjrws-servlet | end | | rssKB=477472 files=39 heapKB=12374 metaKB=33946 cpuMs=371880 threads=215 peak=215 classes=5019 changes=2 uptime=146900 churn: null
+sjrws-servlet | release | | before stop heapKB=12375 threads=215 files=38 sockets=2
+sjrws-servlet | release | | all bundles stopped in 106 ms, slowest perf.app with 76 ms
+sjrws-servlet | release | | after stop heapKB=10343 threads=12 files=33 sockets=1
+sjrws-servlet | release | | thread left: VirtualThread-unblocker
+sjrws-servlet | release | | thread left: FelixFrameworkWiring
+sjrws-servlet | release | | thread left: FelixStartLevel
+sjrws-servlet | release | | thread left: ForkJoinPool-1-worker-3
+sjrws-servlet | release | | thread left: Common-Cleaner
+sjrws-servlet | release | | thread left: ForkJoinPool.commonPool-delayScheduler
+sjrws-servlet | release | | thread left: main
+sjrws-servlet | release | | thread left: FelixDispatchQueue
+# 2026-12-31T23:07:39+01:00 x86_64, server on cores 8-11, load on 12-15, -Xmx512m, 8 s each, load average 27.71 9.20 3.37
+jersey-servlet | start | | rssKB=415160 files=58 heapKB=13696 metaKB=41836 cpuMs=33010 threads=53 peak=54 classes=5815 changes=2 uptime=9691 churn: null
+jersey-servlet | small response | 1 | 9213 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 21,4 ms, 503: 0, errors: 0  | server cpuMs=7230
+jersey-servlet | request of 200 KB | 1 | 5004 requests/s, p50 0,2 ms, p99 0,3 ms, slowest 8,2 ms, 503: 0, errors: 0  | server cpuMs=7680
+jersey-servlet | response of 1 MB | 1 | 1413 requests/s, p50 0,5 ms, p99 1,5 ms, slowest 15,1 ms, 503: 0, errors: 0  | server cpuMs=9100
+jersey-servlet | stream of 100 events | 1 | 1975 requests/s, p50 0,5 ms, p99 1,0 ms, slowest 20,0 ms, 503: 0, errors: 0  | server cpuMs=9130
+jersey-servlet | small response | 16 | 114095 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 56,8 ms, 503: 0, errors: 0  | server cpuMs=27880
+jersey-servlet | request of 200 KB | 16 | 47110 requests/s, p50 0,3 ms, p99 1,0 ms, slowest 34,1 ms, 503: 0, errors: 0  | server cpuMs=26880
+jersey-servlet | response of 1 MB | 16 | 5758 requests/s, p50 2,6 ms, p99 5,5 ms, slowest 75,7 ms, 503: 0, errors: 0  | server cpuMs=23270
+jersey-servlet | stream of 100 events | 16 | 7948 requests/s, p50 1,8 ms, p99 6,0 ms, slowest 33,6 ms, 503: 0, errors: 0  | server cpuMs=29700
+jersey-servlet | small response | 200 | 126908 requests/s, p50 1,4 ms, p99 5,0 ms, slowest 128,2 ms, 503: 0, errors: 0  | server cpuMs=28790
+jersey-servlet | request of 200 KB | 200 | 45761 requests/s, p50 3,6 ms, p99 9,9 ms, slowest 79,1 ms, 503: 0, errors: 0  | server cpuMs=27950
+jersey-servlet | response of 1 MB | 200 | 5608 requests/s, p50 35,2 ms, p99 50,9 ms, slowest 129,1 ms, 503: 0, errors: 0  | server cpuMs=22260
+jersey-servlet | stream of 100 events | 200 | 7919 requests/s, p50 20,9 ms, p99 112,3 ms, slowest 384,3 ms, 503: 0, errors: 0  | server cpuMs=31090
+jersey-servlet | small response | 2000 | 116880 requests/s, p50 16,4 ms, p99 51,6 ms, slowest 511,1 ms, 503: 0, errors: 0  | server cpuMs=28460
+jersey-servlet | request of 200 KB | 2000 | 41532 requests/s, p50 39,3 ms, p99 85,7 ms, slowest 614,8 ms, 503: 0, errors: 0  | server cpuMs=28800
+jersey-servlet | response of 1 MB | 2000 | 5982 requests/s, p50 281,4 ms, p99 760,1 ms, slowest 1285,5 ms, 503: 0, errors: 0  | server cpuMs=24150
+jersey-servlet | stream of 100 events | 2000 | 8171 requests/s, p50 231,2 ms, p99 627,6 ms, slowest 1159,7 ms, 503: 0, errors: 0  | server cpuMs=31720
+jersey-servlet | end | | rssKB=520872 files=58 heapKB=15222 metaKB=40308 cpuMs=397230 threads=214 peak=214 classes=5889 changes=2 uptime=147197 churn: null
+jersey-servlet | release | | before stop heapKB=15215 threads=214 files=57 sockets=2
+jersey-servlet | release | | all bundles stopped in 52 ms, slowest org.glassfish.hk2.osgi-resource-locator with 25 ms
+jersey-servlet | release | | after stop heapKB=11979 threads=9 files=52 sockets=1
+jersey-servlet | release | | thread left: FelixStartLevel
+jersey-servlet | release | | thread left: FelixDispatchQueue
+jersey-servlet | release | | thread left: FelixFrameworkWiring
+jersey-servlet | release | | thread left: Common-Cleaner
+jersey-servlet | release | | thread left: main
+# 2026-12-31T23:10:16+01:00 x86_64, server on cores 8-11, load on 12-15, -Xmx512m, 8 s each, load average 18.50 11.48 5.04
+sjrws-jdk | start | | rssKB=469336 files=27 heapKB=6968 metaKB=22584 cpuMs=27390 threads=25 peak=26 classes=3645 changes=2 uptime=9082 churn: null
+sjrws-jdk | small response | 1 | 12453 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 14,1 ms, 503: 0, errors: 0  | server cpuMs=6020
+sjrws-jdk | request of 200 KB | 1 | 5227 requests/s, p50 0,2 ms, p99 0,3 ms, slowest 8,3 ms, 503: 0, errors: 0  | server cpuMs=6170
+sjrws-jdk | response of 1 MB | 1 | 983 requests/s, p50 0,8 ms, p99 2,0 ms, slowest 15,2 ms, 503: 0, errors: 0  | server cpuMs=8120
+sjrws-jdk | stream of 100 events | 1 | 3095 requests/s, p50 0,3 ms, p99 0,6 ms, slowest 11,9 ms, 503: 0, errors: 0  | server cpuMs=8360
+sjrws-jdk | small response | 16 | 148412 requests/s, p50 0,1 ms, p99 0,3 ms, slowest 47,9 ms, 503: 0, errors: 0  | server cpuMs=24430
+sjrws-jdk | request of 200 KB | 16 | 50252 requests/s, p50 0,3 ms, p99 0,7 ms, slowest 72,6 ms, 503: 0, errors: 0  | server cpuMs=25020
+sjrws-jdk | response of 1 MB | 16 | 4933 requests/s, p50 2,9 ms, p99 7,1 ms, slowest 66,0 ms, 503: 0, errors: 0  | server cpuMs=28530
+sjrws-jdk | stream of 100 events | 16 | 13677 requests/s, p50 1,1 ms, p99 3,0 ms, slowest 53,0 ms, 503: 0, errors: 0  | server cpuMs=30010
+sjrws-jdk | small response | 200 | 137654 requests/s, p50 1,2 ms, p99 4,6 ms, slowest 115,1 ms, 503: 0, errors: 0  | server cpuMs=23780
+sjrws-jdk | request of 200 KB | 200 | 46952 requests/s, p50 3,4 ms, p99 8,7 ms, slowest 120,4 ms, 503: 0, errors: 0  | server cpuMs=24120
+sjrws-jdk | response of 1 MB | 200 | 4784 requests/s, p50 38,8 ms, p99 73,7 ms, slowest 152,5 ms, 503: 0, errors: 0  | server cpuMs=29100
+sjrws-jdk | stream of 100 events | 200 | 14190 requests/s, p50 13,7 ms, p99 25,3 ms, slowest 219,2 ms, 503: 0, errors: 0  | server cpuMs=30290
+sjrws-jdk | small response | 2000 | 117346 requests/s, p50 14,7 ms, p99 43,2 ms, slowest 370,0 ms, 503: 0, errors: 0  | server cpuMs=22740
+sjrws-jdk | request of 200 KB | 2000 | 44480 requests/s, p50 33,8 ms, p99 118,8 ms, slowest 558,4 ms, 503: 0, errors: 0  | server cpuMs=24360
+sjrws-jdk | response of 1 MB | 2000 | 5863 requests/s, p50 244,7 ms, p99 734,2 ms, slowest 996,6 ms, 503: 0, errors: 0  | server cpuMs=24740
+sjrws-jdk | stream of 100 events | 2000 | 13674 requests/s, p50 129,7 ms, p99 498,4 ms, slowest 1104,2 ms, 503: 0, errors: 0  | server cpuMs=29230
+sjrws-jdk | end | | rssKB=495300 files=33 heapKB=7245 metaKB=24121 cpuMs=372480 threads=23 peak=27 classes=3720 changes=2 uptime=146480 churn: null
+sjrws-jdk | release | | before stop heapKB=7219 threads=23 files=32 sockets=2
+sjrws-jdk | release | | all bundles stopped in 76 ms, slowest perf.app with 63 ms
+sjrws-jdk | release | | after stop heapKB=6477 threads=17 files=29 sockets=1
+sjrws-jdk | release | | thread left: FelixFrameworkWiring
+sjrws-jdk | release | | thread left: Common-Cleaner
+sjrws-jdk | release | | thread left: ForkJoinPool-1-worker-1
+sjrws-jdk | release | | thread left: MasterPoller
+sjrws-jdk | release | | thread left: ForkJoinPool.commonPool-delayScheduler
+sjrws-jdk | release | | thread left: ForkJoinPool-1-delayScheduler
+sjrws-jdk | release | | thread left: main
+sjrws-jdk | release | | thread left: VirtualThread-unblocker
+sjrws-jdk | release | | thread left: ForkJoinPool-1-worker-3
+sjrws-jdk | release | | thread left: FelixStartLevel
+sjrws-jdk | release | | thread left: FelixDispatchQueue
+sjrws-jdk | release | | thread left: ForkJoinPool-1-worker-2
+sjrws-jdk | release | | thread left: ForkJoinPool-1-worker-4
+# 2026-12-31T23:12:53+01:00 x86_64, server on cores 8-11, load on 12-15, -Xmx512m, 8 s each, load average 8.50 9.69 5.36
+sjrws-jetty | start | | rssKB=471244 files=51 heapKB=9239 metaKB=29226 cpuMs=28160 threads=25 peak=26 classes=4267 changes=2 uptime=9380 churn: null
+sjrws-jetty | small response | 1 | 13750 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 21,8 ms, 503: 0, errors: 0  | server cpuMs=7080
+sjrws-jetty | request of 200 KB | 1 | 5806 requests/s, p50 0,2 ms, p99 0,3 ms, slowest 8,5 ms, 503: 0, errors: 0  | server cpuMs=7540
+sjrws-jetty | response of 1 MB | 1 | 1344 requests/s, p50 0,7 ms, p99 1,5 ms, slowest 15,0 ms, 503: 0, errors: 0  | server cpuMs=8440
+sjrws-jetty | stream of 100 events | 1 | 2582 requests/s, p50 0,4 ms, p99 0,7 ms, slowest 21,4 ms, 503: 0, errors: 0  | server cpuMs=8930
+sjrws-jetty | small response | 16 | 148584 requests/s, p50 0,1 ms, p99 0,3 ms, slowest 16,2 ms, 503: 0, errors: 0  | server cpuMs=23820
+sjrws-jetty | request of 200 KB | 16 | 50307 requests/s, p50 0,2 ms, p99 0,7 ms, slowest 36,6 ms, 503: 0, errors: 0  | server cpuMs=24110
+sjrws-jetty | response of 1 MB | 16 | 5521 requests/s, p50 2,8 ms, p99 5,7 ms, slowest 35,9 ms, 503: 0, errors: 0  | server cpuMs=20910
+sjrws-jetty | stream of 100 events | 16 | 10761 requests/s, p50 1,4 ms, p99 3,7 ms, slowest 19,0 ms, 503: 0, errors: 0  | server cpuMs=30560
+sjrws-jetty | small response | 200 | 140961 requests/s, p50 1,2 ms, p99 4,4 ms, slowest 164,9 ms, 503: 0, errors: 0  | server cpuMs=23500
+sjrws-jetty | request of 200 KB | 200 | 47068 requests/s, p50 3,3 ms, p99 9,6 ms, slowest 134,1 ms, 503: 0, errors: 0  | server cpuMs=23360
+sjrws-jetty | response of 1 MB | 200 | 6211 requests/s, p50 30,8 ms, p99 50,6 ms, slowest 155,7 ms, 503: 0, errors: 0  | server cpuMs=21620
+sjrws-jetty | stream of 100 events | 200 | 11005 requests/s, p50 16,9 ms, p99 46,4 ms, slowest 97,0 ms, 503: 0, errors: 0  | server cpuMs=30940
+sjrws-jetty | small response | 2000 | 128822 requests/s, p50 14,5 ms, p99 35,5 ms, slowest 303,1 ms, 503: 0, errors: 0  | server cpuMs=23770
+sjrws-jetty | request of 200 KB | 2000 | 43763 requests/s, p50 33,3 ms, p99 117,1 ms, slowest 611,9 ms, 503: 0, errors: 0  | server cpuMs=23760
+sjrws-jetty | response of 1 MB | 2000 | 5944 requests/s, p50 279,6 ms, p99 818,0 ms, slowest 1378,7 ms, 503: 0, errors: 0  | server cpuMs=28670
+sjrws-jetty | stream of 100 events | 2000 | 12424 requests/s, p50 132,4 ms, p99 445,1 ms, slowest 709,0 ms, 503: 0, errors: 0  | server cpuMs=30110
+sjrws-jetty | end | | rssKB=426988 files=51 heapKB=10061 metaKB=31475 cpuMs=365380 threads=22 peak=26 classes=4324 changes=2 uptime=146782 churn: null
+sjrws-jetty | release | | before stop heapKB=10060 threads=22 files=50 sockets=2
+sjrws-jetty | release | | all bundles stopped in 77 ms, slowest perf.app with 61 ms
+sjrws-jetty | release | | after stop heapKB=8884 threads=17 files=47 sockets=1
+sjrws-jetty | release | | thread left: MasterPoller
+sjrws-jetty | release | | thread left: ForkJoinPool-1-delayScheduler
+sjrws-jetty | release | | thread left: FelixDispatchQueue
+sjrws-jetty | release | | thread left: VirtualThread-unblocker
+sjrws-jetty | release | | thread left: ForkJoinPool-1-worker-2
+sjrws-jetty | release | | thread left: Common-Cleaner
+sjrws-jetty | release | | thread left: main
+sjrws-jetty | release | | thread left: ForkJoinPool-1-worker-3
+sjrws-jetty | release | | thread left: ForkJoinPool-1-worker-4
+sjrws-jetty | release | | thread left: FelixFrameworkWiring
+sjrws-jetty | release | | thread left: ForkJoinPool.commonPool-delayScheduler
+sjrws-jetty | release | | thread left: ForkJoinPool-1-worker-1
+sjrws-jetty | release | | thread left: FelixStartLevel
+# 2026-12-31T23:15:30+01:00 x86_64, server on cores 8-11, load on 12-15, -Xmx512m, 8 s each, load average 6.26 8.22 5.46
+sjrws-netty | start | | rssKB=487440 files=39 heapKB=8301 metaKB=29143 cpuMs=20120 threads=22 peak=23 classes=4283 changes=2 uptime=9192 churn: null
+sjrws-netty | small response | 1 | 9527 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 26,0 ms, 503: 0, errors: 0  | server cpuMs=5690
+sjrws-netty | request of 200 KB | 1 | 2896 requests/s, p50 0,3 ms, p99 0,8 ms, slowest 33,9 ms, 503: 0, errors: 0  | server cpuMs=8620
+sjrws-netty | response of 1 MB | 1 | 1604 requests/s, p50 0,5 ms, p99 1,6 ms, slowest 18,7 ms, 503: 0, errors: 0  | server cpuMs=11220
+sjrws-netty | stream of 100 events | 1 | 4520 requests/s, p50 0,2 ms, p99 0,4 ms, slowest 29,0 ms, 503: 0, errors: 0  | server cpuMs=9650
+sjrws-netty | small response | 16 | 106037 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 51,3 ms, 503: 0, errors: 0  | server cpuMs=15150
+sjrws-netty | request of 200 KB | 16 | 15531 requests/s, p50 1,0 ms, p99 1,8 ms, slowest 20,0 ms, 503: 0, errors: 0  | server cpuMs=23380
+sjrws-netty | response of 1 MB | 16 | 3449 requests/s, p50 4,5 ms, p99 9,1 ms, slowest 62,1 ms, 503: 0, errors: 0  | server cpuMs=15130
+sjrws-netty | stream of 100 events | 16 | 9284 requests/s, p50 1,6 ms, p99 3,4 ms, slowest 37,4 ms, 503: 0, errors: 0  | server cpuMs=12970
+sjrws-netty | small response | 200 | 103941 requests/s, p50 1,7 ms, p99 5,4 ms, slowest 79,1 ms, 503: 0, errors: 0  | server cpuMs=12680
+sjrws-netty | request of 200 KB | 200 | 15781 requests/s, p50 12,5 ms, p99 18,2 ms, slowest 73,1 ms, 503: 0, errors: 0  | server cpuMs=24570
+sjrws-netty | response of 1 MB | 200 | 3030 requests/s, p50 63,9 ms, p99 129,3 ms, slowest 215,3 ms, 503: 0, errors: 0  | server cpuMs=15130
+sjrws-netty | stream of 100 events | 200 | 8259 requests/s, p50 22,8 ms, p99 36,9 ms, slowest 91,3 ms, 503: 0, errors: 0  | server cpuMs=13280
+sjrws-netty | small response | 2000 | 80786 requests/s, p50 20,8 ms, p99 45,7 ms, slowest 233,6 ms, 503: 0, errors: 0  | server cpuMs=11890
+sjrws-netty | request of 200 KB | 2000 | 12093 requests/s, p50 149,3 ms, p99 396,3 ms, slowest 1851,9 ms, 503: 0, errors: 0  | server cpuMs=22040
+sjrws-netty | response of 1 MB | 2000 | 2147 requests/s, p50 549,9 ms, p99 8343,0 ms, slowest 8374,0 ms, 503: 0, errors: 0  | server cpuMs=16450
+sjrws-netty | stream of 100 events | 2000 | 6307 requests/s, p50 156,1 ms, p99 7961,7 ms, slowest 7996,0 ms, 503: 0, errors: 0  | server cpuMs=13500
+sjrws-netty | end | | rssKB=620220 files=39 heapKB=9101 metaKB=32049 cpuMs=251530 threads=19 peak=23 classes=4343 changes=2 uptime=146790 churn: null
+sjrws-netty | release | | before stop heapKB=9096 threads=19 files=38 sockets=2
+sjrws-netty | release | | all bundles stopped in 79 ms, slowest perf.app with 62 ms
+sjrws-netty | release | | after stop heapKB=8059 threads=15 files=35 sockets=1
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-4
+sjrws-netty | release | | thread left: ForkJoinPool-1-delayScheduler
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-2
+sjrws-netty | release | | thread left: Common-Cleaner
+sjrws-netty | release | | thread left: main
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-3
+sjrws-netty | release | | thread left: FelixDispatchQueue
+sjrws-netty | release | | thread left: VirtualThread-unblocker
+sjrws-netty | release | | thread left: FelixStartLevel
+sjrws-netty | release | | thread left: FelixFrameworkWiring
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-1

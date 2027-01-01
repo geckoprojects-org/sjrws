@@ -1,0 +1,201 @@
+Jan. 01, 2027 2:45:39 AM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.osgitech.rest.sse.SseSourceBuilderService of service jakarta.ws.rs.sse.SseEventSource$Builder in bundle org.glassfish.jersey.media.jersey-media-sse
+Jan. 01, 2027 2:45:39 AM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.jetty.http.Http10FieldPreEncoder of service org.eclipse.jetty.http.HttpFieldPreEncoder in bundle org.apache.felix.http.jetty12
+Jan. 01, 2027 2:45:39 AM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.jetty.http.Http11FieldPreEncoder of service org.eclipse.jetty.http.HttpFieldPreEncoder in bundle org.apache.felix.http.jetty12
+Jan. 01, 2027 2:45:39 AM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.jetty.http2.hpack.HpackFieldPreEncoder of service org.eclipse.jetty.http.HttpFieldPreEncoder in bundle org.apache.felix.http.jetty12
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Jan. 01, 2027 2:45:40 AM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.eclipse.osgitech.rest.provider.jakartars.RuntimeDelegateService of service jakarta.ws.rs.ext.RuntimeDelegate in bundle org.eclipse.osgitech.rest
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.common.JerseyBundleTracker updateCondition
+INFORMATION: Registered Jersey runtime condition
+Jan. 01, 2027 2:45:40 AM org.apache.aries.spifly.BaseActivator log
+INFORMATION: Registered provider org.slf4j.nop.NOPServiceProvider of service org.slf4j.spi.SLF4JServiceProvider in bundle slf4j.nop
+resources registered
+Jan. 01, 2027 2:45:40 AM org.glassfish.jersey.server.wadl.WadlFeature configure
+WARNUNG: JAXBContext implementation could not be found. WADL feature is disabled.
+Jan. 01, 2027 2:45:40 AM org.glassfish.jersey.server.wadl.WadlFeature configure
+WARNUNG: JAXBContext implementation could not be found. WADL feature is disabled.
+Jan. 01, 2027 2:45:40 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl will be ignored. 
+Jan. 01, 2027 2:45:40 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl will be ignored. 
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content OptionalResponse Filter to application .default class org.eclipse.osgitech.rest.util.OptionalResponseFilter
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_31 to application .default class perf.Hello
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_32 to application .default class perf.Odd
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_33 to application .default class perf.Even
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_34 to application .default class perf.Odd
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_35 to application .default class perf.Even
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_36 to application .default class perf.Odd
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_37 to application .default class perf.Even
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_38 to application .default class perf.Odd
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_39 to application .default class perf.Even
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_40 to application .default class perf.Odd
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_41 to application .default class perf.Even
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_42 to application .default class perf.Odd
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_43 to application .default class perf.Even
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_44 to application .default class perf.Odd
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_45 to application .default class perf.Even
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_46 to application .default class perf.Odd
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_47 to application .default class perf.Even
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_48 to application .default class perf.Odd
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_49 to application .default class perf.Even
+Jan. 01, 2027 2:45:40 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_50 to application .default class perf.Odd
+Jan. 01, 2027 2:45:40 AM org.glassfish.jersey.server.wadl.WadlFeature configure
+WARNUNG: JAXBContext implementation could not be found. WADL feature is disabled.
+Jan. 01, 2027 2:45:40 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl will be ignored. 
+Jan. 01, 2027 2:45:40 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl will be ignored. 
+Jan. 01, 2027 2:45:40 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Odd registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Odd will be ignored. 
+Jan. 01, 2027 2:45:40 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Even registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Even will be ignored. 
+Jan. 01, 2027 2:45:40 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Hello registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Hello will be ignored. 
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content OptionalResponse Filter to application .default class org.eclipse.osgitech.rest.util.OptionalResponseFilter
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_31 to application .default class perf.Hello
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_32 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_33 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_34 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_35 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_36 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_37 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_38 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_39 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_40 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_41 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_42 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_43 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_44 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_45 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_46 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_47 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_48 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_49 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_50 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_54 to application .default class perf.Churn$Extra
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.server.wadl.WadlFeature configure
+WARNUNG: JAXBContext implementation could not be found. WADL feature is disabled.
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl will be ignored. 
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl will be ignored. 
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Odd registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Odd will be ignored. 
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Even registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Even will be ignored. 
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Churn$Extra registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Churn$Extra will be ignored. 
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Hello registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Hello will be ignored. 
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content OptionalResponse Filter to application .default class org.eclipse.osgitech.rest.util.OptionalResponseFilter
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_31 to application .default class perf.Hello
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_32 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_33 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_34 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_35 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_36 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_37 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_38 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_39 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_40 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_41 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_42 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_43 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_44 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_45 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_46 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_47 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_48 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_49 to application .default class perf.Even
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_50 to application .default class perf.Odd
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.server.wadl.WadlFeature configure
+WARNUNG: JAXBContext implementation could not be found. WADL feature is disabled.
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.init.FilterUrlMappingsProviderImpl will be ignored. 
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider org.glassfish.jersey.servlet.async.AsyncContextDelegateProviderImpl will be ignored. 
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Odd registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Odd will be ignored. 
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Even registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Even will be ignored. 
+Jan. 01, 2027 2:46:01 AM org.glassfish.jersey.internal.inject.Providers checkProviderRuntime
+WARNUNG: A provider perf.Hello registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider perf.Hello will be ignored. 
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_55 to application .default class perf.Churn$Marker
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content OptionalResponse Filter to application .default class org.eclipse.osgitech.rest.util.OptionalResponseFilter
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_31 to application .default class perf.Hello
+Jan. 01, 2027 2:46:01 AM org.eclipse.osgitech.rest.runtime.JerseyServiceRuntime assignContent
+INFORMATION: Added content sid_32 to application .default class perf.Odd
+(cut here, the whole log of 80 MB repeats the same messages for every change)

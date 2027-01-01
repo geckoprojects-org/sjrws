@@ -1,0 +1,82 @@
+# 2026-12-31T23:44:12+01:00 x86_64, server on cores 8-11, load on 12-15, -Xmx512m, 8 s each, load average 7.27 9.20 8.34
+sjrws-jdk | start | | rssKB=469304 files=29 heapKB=7052 metaKB=22743 cpuMs=27880 threads=25 peak=26 classes=3692 changes=2 uptime=9163 churn: null
+sjrws-jdk | without injection | 1 | 12255 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 22,7 ms, 503: 0, errors: 0  | server cpuMs=6580
+sjrws-jdk | with injection | 1 | 11601 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 22,6 ms, 503: 0, errors: 0  | server cpuMs=6120
+sjrws-jdk | without injection | 1 | 10817 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 24,6 ms, 503: 0, errors: 0  | server cpuMs=5390
+sjrws-jdk | with injection | 1 | 11560 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 12,7 ms, 503: 0, errors: 0  | server cpuMs=5460
+sjrws-jdk | without injection | 1 | 10262 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 23,7 ms, 503: 0, errors: 0  | server cpuMs=5310
+sjrws-jdk | with injection | 1 | 11131 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 32,1 ms, 503: 0, errors: 0  | server cpuMs=5390
+sjrws-jdk | without injection | 16 | 150305 requests/s, p50 0,1 ms, p99 0,3 ms, slowest 29,1 ms, 503: 0, errors: 0  | server cpuMs=24240
+sjrws-jdk | with injection | 16 | 147944 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 28,3 ms, 503: 0, errors: 0  | server cpuMs=25110
+sjrws-jdk | without injection | 16 | 148843 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 33,7 ms, 503: 0, errors: 0  | server cpuMs=24050
+sjrws-jdk | with injection | 16 | 147563 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 26,5 ms, 503: 0, errors: 0  | server cpuMs=24940
+sjrws-jdk | without injection | 16 | 150308 requests/s, p50 0,1 ms, p99 0,3 ms, slowest 31,0 ms, 503: 0, errors: 0  | server cpuMs=24180
+sjrws-jdk | with injection | 16 | 149944 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 62,1 ms, 503: 0, errors: 0  | server cpuMs=25200
+sjrws-jdk | end | | rssKB=371696 files=29 heapKB=7119 metaKB=23884 cpuMs=209950 threads=21 peak=26 classes=3712 changes=2 uptime=111449 churn: null
+sjrws-jdk | release | | before stop heapKB=7092 threads=21 files=28 sockets=2
+sjrws-jdk | release | | all bundles stopped in 84 ms, slowest perf.app with 69 ms
+sjrws-jdk | release | | after stop heapKB=6485 threads=15 files=25 sockets=1
+sjrws-jdk | release | | thread left: FelixStartLevel
+sjrws-jdk | release | | thread left: Common-Cleaner
+sjrws-jdk | release | | thread left: FelixDispatchQueue
+sjrws-jdk | release | | thread left: ForkJoinPool-1-worker-3
+sjrws-jdk | release | | thread left: main
+sjrws-jdk | release | | thread left: VirtualThread-unblocker
+sjrws-jdk | release | | thread left: ForkJoinPool-1-worker-1
+sjrws-jdk | release | | thread left: ForkJoinPool-1-worker-4
+sjrws-jdk | release | | thread left: FelixFrameworkWiring
+sjrws-jdk | release | | thread left: ForkJoinPool-1-delayScheduler
+sjrws-jdk | release | | thread left: ForkJoinPool-1-worker-2
+# 2026-12-31T23:46:14+01:00 x86_64, server on cores 8-11, load on 12-15, -Xmx512m, 8 s each, load average 6.44 8.02 8.00
+sjrws-servlet | start | | rssKB=392752 files=41 heapKB=11277 metaKB=35411 cpuMs=30650 threads=54 peak=56 classes=5006 changes=2 uptime=9598 churn: null
+sjrws-servlet | without injection | 1 | 11909 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 22,1 ms, 503: 0, errors: 0  | server cpuMs=6870
+sjrws-servlet | with injection | 1 | 10776 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 13,2 ms, 503: 0, errors: 0  | server cpuMs=6090
+sjrws-servlet | without injection | 1 | 11507 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 10,8 ms, 503: 0, errors: 0  | server cpuMs=5600
+sjrws-servlet | with injection | 1 | 10234 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 30,2 ms, 503: 0, errors: 0  | server cpuMs=5670
+sjrws-servlet | without injection | 1 | 10888 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 8,7 ms, 503: 0, errors: 0  | server cpuMs=5580
+sjrws-servlet | with injection | 1 | 9853 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 11,2 ms, 503: 0, errors: 0  | server cpuMs=5740
+sjrws-servlet | without injection | 16 | 149255 requests/s, p50 0,1 ms, p99 0,3 ms, slowest 52,5 ms, 503: 0, errors: 0  | server cpuMs=25080
+sjrws-servlet | with injection | 16 | 144793 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 29,5 ms, 503: 0, errors: 0  | server cpuMs=26150
+sjrws-servlet | without injection | 16 | 151922 requests/s, p50 0,1 ms, p99 0,3 ms, slowest 42,7 ms, 503: 0, errors: 0  | server cpuMs=25200
+sjrws-servlet | with injection | 16 | 144670 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 36,0 ms, 503: 0, errors: 0  | server cpuMs=25890
+sjrws-servlet | without injection | 16 | 150347 requests/s, p50 0,1 ms, p99 0,3 ms, slowest 45,7 ms, 503: 0, errors: 0  | server cpuMs=24910
+sjrws-servlet | with injection | 16 | 144964 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 31,3 ms, 503: 0, errors: 0  | server cpuMs=25900
+sjrws-servlet | end | | rssKB=404096 files=41 heapKB=11315 metaKB=34092 cpuMs=219430 threads=48 peak=56 classes=5019 changes=2 uptime=112206 churn: null
+sjrws-servlet | release | | before stop heapKB=11307 threads=48 files=40 sockets=2
+sjrws-servlet | release | | all bundles stopped in 95 ms, slowest perf.app with 70 ms
+sjrws-servlet | release | | after stop heapKB=10355 threads=11 files=35 sockets=1
+sjrws-servlet | release | | thread left: FelixDispatchQueue
+sjrws-servlet | release | | thread left: VirtualThread-unblocker
+sjrws-servlet | release | | thread left: Common-Cleaner
+sjrws-servlet | release | | thread left: ForkJoinPool-1-worker-3
+sjrws-servlet | release | | thread left: FelixFrameworkWiring
+sjrws-servlet | release | | thread left: FelixStartLevel
+sjrws-servlet | release | | thread left: main
+# 2026-12-31T23:48:16+01:00 x86_64, server on cores 8-11, load on 12-15, -Xmx512m, 8 s each, load average 6.60 7.51 7.81
+sjrws-netty | start | | rssKB=481840 files=41 heapKB=8374 metaKB=29595 cpuMs=19910 threads=22 peak=23 classes=4323 changes=2 uptime=9151 churn: null
+sjrws-netty | without injection | 1 | 9838 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 24,6 ms, 503: 0, errors: 0  | server cpuMs=6270
+sjrws-netty | with injection | 1 | 9245 requests/s, p50 0,1 ms, p99 0,3 ms, slowest 12,4 ms, 503: 0, errors: 0  | server cpuMs=5590
+sjrws-netty | without injection | 1 | 9351 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 13,6 ms, 503: 0, errors: 0  | server cpuMs=4750
+sjrws-netty | with injection | 1 | 9268 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 22,5 ms, 503: 0, errors: 0  | server cpuMs=4930
+sjrws-netty | without injection | 1 | 9584 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 11,2 ms, 503: 0, errors: 0  | server cpuMs=4860
+sjrws-netty | with injection | 1 | 9442 requests/s, p50 0,1 ms, p99 0,2 ms, slowest 13,4 ms, 503: 0, errors: 0  | server cpuMs=4910
+sjrws-netty | without injection | 16 | 118199 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 33,1 ms, 503: 0, errors: 0  | server cpuMs=14530
+sjrws-netty | with injection | 16 | 114383 requests/s, p50 0,1 ms, p99 0,3 ms, slowest 40,1 ms, 503: 0, errors: 0  | server cpuMs=16340
+sjrws-netty | without injection | 16 | 122685 requests/s, p50 0,1 ms, p99 0,3 ms, slowest 29,9 ms, 503: 0, errors: 0  | server cpuMs=14380
+sjrws-netty | with injection | 16 | 115776 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 27,6 ms, 503: 0, errors: 0  | server cpuMs=15850
+sjrws-netty | without injection | 16 | 123911 requests/s, p50 0,1 ms, p99 0,3 ms, slowest 36,3 ms, 503: 0, errors: 0  | server cpuMs=14280
+sjrws-netty | with injection | 16 | 115425 requests/s, p50 0,1 ms, p99 0,4 ms, slowest 29,4 ms, 503: 0, errors: 0  | server cpuMs=15950
+sjrws-netty | end | | rssKB=372384 files=41 heapKB=8431 metaKB=30985 cpuMs=142650 threads=18 peak=23 classes=4338 changes=2 uptime=111442 churn: null
+sjrws-netty | release | | before stop heapKB=8426 threads=18 files=40 sockets=2
+sjrws-netty | release | | all bundles stopped in 88 ms, slowest perf.app with 74 ms
+sjrws-netty | release | | after stop heapKB=7727 threads=14 files=37 sockets=1
+sjrws-netty | release | | thread left: Common-Cleaner
+sjrws-netty | release | | thread left: FelixDispatchQueue
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-1
+sjrws-netty | release | | thread left: FelixFrameworkWiring
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-3
+sjrws-netty | release | | thread left: main
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-2
+sjrws-netty | release | | thread left: FelixStartLevel
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-4
+sjrws-netty | release | | thread left: VirtualThread-unblocker
