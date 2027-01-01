@@ -136,4 +136,6 @@ Lange Rechenarbeit ist kein Grund für eine höhere Grenze: Sie braucht Prozesso
 
 Für Verbindungen hat der Client keine Grenze. Es sind so viele offen, wie Aufrufe gleichzeitig laufen.
 
+Eine Antwort, die die Anwendung als Strom liest, wird dem Leser nur bis zu einer Grenze voraus empfangen. Ein langsamer Leser bremst also den Server, statt den Speicher zu füllen. Bei `client.netty` sind das 64 KB und dazu ein Lesevorgang von höchstens 64 KB.
+
 Alle Einstellungen mit ihren Wertebereichen stehen unter [Konfiguration](./configuration), empfohlene Werte für einen Raspberry Pi unter [Ressourcenverbrauch](./resources#einstellungen-fur-kleine-gerate).

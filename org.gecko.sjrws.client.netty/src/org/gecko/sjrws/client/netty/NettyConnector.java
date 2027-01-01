@@ -178,6 +178,7 @@ final class NettyConnector implements Connector {
 				.resolver(NoopAddressResolverGroup.INSTANCE)
 				.option(ChannelOption.CONNECT_TIMEOUT_MILLIS, (int) Math.min(Integer.MAX_VALUE, options.connectTimeout().toMillis()))
 				.option(ChannelOption.AUTO_READ, false)
+				.option(ChannelOption.ALLOCATOR, Buffers.ALLOCATOR)
 				// a failed write must not close the connection before the response is read, which explains it
 				.option(ChannelOption.AUTO_CLOSE, false).option(ChannelOption.TCP_NODELAY, true)
 				.handler(new ChannelInitializer<>() {

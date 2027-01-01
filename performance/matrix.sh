@@ -7,12 +7,16 @@
 # MODE=soak MINUTES=60 ./matrix.sh sjrws-jdk: all cases and changes of services at the same time, for a long time.
 #   Memory and threads are reported after every turn and must not grow.
 # MODE=inject ./matrix.sh sjrws-jdk "1 16": what a service for @Inject costs for each request.
+# MODE=client ./matrix.sh sjrws-netty "1 16 200": the clients instead of the servers, all against the same server.
+#   CLIENTS (default: all) and THREADS (default: platform virtual) choose them, ROUNDS (default 3) repeats everything.
+#   jersey is the Jersey client as it is, jersey-pool may keep as many connections as there are callers.
 # Before that: ./run.sh once, it fills target/. SERVER_CPUS (default 8-11) and LOAD_CPUS (default 12-15) are the cores.
 set -euo pipefail
 cd "$(dirname "$0")"
 stacks=${1:-sjrws-servlet jersey-servlet sjrws-jdk sjrws-jetty sjrws-netty} connections=${2:-1 16 200 2000} seconds=${3:-8}
 server_cpus=${SERVER_CPUS:-8-11} load_cpus=${LOAD_CPUS:-12-15} options=${JAVA_OPTIONS:--Xmx512m}
 mode=${MODE:-matrix} minutes=${MINUTES:-60}
+clients=${CLIENTS:-jdk apache jetty netty jersey jersey-pool} threads=${THREADS:-platform virtual} rounds=${ROUNDS:-3}
 work=$PWD/target/matrix port=18095
 ulimit -n "$(ulimit -Hn)"
 index() { sed -n "s/^\($1:[^:]*:[^:]*\)$/\1/p" ../cnf/ext/central.mvn; }
@@ -89,8 +93,52 @@ soak() {
 	done
 }
 
+prepare_client() { # client: fills its folder
+	local folder=$work/client-$1 artifact
+	rm -rf "$folder" && mkdir -p "$folder"
+	case $1 in
+	jersey*)
+		cp target/jersey/{aopalliance,hk2,jakarta,javassist,jersey-client,jersey-common,jersey-hk2,jersey-media-sse,jersey-server,osgi-resource}*.jar "$folder" ;;
+	*)
+		get "$folder" $(index 'jakarta.ws.rs')
+		for artifact in common client "client.$1"; do
+			cp "../org.gecko.sjrws.$artifact/generated/org.gecko.sjrws.$artifact.jar" "$folder"
+		done
+		case $1 in
+		apache) get "$folder" $(index 'org.apache.httpcomponents.[a-z0-9]*') $(index 'org.slf4j') ;;
+		jetty) get "$folder" $(index 'org.eclipse.jetty' | grep -E 'client|jetty-(http|io|util):') $(index 'org.eclipse.jetty.compression') $(index 'org.slf4j') ;;
+		netty) get "$folder" $(index 'io.netty') ;;
+		esac ;;
+	esac
+}
+
+clients() {
+	local round client kind count
+	for client in $clients; do prepare_client "$client"; done
+	mkdir -p "$work/client-classes"
+	javac -cp "$work/cache/*" -d "$work/client-classes" client/ClientLoad.java
+	# a new JVM for each, and the clients in turn, so that a change of the machine hits all of them
+	for round in $(seq "$rounds"); do
+		for count in $connections; do
+			for kind in $threads; do
+				for client in $clients; do
+					local arguments=($options)
+					case $client in
+					jersey) ;;
+					jersey-pool) arguments+=("-Dhttp.maxConnections=$count") ;;
+					*) arguments+=("-Dperf.transport=$client") ;;
+					esac
+					taskset -c "$load_cpus" java "${arguments[@]}" -cp "$work/client-classes:$work/client-$client/*" \
+						ClientLoad "$client" "$url" "$kind" "$count" "$seconds" 2>> "$work/clients.log" || echo "$client | $kind | $count | failed, see $work/clients.log"
+				done
+			done
+		done
+	done
+}
+
 cases() {
 	case $mode in
+	client) clients ;;
 	soak) soak ;;
 	inject)
 		for count in $connections; do

@@ -47,21 +47,31 @@ import io.netty.handler.codec.http.LastHttpContent;
 
 /**
  * One request and its response. Connects the I/O thread with those which send and receive: they wait
- * until something changes. Received data is only requested when the previous one is read.
+ * until something changes. Data is received ahead of the reader, but only up to a limit: a slow reader slows
+ * down the server, and does not fill the memory.
  */
 final class Exchange {
 
 	private static final int BUFFER_SIZE = 8 * 1024;
+	/** Nothing more is requested while this many bytes wait for the reader. One read can exceed it by its size. */
+	private static final int READ_AHEAD = 64 * 1024;
+	/** What an array costs besides its content. Counts as well, or a server could fill the memory with tiny chunks. */
+	private static final int ARRAY_OVERHEAD = 32;
 
 	private final Connection connection;
 	private final ReentrantLock lock = new ReentrantLock();
 	private final Condition changed = lock.newCondition();
 	/** Everything here is guarded by the lock. */
 	private final Deque<byte[]> received = new ArrayDeque<>();
+	/** Bytes in {@link #received}, with the overhead of the arrays. */
+	private int waiting;
 	private HttpResponse response;
 	private IOException failure;
 	private boolean complete;
-	private boolean wanted = true;
+	/** Whether the application has closed the body. */
+	private boolean closed;
+	/** Whether the I/O thread reads, or is going to. */
+	private boolean reading = true;
 
 	/** Why the request could not be sent completely. Only used by the thread which sends. */
 	private IOException unsent;
@@ -266,18 +276,20 @@ final class Exchange {
 		lock.lock();
 		try {
 			response = given;
-			wanted = false;
 		} finally {
 			lock.unlock();
 		}
 	}
 
+	/** Nobody is woken up yet: one read often brings several chunks, and {@link #arrived()} follows. */
 	void receive(byte[] bytes) {
 		lock.lock();
 		try {
+			if (closed) {
+				return;
+			}
 			received.add(bytes);
-			wanted = false;
-			changed.signalAll();
+			waiting += bytes.length + ARRAY_OVERHEAD;
 		} finally {
 			lock.unlock();
 		}
@@ -305,12 +317,13 @@ final class Exchange {
 		}
 	}
 
-	/** Called after each block of data. @return whether somebody waits for more */
+	/** Called after each block of data. @return whether more is to be read now */
 	boolean arrived() {
 		lock.lock();
 		try {
 			changed.signalAll();
-			return wanted;
+			reading = waiting < READ_AHEAD;
+			return reading;
 		} finally {
 			lock.unlock();
 		}
@@ -321,7 +334,6 @@ final class Exchange {
 
 		private byte[] current = {};
 		private int position;
-		private boolean closed;
 
 		@Override
 		public int read() throws IOException {
@@ -364,14 +376,16 @@ final class Exchange {
 				if (failure != null) {
 					throw failure();
 				}
-				if (!wanted) {
-					wanted = true;
-					connection.read();
-				}
 				changed.awaitUninterruptibly();
 			}
 			current = received.poll();
 			position = 0;
+			waiting -= current.length + ARRAY_OVERHEAD;
+			// not before half of it is used, otherwise each block would wake up the I/O thread
+			if (!reading && !complete && waiting <= READ_AHEAD / 2) {
+				reading = true;
+				connection.read();
+			}
 			return true;
 		}
 
@@ -391,6 +405,7 @@ final class Exchange {
 			try {
 				closed = true;
 				received.clear();
+				waiting = 0;
 				changed.signalAll();
 				if (complete) {
 					// the connection may already be used by another request
