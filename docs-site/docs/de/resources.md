@@ -90,6 +90,34 @@ Heap, Threads und offene Dateien wuchsen bei keinem. Der lange Lauf von SJRWS Ne
 
 Die Rohdaten liegen in `performance/results/notebook-load-2026-12-31/`.
 
+## Der Client unter Last
+
+Gemessen auf dem Notebook in der Nacht zum 2. Januar 2027 mit `MODE=client performance/matrix.sh`: 512 MB Heap, vier Kerne für den Client, vier für den Server (immer SJRWS Netty), drei Runden zu 4 Sekunden je Fall, Median. Alle Aufrufer teilen sich einen Client und rufen erneut auf, sobald sie die Antwort gelesen haben. „Jersey“ ist der Jersey-Client 3.1.3 mit seinem Standard-Connector. Bei einem Aufrufer zeigt die Tabelle die Prozessorzeit je Aufruf aus einem Plattform-Thread, bei 16 und 200 Aufrufern die Aufrufe je Sekunde aus virtuellen Threads:
+
+| | `jdk` | `apache` | `jetty` | `netty` | Jersey |
+|---|---:|---:|---:|---:|---:|
+| Kleine Antwort, 1 Aufrufer | 786 µs | 104 µs | 552 µs | 237 µs | 123 µs |
+| Kleine Antwort, 16 Aufrufer | 13.405/s | 49.325/s | 22.000/s | 60.888/s | 21.071/s |
+| Kleine Antwort, 200 Aufrufer | 17.325/s | 40.100/s | 18.456/s | 63.788/s | 22.049/s |
+| Request mit 200 KB, 1 Aufrufer | 631 µs | 139 µs | 555 µs | 293 µs | 132 µs |
+| Request mit 200 KB, 16 Aufrufer | 10.575/s | 20.554/s | 16.217/s | 19.333/s | 16.789/s |
+| Request mit 200 KB, 200 Aufrufer | 2.935/s | 11.703/s | 10.936/s | 10.753/s | 14.470/s |
+| Antwort mit 1 MB, 1 Aufrufer | 2.139 µs | 309 µs | 952 µs | 876 µs | 321 µs |
+| Antwort mit 1 MB, 16 Aufrufer | 2.467/s | 5.870/s | 5.720/s | 3.158/s | 5.798/s |
+| Antwort mit 1 MB, 200 Aufrufer | 1.436/s | 4.781/s | 4.545/s | 2.337/s | 4.797/s |
+| `SseEventSource`, 100 Events, 1 Aufrufer | 1.538 µs | 763 µs | 717 µs | 466 µs | 1.091 µs |
+| `SseEventSource`, 100 Events, 16 Aufrufer | 5.331/s | 12.281/s | 9.488/s | 10.818/s | 2.805/s |
+| `SseEventSource`, 100 Events, 200 Aufrufer | 6.805/s | 10.195/s | 7.872/s | 9.602/s | 3.285/s |
+
+- **`apache`** braucht für einzelne Aufrufe mit und ohne große Bodys die wenigste Prozessorzeit unserer Transporte und ist etwa so schnell wie Jersey oder schneller, außer bei großen Requests mit 200 Aufrufern.
+- **`netty`** ist bei vielen kleinen Aufrufen am schnellsten. Ein Thread erledigt seine ganze Netzwerkarbeit, deshalb fällt er bei großen Antworten an viele Aufrufer zurück.
+- **`jdk`** ist in fast allen Fällen am langsamsten. Der Aufwand steckt im HTTP-Client des JDK selbst, siehe [Transporte](./configuration#transporte). Er bleibt der Standard, weil er keine weitere Bibliothek braucht. Eine Anwendung, die oft oder mit großen Bodys aufruft, sollte `apache` verwenden.
+- **Event-Streams:** Die Event-Quelle von SJRWS kommt mit einem virtuellen Thread aus. Bei 200 virtuellen Aufrufern hatte der Prozess höchstens 15 Betriebssystem-Threads, mit Jersey 112.
+
+Die Messung hat zwei Fehler gefunden, beide sind behoben: `netty` las große Antworten mit etwa einem Viertel der Geschwindigkeit (vor der Nacht behoben), und bei `apache` konnte das Schließen einer Event-Quelle mit „Inconsistent codec state“ scheitern, während gerade ein Event ankam (siebenmal in der ganzen Nacht, kein anderer Aufruf schlug fehl).
+
+Die Rohdaten liegen in `performance/results/notebook-client-2027-01-01/`.
+
 ## Einstellungen für kleine Geräte
 
 ```sh

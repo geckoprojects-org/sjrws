@@ -332,6 +332,8 @@ Just like the server, the client needs a transport. Each one is a bundle of its 
 | `client.jetty` | `jetty` | Jetty is already present | Jetty Client, in OSGi additionally the bundles `jetty-compression-common` and `jetty-compression-gzip` |
 | `client.netty` | `netty` | Netty is already present | Netty |
 
+If an application calls often, with large bodies or on a small device, take `apache`, see [the measurements under load](./resources#the-client-under-load).
+
 All except `jdk` speak only HTTP/1.1. `jdk` speaks HTTP/2 only with TLS.
 
 What a single call costs the caller depends mainly on the transport: on how often the work for a call changes the thread. Measured on December 27, 2026 on a notebook (Java 25, one caller, calls one after another to a server on the same device, median of three runs); the ratios count, not the absolute values:

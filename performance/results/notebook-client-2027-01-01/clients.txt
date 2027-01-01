@@ -1,0 +1,665 @@
+# 2027-01-01T23:05:02+01:00 x86_64, server on cores 8-11, load on 12-15, -Xmx512m, 4 s each, load average 0.35 0.17 0.11
+sjrws-netty | start | | rssKB=461948 files=41 heapKB=8642 metaKB=29786 cpuMs=15040 threads=24 peak=24 classes=4314 changes=2 uptime=5079 churn: null
+jdk | platform | 1 | small response | 2251 calls/s, cpu 894.0 us/call, allocated 30.3 KB/call, p50 0.41 ms, p99 1.16 ms, threads 13, errors: 0 
+jdk | platform | 1 | request of 200 KB | 1785 calls/s, cpu 681.9 us/call, allocated 432.2 KB/call, p50 0.56 ms, p99 1.04 ms, threads 13, errors: 0 
+jdk | platform | 1 | response of 1 MB | 582 calls/s, cpu 2139.2 us/call, allocated 1120.1 KB/call, p50 1.68 ms, p99 2.67 ms, threads 13, errors: 0 
+jdk | platform | 1 | stream of 100 events | 3240 calls/s, cpu 379.5 us/call, allocated 60.4 KB/call, p50 0.30 ms, p99 0.48 ms, threads 13, errors: 0 
+jdk | platform | 1 | SseEventSource, 100 events | 1176 calls/s, cpu 1434.6 us/call, allocated 108.0 KB/call, p50 0.82 ms, p99 1.51 ms, threads 13, errors: 0 
+jdk | platform | 1 | end | rssKB=447836 threadsAfterClose=13 peak=14 classes=3090
+apache | platform | 1 | small response | 7830 calls/s, cpu 145.4 us/call, allocated 16.3 KB/call, p50 0.13 ms, p99 0.28 ms, threads 9, errors: 0 
+apache | platform | 1 | request of 200 KB | 4094 calls/s, cpu 129.4 us/call, allocated 215.9 KB/call, p50 0.21 ms, p99 0.50 ms, threads 9, errors: 0 
+apache | platform | 1 | response of 1 MB | 1226 calls/s, cpu 387.4 us/call, allocated 26.4 KB/call, p50 0.72 ms, p99 1.52 ms, threads 9, errors: 0 
+apache | platform | 1 | stream of 100 events | 4916 calls/s, cpu 66.0 us/call, allocated 39.1 KB/call, p50 0.20 ms, p99 0.30 ms, threads 9, errors: 0 
+apache | platform | 1 | SseEventSource, 100 events | 1821 calls/s, cpu 794.7 us/call, allocated 98.1 KB/call, p50 0.48 ms, p99 1.35 ms, threads 13, errors: 0 
+apache | platform | 1 | end | rssKB=464516 threadsAfterClose=13 peak=14 classes=2893
+jetty | platform | 1 | small response | 3379 calls/s, cpu 569.1 us/call, allocated 17.5 KB/call, p50 0.23 ms, p99 0.74 ms, threads 15, errors: 0 
+jetty | platform | 1 | request of 200 KB | 1727 calls/s, cpu 561.6 us/call, allocated 216.5 KB/call, p50 0.58 ms, p99 1.01 ms, threads 15, errors: 0 
+jetty | platform | 1 | response of 1 MB | 1224 calls/s, cpu 906.7 us/call, allocated 65.2 KB/call, p50 0.79 ms, p99 1.64 ms, threads 15, errors: 0 
+jetty | platform | 1 | stream of 100 events | 3458 calls/s, cpu 272.4 us/call, allocated 64.5 KB/call, p50 0.29 ms, p99 0.44 ms, threads 15, errors: 0 
+jetty | platform | 1 | SseEventSource, 100 events | 1885 calls/s, cpu 703.9 us/call, allocated 106.2 KB/call, p50 0.49 ms, p99 1.01 ms, threads 15, errors: 0 
+jetty | platform | 1 | end | rssKB=459132 threadsAfterClose=13 peak=16 classes=3720
+netty | platform | 1 | small response | 6413 calls/s, cpu 237.1 us/call, allocated 14.1 KB/call, p50 0.14 ms, p99 0.35 ms, threads 11, errors: 0 
+netty | platform | 1 | request of 200 KB | 2432 calls/s, cpu 292.8 us/call, allocated 213.9 KB/call, p50 0.41 ms, p99 0.68 ms, threads 11, errors: 0 
+netty | platform | 1 | response of 1 MB | 1237 calls/s, cpu 860.8 us/call, allocated 1064.4 KB/call, p50 0.77 ms, p99 1.83 ms, threads 11, errors: 0 
+netty | platform | 1 | stream of 100 events | 3651 calls/s, cpu 154.7 us/call, allocated 40.9 KB/call, p50 0.27 ms, p99 0.48 ms, threads 11, errors: 0 
+netty | platform | 1 | SseEventSource, 100 events | 2457 calls/s, cpu 465.9 us/call, allocated 82.5 KB/call, p50 0.39 ms, p99 0.81 ms, threads 13, errors: 0 
+netty | platform | 1 | end | rssKB=492816 threadsAfterClose=12 peak=14 classes=3250
+jersey | platform | 1 | small response | 9849 calls/s, cpu 104.4 us/call, allocated 42.5 KB/call, p50 0.08 ms, p99 0.29 ms, threads 7, errors: 0 
+jersey | platform | 1 | request of 200 KB | 4863 calls/s, cpu 126.2 us/call, allocated 242.9 KB/call, p50 0.19 ms, p99 0.50 ms, threads 7, errors: 0 
+jersey | platform | 1 | response of 1 MB | 1613 calls/s, cpu 350.2 us/call, allocated 48.9 KB/call, p50 0.58 ms, p99 1.48 ms, threads 7, errors: 0 
+jersey | platform | 1 | stream of 100 events | 4311 calls/s, cpu 91.5 us/call, allocated 62.7 KB/call, p50 0.23 ms, p99 0.37 ms, threads 7, errors: 0 
+jersey | platform | 1 | SseEventSource, 100 events | 1443 calls/s, cpu 1104.8 us/call, allocated 339.4 KB/call, p50 0.69 ms, p99 1.31 ms, threads 13, errors: 0 
+jersey | platform | 1 | end | rssKB=479916 threadsAfterClose=7 peak=14 classes=2922
+jersey-pool | platform | 1 | small response | 7798 calls/s, cpu 149.6 us/call, allocated 42.3 KB/call, p50 0.12 ms, p99 0.33 ms, threads 7, errors: 0 
+jersey-pool | platform | 1 | request of 200 KB | 4206 calls/s, cpu 132.8 us/call, allocated 242.8 KB/call, p50 0.21 ms, p99 0.55 ms, threads 7, errors: 0 
+jersey-pool | platform | 1 | response of 1 MB | 1761 calls/s, cpu 297.9 us/call, allocated 49.0 KB/call, p50 0.56 ms, p99 1.32 ms, threads 7, errors: 0 
+jersey-pool | platform | 1 | stream of 100 events | 4981 calls/s, cpu 83.7 us/call, allocated 62.7 KB/call, p50 0.19 ms, p99 0.34 ms, threads 7, errors: 0 
+jersey-pool | platform | 1 | SseEventSource, 100 events | 1454 calls/s, cpu 1084.8 us/call, allocated 339.7 KB/call, p50 0.70 ms, p99 1.30 ms, threads 12, errors: 0 
+jersey-pool | platform | 1 | end | rssKB=459940 threadsAfterClose=7 peak=13 classes=2920
+jdk | virtual | 1 | small response | 2169 calls/s, cpu 974.0 us/call, allocated 30.1 KB/call, p50 0.41 ms, p99 1.39 ms, threads 13, errors: 0 
+jdk | virtual | 1 | request of 200 KB | 1625 calls/s, cpu 808.7 us/call, allocated 431.8 KB/call, p50 0.58 ms, p99 1.03 ms, threads 13, errors: 0 
+jdk | virtual | 1 | response of 1 MB | 623 calls/s, cpu 2293.5 us/call, allocated 1121.0 KB/call, p50 1.58 ms, p99 2.41 ms, threads 13, errors: 0 
+jdk | virtual | 1 | stream of 100 events | 3135 calls/s, cpu 432.5 us/call, allocated 60.7 KB/call, p50 0.31 ms, p99 0.47 ms, threads 13, errors: 0 
+jdk | virtual | 1 | SseEventSource, 100 events | 1060 calls/s, cpu 1608.1 us/call, allocated 111.7 KB/call, p50 0.93 ms, p99 1.63 ms, threads 13, errors: 0 
+jdk | virtual | 1 | end | rssKB=455324 threadsAfterClose=13 peak=13 classes=3090
+apache | virtual | 1 | small response | 5297 calls/s, cpu 344.0 us/call, allocated 16.6 KB/call, p50 0.16 ms, p99 0.50 ms, threads 13, errors: 0 
+apache | virtual | 1 | request of 200 KB | 3386 calls/s, cpu 266.3 us/call, allocated 215.7 KB/call, p50 0.28 ms, p99 0.63 ms, threads 13, errors: 0 
+apache | virtual | 1 | response of 1 MB | 1378 calls/s, cpu 928.4 us/call, allocated 28.5 KB/call, p50 0.69 ms, p99 1.55 ms, threads 13, errors: 0 
+apache | virtual | 1 | stream of 100 events | 4352 calls/s, cpu 165.9 us/call, allocated 39.1 KB/call, p50 0.23 ms, p99 0.38 ms, threads 13, errors: 0 
+apache | virtual | 1 | SseEventSource, 100 events | 1583 calls/s, cpu 928.3 us/call, allocated 89.3 KB/call, p50 0.63 ms, p99 1.42 ms, threads 13, errors: 0 
+apache | virtual | 1 | end | rssKB=450568 threadsAfterClose=13 peak=13 classes=2892
+jetty | virtual | 1 | small response | 2409 calls/s, cpu 779.3 us/call, allocated 18.0 KB/call, p50 0.33 ms, p99 1.06 ms, threads 15, errors: 0 
+jetty | virtual | 1 | request of 200 KB | 1606 calls/s, cpu 707.7 us/call, allocated 216.7 KB/call, p50 0.62 ms, p99 1.04 ms, threads 15, errors: 0 
+jetty | virtual | 1 | response of 1 MB | 1136 calls/s, cpu 1040.5 us/call, allocated 68.6 KB/call, p50 0.86 ms, p99 1.67 ms, threads 15, errors: 0 
+jetty | virtual | 1 | stream of 100 events | 3350 calls/s, cpu 304.4 us/call, allocated 64.5 KB/call, p50 0.29 ms, p99 0.46 ms, threads 15, errors: 0 
+jetty | virtual | 1 | SseEventSource, 100 events | 1677 calls/s, cpu 828.5 us/call, allocated 107.9 KB/call, p50 0.58 ms, p99 1.10 ms, threads 15, errors: 0 
+jetty | virtual | 1 | end | rssKB=465652 threadsAfterClose=13 peak=15 classes=3720
+netty | virtual | 1 | small response | 6466 calls/s, cpu 249.1 us/call, allocated 14.4 KB/call, p50 0.14 ms, p99 0.40 ms, threads 11, errors: 0 
+netty | virtual | 1 | request of 200 KB | 2676 calls/s, cpu 279.1 us/call, allocated 214.0 KB/call, p50 0.39 ms, p99 0.64 ms, threads 11, errors: 0 
+netty | virtual | 1 | response of 1 MB | 1125 calls/s, cpu 1113.1 us/call, allocated 1066.3 KB/call, p50 0.88 ms, p99 1.79 ms, threads 12, errors: 0 
+netty | virtual | 1 | stream of 100 events | 4269 calls/s, cpu 170.3 us/call, allocated 41.4 KB/call, p50 0.23 ms, p99 0.45 ms, threads 12, errors: 0 
+netty | virtual | 1 | SseEventSource, 100 events | 2085 calls/s, cpu 604.0 us/call, allocated 83.4 KB/call, p50 0.47 ms, p99 0.86 ms, threads 13, errors: 0 
+netty | virtual | 1 | end | rssKB=458652 threadsAfterClose=12 peak=14 classes=3247
+jersey | virtual | 1 | small response | 3777 calls/s, cpu 499.1 us/call, allocated 43.0 KB/call, p50 0.19 ms, p99 0.74 ms, threads 13, errors: 0 
+jersey | virtual | 1 | request of 200 KB | 2187 calls/s, cpu 503.8 us/call, allocated 243.1 KB/call, p50 0.48 ms, p99 0.84 ms, threads 13, errors: 0 
+jersey | virtual | 1 | response of 1 MB | 1365 calls/s, cpu 913.6 us/call, allocated 51.0 KB/call, p50 0.65 ms, p99 1.71 ms, threads 13, errors: 0 
+jersey | virtual | 1 | stream of 100 events | 3742 calls/s, cpu 208.4 us/call, allocated 63.3 KB/call, p50 0.27 ms, p99 0.43 ms, threads 13, errors: 0 
+jersey | virtual | 1 | SseEventSource, 100 events | 1453 calls/s, cpu 1080.2 us/call, allocated 326.3 KB/call, p50 0.68 ms, p99 1.33 ms, threads 19, errors: 0 
+jersey | virtual | 1 | end | rssKB=464420 threadsAfterClose=14 peak=19 classes=2972
+jersey-pool | virtual | 1 | small response | 4837 calls/s, cpu 353.5 us/call, allocated 43.0 KB/call, p50 0.17 ms, p99 0.74 ms, threads 13, errors: 0 
+jersey-pool | virtual | 1 | request of 200 KB | 3053 calls/s, cpu 286.1 us/call, allocated 243.0 KB/call, p50 0.28 ms, p99 0.67 ms, threads 13, errors: 0 
+jersey-pool | virtual | 1 | response of 1 MB | 1251 calls/s, cpu 998.6 us/call, allocated 51.1 KB/call, p50 0.72 ms, p99 1.79 ms, threads 13, errors: 0 
+jersey-pool | virtual | 1 | stream of 100 events | 4041 calls/s, cpu 201.4 us/call, allocated 63.1 KB/call, p50 0.24 ms, p99 0.42 ms, threads 13, errors: 0 
+jersey-pool | virtual | 1 | SseEventSource, 100 events | 1454 calls/s, cpu 1087.8 us/call, allocated 337.5 KB/call, p50 0.69 ms, p99 1.32 ms, threads 19, errors: 0 
+jersey-pool | virtual | 1 | end | rssKB=467420 threadsAfterClose=14 peak=19 classes=2972
+jdk | platform | 16 | small response | 10560 calls/s, cpu 362.5 us/call, allocated 28.9 KB/call, p50 1.19 ms, p99 5.65 ms, threads 13, errors: 0 
+jdk | platform | 16 | request of 200 KB | 9797 calls/s, cpu 373.9 us/call, allocated 431.8 KB/call, p50 1.45 ms, p99 4.97 ms, threads 13, errors: 0 
+jdk | platform | 16 | response of 1 MB | 2539 calls/s, cpu 1258.1 us/call, allocated 1109.0 KB/call, p50 6.00 ms, p99 10.78 ms, threads 13, errors: 0 
+jdk | platform | 16 | stream of 100 events | 15629 calls/s, cpu 222.9 us/call, allocated 58.3 KB/call, p50 0.98 ms, p99 2.05 ms, threads 13, errors: 0 
+jdk | platform | 16 | SseEventSource, 100 events | 5939 calls/s, cpu 636.7 us/call, allocated 103.9 KB/call, p50 2.23 ms, p99 6.93 ms, threads 13, errors: 0 
+jdk | platform | 16 | end | rssKB=507904 threadsAfterClose=13 peak=29 classes=3509
+apache | platform | 16 | small response | 46330 calls/s, cpu 84.7 us/call, allocated 16.4 KB/call, p50 0.19 ms, p99 2.76 ms, threads 12, errors: 0 
+apache | platform | 16 | request of 200 KB | 20329 calls/s, cpu 191.8 us/call, allocated 215.9 KB/call, p50 0.72 ms, p99 3.33 ms, threads 12, errors: 0 
+apache | platform | 16 | response of 1 MB | 5987 calls/s, cpu 374.7 us/call, allocated 26.4 KB/call, p50 2.60 ms, p99 4.84 ms, threads 12, errors: 0 
+apache | platform | 16 | stream of 100 events | 16314 calls/s, cpu 69.3 us/call, allocated 39.1 KB/call, p50 0.88 ms, p99 2.12 ms, threads 12, errors: 0 
+apache | platform | 16 | SseEventSource, 100 events | 11131 calls/s, cpu 339.5 us/call, allocated 86.3 KB/call, p50 1.21 ms, p99 5.14 ms, threads 13, errors: 3 {java.lang.IllegalStateException: Inconsistent codec state=3}
+apache | platform | 16 | end | rssKB=497580 threadsAfterClose=13 peak=29 classes=3157
+jetty | platform | 16 | small response | 10459 calls/s, cpu 367.8 us/call, allocated 17.4 KB/call, p50 1.18 ms, p99 5.71 ms, threads 15, errors: 0 
+jetty | platform | 16 | request of 200 KB | 9168 calls/s, cpu 410.3 us/call, allocated 216.0 KB/call, p50 1.31 ms, p99 7.13 ms, threads 15, errors: 0 
+jetty | platform | 16 | response of 1 MB | 5229 calls/s, cpu 712.2 us/call, allocated 60.2 KB/call, p50 2.81 ms, p99 7.74 ms, threads 15, errors: 0 
+jetty | platform | 16 | stream of 100 events | 12675 calls/s, cpu 291.4 us/call, allocated 63.7 KB/call, p50 1.13 ms, p99 4.06 ms, threads 15, errors: 0 
+jetty | platform | 16 | SseEventSource, 100 events | 9429 calls/s, cpu 412.9 us/call, allocated 109.0 KB/call, p50 1.55 ms, p99 5.05 ms, threads 15, errors: 0 
+jetty | platform | 16 | end | rssKB=537256 threadsAfterClose=13 peak=31 classes=3956
+netty | platform | 16 | small response | 69428 calls/s, cpu 49.6 us/call, allocated 14.0 KB/call, p50 0.17 ms, p99 1.25 ms, threads 10, errors: 0 
+netty | platform | 16 | request of 200 KB | 20750 calls/s, cpu 120.2 us/call, allocated 213.8 KB/call, p50 0.70 ms, p99 2.68 ms, threads 10, errors: 0 
+netty | platform | 16 | response of 1 MB | 3343 calls/s, cpu 547.6 us/call, allocated 1055.0 KB/call, p50 4.49 ms, p99 8.15 ms, threads 10, errors: 0 
+netty | platform | 16 | stream of 100 events | 16597 calls/s, cpu 93.8 us/call, allocated 43.6 KB/call, p50 0.87 ms, p99 2.21 ms, threads 10, errors: 0 
+netty | platform | 16 | SseEventSource, 100 events | 10578 calls/s, cpu 329.2 us/call, allocated 82.3 KB/call, p50 1.22 ms, p99 4.70 ms, threads 13, errors: 0 
+netty | platform | 16 | end | rssKB=535164 threadsAfterClose=12 peak=29 classes=3415
+jersey | platform | 16 | small response | 23135 calls/s, cpu 167.9 us/call, allocated 43.3 KB/call, p50 0.35 ms, p99 5.87 ms, threads 7, errors: 0 
+jersey | platform | 16 | request of 200 KB | 14888 calls/s, cpu 259.6 us/call, allocated 243.5 KB/call, p50 0.74 ms, p99 5.17 ms, threads 7, errors: 0 
+jersey | platform | 16 | response of 1 MB | 5700 calls/s, cpu 572.8 us/call, allocated 49.1 KB/call, p50 2.73 ms, p99 5.12 ms, threads 7, errors: 0 
+jersey | platform | 16 | stream of 100 events | 15549 calls/s, cpu 88.9 us/call, allocated 62.8 KB/call, p50 1.00 ms, p99 2.66 ms, threads 7, errors: 0 
+jersey | platform | 16 | SseEventSource, 100 events | 3054 calls/s, cpu 1280.0 us/call, allocated 338.6 KB/call, p50 3.78 ms, p99 27.40 ms, threads 52, errors: 0 
+jersey | platform | 16 | end | rssKB=527188 threadsAfterClose=7 peak=68 classes=3034
+jersey-pool | platform | 16 | small response | 26807 calls/s, cpu 142.4 us/call, allocated 42.7 KB/call, p50 0.27 ms, p99 5.13 ms, threads 7, errors: 0 
+jersey-pool | platform | 16 | request of 200 KB | 16300 calls/s, cpu 233.4 us/call, allocated 243.0 KB/call, p50 0.67 ms, p99 3.99 ms, threads 7, errors: 0 
+jersey-pool | platform | 16 | response of 1 MB | 5638 calls/s, cpu 593.3 us/call, allocated 49.3 KB/call, p50 2.70 ms, p99 6.89 ms, threads 7, errors: 0 
+jersey-pool | platform | 16 | stream of 100 events | 15794 calls/s, cpu 94.4 us/call, allocated 63.0 KB/call, p50 0.90 ms, p99 2.33 ms, threads 7, errors: 0 
+jersey-pool | platform | 16 | SseEventSource, 100 events | 2500 calls/s, cpu 1559.4 us/call, allocated 347.5 KB/call, p50 4.85 ms, p99 26.77 ms, threads 50, errors: 0 
+jersey-pool | platform | 16 | end | rssKB=479224 threadsAfterClose=7 peak=66 classes=3072
+jdk | virtual | 16 | small response | 18223 calls/s, cpu 205.1 us/call, allocated 28.9 KB/call, p50 0.50 ms, p99 4.77 ms, threads 13, errors: 0 
+jdk | virtual | 16 | request of 200 KB | 10529 calls/s, cpu 331.1 us/call, allocated 432.4 KB/call, p50 1.33 ms, p99 5.24 ms, threads 13, errors: 0 
+jdk | virtual | 16 | response of 1 MB | 2506 calls/s, cpu 1277.4 us/call, allocated 1110.7 KB/call, p50 6.08 ms, p99 11.02 ms, threads 13, errors: 0 
+jdk | virtual | 16 | stream of 100 events | 15569 calls/s, cpu 226.3 us/call, allocated 59.4 KB/call, p50 0.95 ms, p99 2.54 ms, threads 13, errors: 0 
+jdk | virtual | 16 | SseEventSource, 100 events | 5077 calls/s, cpu 755.3 us/call, allocated 109.4 KB/call, p50 2.51 ms, p99 10.48 ms, threads 13, errors: 0 
+jdk | virtual | 16 | end | rssKB=472712 threadsAfterClose=13 peak=13 classes=3354
+apache | virtual | 16 | small response | 51502 calls/s, cpu 76.1 us/call, allocated 16.4 KB/call, p50 0.19 ms, p99 3.47 ms, threads 13, errors: 0 
+apache | virtual | 16 | request of 200 KB | 20554 calls/s, cpu 185.8 us/call, allocated 216.0 KB/call, p50 0.62 ms, p99 3.43 ms, threads 13, errors: 0 
+apache | virtual | 16 | response of 1 MB | 5870 calls/s, cpu 592.4 us/call, allocated 28.4 KB/call, p50 2.65 ms, p99 5.06 ms, threads 13, errors: 0 
+apache | virtual | 16 | stream of 100 events | 15910 calls/s, cpu 129.0 us/call, allocated 39.3 KB/call, p50 0.89 ms, p99 2.38 ms, threads 13, errors: 0 
+apache | virtual | 16 | SseEventSource, 100 events | 12772 calls/s, cpu 279.8 us/call, allocated 90.6 KB/call, p50 1.10 ms, p99 4.18 ms, threads 13, errors: 2 {java.lang.IllegalStateException: Inconsistent codec state=2}
+apache | virtual | 16 | end | rssKB=450856 threadsAfterClose=13 peak=13 classes=3010
+jetty | virtual | 16 | small response | 22367 calls/s, cpu 171.6 us/call, allocated 16.4 KB/call, p50 0.46 ms, p99 4.72 ms, threads 15, errors: 0 
+jetty | virtual | 16 | request of 200 KB | 16711 calls/s, cpu 228.2 us/call, allocated 215.9 KB/call, p50 0.92 ms, p99 3.42 ms, threads 15, errors: 0 
+jetty | virtual | 16 | response of 1 MB | 5720 calls/s, cpu 676.0 us/call, allocated 61.5 KB/call, p50 2.70 ms, p99 5.53 ms, threads 15, errors: 0 
+jetty | virtual | 16 | stream of 100 events | 14529 calls/s, cpu 253.0 us/call, allocated 64.0 KB/call, p50 1.04 ms, p99 2.62 ms, threads 15, errors: 0 
+jetty | virtual | 16 | SseEventSource, 100 events | 9904 calls/s, cpu 392.2 us/call, allocated 105.1 KB/call, p50 1.50 ms, p99 4.62 ms, threads 15, errors: 0 
+jetty | virtual | 16 | end | rssKB=467416 threadsAfterClose=13 peak=15 classes=3866
+netty | virtual | 16 | small response | 65425 calls/s, cpu 53.9 us/call, allocated 13.9 KB/call, p50 0.18 ms, p99 1.19 ms, threads 13, errors: 0 
+netty | virtual | 16 | request of 200 KB | 20822 calls/s, cpu 123.0 us/call, allocated 213.7 KB/call, p50 0.67 ms, p99 2.84 ms, threads 13, errors: 0 
+netty | virtual | 16 | response of 1 MB | 3160 calls/s, cpu 667.8 us/call, allocated 1064.6 KB/call, p50 4.80 ms, p99 9.80 ms, threads 13, errors: 0 
+netty | virtual | 16 | stream of 100 events | 16343 calls/s, cpu 107.4 us/call, allocated 40.9 KB/call, p50 0.88 ms, p99 2.34 ms, threads 13, errors: 0 
+netty | virtual | 16 | SseEventSource, 100 events | 10853 calls/s, cpu 293.0 us/call, allocated 82.5 KB/call, p50 1.20 ms, p99 4.21 ms, threads 13, errors: 0 
+netty | virtual | 16 | end | rssKB=486756 threadsAfterClose=12 peak=14 classes=3348
+jersey | virtual | 16 | small response | 22274 calls/s, cpu 174.3 us/call, allocated 42.8 KB/call, p50 0.35 ms, p99 6.58 ms, threads 13, errors: 0 
+jersey | virtual | 16 | request of 200 KB | 16789 calls/s, cpu 222.1 us/call, allocated 243.0 KB/call, p50 0.73 ms, p99 3.91 ms, threads 13, errors: 0 
+jersey | virtual | 16 | response of 1 MB | 5798 calls/s, cpu 616.8 us/call, allocated 49.8 KB/call, p50 2.61 ms, p99 6.16 ms, threads 13, errors: 0 
+jersey | virtual | 16 | stream of 100 events | 15500 calls/s, cpu 138.8 us/call, allocated 62.8 KB/call, p50 1.01 ms, p99 2.56 ms, threads 13, errors: 0 
+jersey | virtual | 16 | SseEventSource, 100 events | 2444 calls/s, cpu 1595.0 us/call, allocated 346.8 KB/call, p50 4.83 ms, p99 30.64 ms, threads 67, errors: 0 
+jersey | virtual | 16 | end | rssKB=496620 threadsAfterClose=14 peak=67 classes=3025
+jersey-pool | virtual | 16 | small response | 27304 calls/s, cpu 139.3 us/call, allocated 42.7 KB/call, p50 0.32 ms, p99 4.63 ms, threads 13, errors: 0 
+jersey-pool | virtual | 16 | request of 200 KB | 18118 calls/s, cpu 196.7 us/call, allocated 243.1 KB/call, p50 0.67 ms, p99 3.87 ms, threads 13, errors: 0 
+jersey-pool | virtual | 16 | response of 1 MB | 5570 calls/s, cpu 644.8 us/call, allocated 49.3 KB/call, p50 2.56 ms, p99 7.41 ms, threads 13, errors: 0 
+jersey-pool | virtual | 16 | stream of 100 events | 15670 calls/s, cpu 145.2 us/call, allocated 63.0 KB/call, p50 0.91 ms, p99 2.50 ms, threads 13, errors: 0 
+jersey-pool | virtual | 16 | SseEventSource, 100 events | 3427 calls/s, cpu 1142.3 us/call, allocated 327.0 KB/call, p50 3.75 ms, p99 19.02 ms, threads 60, errors: 0 
+jersey-pool | virtual | 16 | end | rssKB=497944 threadsAfterClose=14 peak=60 classes=3031
+jdk | platform | 200 | small response | 9933 calls/s, cpu 390.6 us/call, allocated 30.0 KB/call, p50 16.05 ms, p99 70.10 ms, threads 13, errors: 0 
+jdk | platform | 200 | request of 200 KB | 2707 calls/s, cpu 1261.9 us/call, allocated 432.4 KB/call, p50 63.15 ms, p99 195.30 ms, threads 13, errors: 0 
+jdk | platform | 200 | response of 1 MB | 1290 calls/s, cpu 2391.2 us/call, allocated 1110.6 KB/call, p50 154.41 ms, p99 189.98 ms, threads 13, errors: 0 
+jdk | platform | 200 | stream of 100 events | 10058 calls/s, cpu 290.2 us/call, allocated 58.6 KB/call, p50 18.37 ms, p99 49.02 ms, threads 13, errors: 0 
+jdk | platform | 200 | SseEventSource, 100 events | 6865 calls/s, cpu 557.2 us/call, allocated 102.2 KB/call, p50 23.65 ms, p99 96.67 ms, threads 13, errors: 0 
+jdk | platform | 200 | end | rssKB=584664 threadsAfterClose=13 peak=213 classes=3404
+apache | platform | 200 | small response | 16837 calls/s, cpu 236.4 us/call, allocated 17.8 KB/call, p50 6.01 ms, p99 57.88 ms, threads 12, errors: 0 
+apache | platform | 200 | request of 200 KB | 8285 calls/s, cpu 474.3 us/call, allocated 217.1 KB/call, p50 4.32 ms, p99 506.78 ms, threads 12, errors: 0 
+apache | platform | 200 | response of 1 MB | 4524 calls/s, cpu 522.7 us/call, allocated 26.6 KB/call, p50 42.46 ms, p99 77.63 ms, threads 12, errors: 0 
+apache | platform | 200 | stream of 100 events | 12180 calls/s, cpu 89.0 us/call, allocated 39.3 KB/call, p50 15.61 ms, p99 29.64 ms, threads 12, errors: 0 
+apache | platform | 200 | SseEventSource, 100 events | 10122 calls/s, cpu 384.4 us/call, allocated 84.2 KB/call, p50 14.90 ms, p99 86.93 ms, threads 13, errors: 0 
+apache | platform | 200 | end | rssKB=577580 threadsAfterClose=13 peak=213 classes=3190
+jetty | platform | 200 | small response | 9094 calls/s, cpu 433.7 us/call, allocated 17.6 KB/call, p50 12.30 ms, p99 130.21 ms, threads 15, errors: 0 
+jetty | platform | 200 | request of 200 KB | 6472 calls/s, cpu 568.8 us/call, allocated 216.3 KB/call, p50 19.55 ms, p99 161.93 ms, threads 15, errors: 0 
+jetty | platform | 200 | response of 1 MB | 4136 calls/s, cpu 927.1 us/call, allocated 61.3 KB/call, p50 39.02 ms, p99 212.87 ms, threads 15, errors: 0 
+jetty | platform | 200 | stream of 100 events | 10563 calls/s, cpu 358.5 us/call, allocated 63.8 KB/call, p50 13.73 ms, p99 89.81 ms, threads 15, errors: 0 
+jetty | platform | 200 | SseEventSource, 100 events | 7914 calls/s, cpu 488.9 us/call, allocated 105.4 KB/call, p50 21.66 ms, p99 76.19 ms, threads 15, errors: 0 
+jetty | platform | 200 | end | rssKB=575304 threadsAfterClose=13 peak=215 classes=4123
+netty | platform | 200 | small response | 56308 calls/s, cpu 64.2 us/call, allocated 14.0 KB/call, p50 2.62 ms, p99 16.30 ms, threads 10, errors: 0 
+netty | platform | 200 | request of 200 KB | 13408 calls/s, cpu 182.4 us/call, allocated 212.7 KB/call, p50 11.87 ms, p99 38.15 ms, threads 10, errors: 0 
+netty | platform | 200 | response of 1 MB | 2234 calls/s, cpu 844.3 us/call, allocated 1064.3 KB/call, p50 84.47 ms, p99 132.27 ms, threads 10, errors: 0 
+netty | platform | 200 | stream of 100 events | 12028 calls/s, cpu 116.9 us/call, allocated 40.9 KB/call, p50 15.88 ms, p99 31.09 ms, threads 10, errors: 0 
+netty | platform | 200 | SseEventSource, 100 events | 8813 calls/s, cpu 404.6 us/call, allocated 82.3 KB/call, p50 20.47 ms, p99 57.33 ms, threads 13, errors: 0 
+netty | platform | 200 | end | rssKB=570764 threadsAfterClose=12 peak=213 classes=3381
+jersey | platform | 200 | small response | 18504 calls/s, cpu 209.2 us/call, allocated 43.9 KB/call, p50 0.38 ms, p99 227.07 ms, threads 7, errors: 0 
+jersey | platform | 200 | request of 200 KB | 13679 calls/s, cpu 274.2 us/call, allocated 244.0 KB/call, p50 0.68 ms, p99 110.56 ms, threads 7, errors: 0 
+jersey | platform | 200 | response of 1 MB | 4495 calls/s, cpu 731.2 us/call, allocated 50.2 KB/call, p50 39.57 ms, p99 299.07 ms, threads 7, errors: 0 
+jersey | platform | 200 | stream of 100 events | 11382 calls/s, cpu 120.2 us/call, allocated 63.3 KB/call, p50 16.90 ms, p99 34.26 ms, threads 7, errors: 0 
+jersey | platform | 200 | SseEventSource, 100 events | 1092 calls/s, cpu 3591.1 us/call, allocated 411.5 KB/call, p50 43.17 ms, p99 2054.38 ms, threads 566, errors: 0 
+jersey | platform | 200 | end | rssKB=722140 threadsAfterClose=7 peak=715 classes=3075
+jersey-pool | platform | 200 | small response | 21919 calls/s, cpu 174.2 us/call, allocated 43.0 KB/call, p50 0.32 ms, p99 182.65 ms, threads 7, errors: 0 
+jersey-pool | platform | 200 | request of 200 KB | 13399 calls/s, cpu 277.1 us/call, allocated 243.1 KB/call, p50 0.68 ms, p99 106.47 ms, threads 7, errors: 0 
+jersey-pool | platform | 200 | response of 1 MB | 4494 calls/s, cpu 716.1 us/call, allocated 49.5 KB/call, p50 41.81 ms, p99 90.77 ms, threads 7, errors: 0 
+jersey-pool | platform | 200 | stream of 100 events | 11590 calls/s, cpu 123.9 us/call, allocated 63.0 KB/call, p50 16.45 ms, p99 32.87 ms, threads 7, errors: 0 
+jersey-pool | platform | 200 | SseEventSource, 100 events | 994 calls/s, cpu 3982.0 us/call, allocated 409.0 KB/call, p50 56.46 ms, p99 2155.47 ms, threads 381, errors: 0 
+jersey-pool | platform | 200 | end | rssKB=700528 threadsAfterClose=7 peak=581 classes=3005
+jdk | virtual | 200 | small response | 18331 calls/s, cpu 206.6 us/call, allocated 28.8 KB/call, p50 6.66 ms, p99 51.83 ms, threads 13, errors: 0 
+jdk | virtual | 200 | request of 200 KB | 2935 calls/s, cpu 1091.2 us/call, allocated 434.1 KB/call, p50 63.30 ms, p99 169.49 ms, threads 13, errors: 0 
+jdk | virtual | 200 | response of 1 MB | 1560 calls/s, cpu 2032.7 us/call, allocated 1113.2 KB/call, p50 122.15 ms, p99 192.05 ms, threads 13, errors: 0 
+jdk | virtual | 200 | stream of 100 events | 10132 calls/s, cpu 264.7 us/call, allocated 59.3 KB/call, p50 18.17 ms, p99 49.28 ms, threads 13, errors: 0 
+jdk | virtual | 200 | SseEventSource, 100 events | 7727 calls/s, cpu 490.1 us/call, allocated 104.7 KB/call, p50 20.78 ms, p99 94.83 ms, threads 13, errors: 0 
+jdk | virtual | 200 | end | rssKB=598436 threadsAfterClose=13 peak=13 classes=3272
+apache | virtual | 200 | small response | 40100 calls/s, cpu 96.7 us/call, allocated 16.8 KB/call, p50 2.62 ms, p99 26.87 ms, threads 13, errors: 0 
+apache | virtual | 200 | request of 200 KB | 11889 calls/s, cpu 286.5 us/call, allocated 217.6 KB/call, p50 15.86 ms, p99 43.98 ms, threads 13, errors: 0 
+apache | virtual | 200 | response of 1 MB | 4781 calls/s, cpu 680.7 us/call, allocated 29.1 KB/call, p50 40.79 ms, p99 74.05 ms, threads 13, errors: 0 
+apache | virtual | 200 | stream of 100 events | 11882 calls/s, cpu 149.8 us/call, allocated 39.9 KB/call, p50 16.23 ms, p99 32.05 ms, threads 13, errors: 0 
+apache | virtual | 200 | SseEventSource, 100 events | 10287 calls/s, cpu 333.3 us/call, allocated 89.2 KB/call, p50 17.41 ms, p99 59.98 ms, threads 13, errors: 0 
+apache | virtual | 200 | end | rssKB=370292 threadsAfterClose=13 peak=13 classes=2980
+jetty | virtual | 200 | small response | 18456 calls/s, cpu 212.6 us/call, allocated 16.7 KB/call, p50 7.42 ms, p99 59.20 ms, threads 15, errors: 0 
+jetty | virtual | 200 | request of 200 KB | 9587 calls/s, cpu 377.0 us/call, allocated 217.0 KB/call, p50 18.09 ms, p99 62.45 ms, threads 15, errors: 0 
+jetty | virtual | 200 | response of 1 MB | 4555 calls/s, cpu 856.8 us/call, allocated 66.2 KB/call, p50 42.93 ms, p99 74.66 ms, threads 15, errors: 0 
+jetty | virtual | 200 | stream of 100 events | 11566 calls/s, cpu 323.7 us/call, allocated 64.6 KB/call, p50 16.16 ms, p99 48.45 ms, threads 15, errors: 0 
+jetty | virtual | 200 | SseEventSource, 100 events | 8925 calls/s, cpu 437.5 us/call, allocated 105.6 KB/call, p50 19.23 ms, p99 95.06 ms, threads 15, errors: 0 
+jetty | virtual | 200 | end | rssKB=446876 threadsAfterClose=13 peak=15 classes=3824
+netty | virtual | 200 | small response | 61113 calls/s, cpu 60.2 us/call, allocated 14.1 KB/call, p50 2.13 ms, p99 16.59 ms, threads 13, errors: 0 
+netty | virtual | 200 | request of 200 KB | 10112 calls/s, cpu 276.9 us/call, allocated 214.5 KB/call, p50 20.30 ms, p99 41.44 ms, threads 13, errors: 0 
+netty | virtual | 200 | response of 1 MB | 2367 calls/s, cpu 845.8 us/call, allocated 1067.1 KB/call, p50 82.38 ms, p99 119.01 ms, threads 13, errors: 0 
+netty | virtual | 200 | stream of 100 events | 12161 calls/s, cpu 131.4 us/call, allocated 44.8 KB/call, p50 15.60 ms, p99 31.78 ms, threads 13, errors: 0 
+netty | virtual | 200 | SseEventSource, 100 events | 9535 calls/s, cpu 339.4 us/call, allocated 83.1 KB/call, p50 17.76 ms, p99 70.16 ms, threads 13, errors: 0 
+netty | virtual | 200 | end | rssKB=559524 threadsAfterClose=12 peak=14 classes=3309
+jersey | virtual | 200 | small response | 22049 calls/s, cpu 174.6 us/call, allocated 43.3 KB/call, p50 2.12 ms, p99 88.44 ms, threads 13, errors: 0 
+jersey | virtual | 200 | request of 200 KB | 14470 calls/s, cpu 253.2 us/call, allocated 243.8 KB/call, p50 4.24 ms, p99 80.46 ms, threads 13, errors: 0 
+jersey | virtual | 200 | response of 1 MB | 4753 calls/s, cpu 743.9 us/call, allocated 51.2 KB/call, p50 40.84 ms, p99 74.12 ms, threads 13, errors: 0 
+jersey | virtual | 200 | stream of 100 events | 11476 calls/s, cpu 163.1 us/call, allocated 63.3 KB/call, p50 16.79 ms, p99 33.70 ms, threads 13, errors: 0 
+jersey | virtual | 200 | SseEventSource, 100 events | 3491 calls/s, cpu 1126.7 us/call, allocated 333.5 KB/call, p50 11.26 ms, p99 345.38 ms, threads 112, errors: 0 
+jersey | virtual | 200 | end | rssKB=605368 threadsAfterClose=14 peak=112 classes=3020
+jersey-pool | virtual | 200 | small response | 26606 calls/s, cpu 147.9 us/call, allocated 43.3 KB/call, p50 1.55 ms, p99 73.14 ms, threads 13, errors: 0 
+jersey-pool | virtual | 200 | request of 200 KB | 15809 calls/s, cpu 236.2 us/call, allocated 243.8 KB/call, p50 2.97 ms, p99 71.22 ms, threads 13, errors: 0 
+jersey-pool | virtual | 200 | response of 1 MB | 4762 calls/s, cpu 727.0 us/call, allocated 51.2 KB/call, p50 41.39 ms, p99 71.16 ms, threads 13, errors: 0 
+jersey-pool | virtual | 200 | stream of 100 events | 11785 calls/s, cpu 162.1 us/call, allocated 63.4 KB/call, p50 16.31 ms, p99 31.03 ms, threads 13, errors: 0 
+jersey-pool | virtual | 200 | SseEventSource, 100 events | 2960 calls/s, cpu 1321.0 us/call, allocated 338.1 KB/call, p50 17.03 ms, p99 529.33 ms, threads 123, errors: 0 
+jersey-pool | virtual | 200 | end | rssKB=607384 threadsAfterClose=14 peak=123 classes=3020
+jdk | platform | 1 | small response | 2612 calls/s, cpu 785.6 us/call, allocated 29.7 KB/call, p50 0.33 ms, p99 0.99 ms, threads 13, errors: 0 
+jdk | platform | 1 | request of 200 KB | 1871 calls/s, cpu 631.4 us/call, allocated 431.4 KB/call, p50 0.52 ms, p99 0.95 ms, threads 13, errors: 0 
+jdk | platform | 1 | response of 1 MB | 595 calls/s, cpu 2017.7 us/call, allocated 1119.6 KB/call, p50 1.66 ms, p99 2.64 ms, threads 13, errors: 0 
+jdk | platform | 1 | stream of 100 events | 2987 calls/s, cpu 403.0 us/call, allocated 59.6 KB/call, p50 0.33 ms, p99 0.48 ms, threads 13, errors: 0 
+jdk | platform | 1 | SseEventSource, 100 events | 1094 calls/s, cpu 1708.9 us/call, allocated 111.5 KB/call, p50 0.89 ms, p99 1.60 ms, threads 13, errors: 0 
+jdk | platform | 1 | end | rssKB=456872 threadsAfterClose=13 peak=14 classes=3091
+apache | platform | 1 | small response | 11446 calls/s, cpu 76.1 us/call, allocated 16.3 KB/call, p50 0.07 ms, p99 0.22 ms, threads 9, errors: 0 
+apache | platform | 1 | request of 200 KB | 3758 calls/s, cpu 146.3 us/call, allocated 215.8 KB/call, p50 0.24 ms, p99 0.52 ms, threads 9, errors: 0 
+apache | platform | 1 | response of 1 MB | 1410 calls/s, cpu 308.5 us/call, allocated 26.5 KB/call, p50 0.64 ms, p99 1.48 ms, threads 9, errors: 0 
+apache | platform | 1 | stream of 100 events | 4242 calls/s, cpu 84.3 us/call, allocated 39.2 KB/call, p50 0.24 ms, p99 0.38 ms, threads 9, errors: 0 
+apache | platform | 1 | SseEventSource, 100 events | 1808 calls/s, cpu 763.0 us/call, allocated 98.6 KB/call, p50 0.49 ms, p99 1.36 ms, threads 13, errors: 0 
+apache | platform | 1 | end | rssKB=493872 threadsAfterClose=13 peak=14 classes=2893
+jetty | platform | 1 | small response | 4220 calls/s, cpu 463.2 us/call, allocated 17.3 KB/call, p50 0.20 ms, p99 0.74 ms, threads 15, errors: 0 
+jetty | platform | 1 | request of 200 KB | 1631 calls/s, cpu 554.7 us/call, allocated 216.4 KB/call, p50 0.60 ms, p99 0.99 ms, threads 15, errors: 0 
+jetty | platform | 1 | response of 1 MB | 1179 calls/s, cpu 951.9 us/call, allocated 65.2 KB/call, p50 0.81 ms, p99 1.65 ms, threads 15, errors: 0 
+jetty | platform | 1 | stream of 100 events | 3446 calls/s, cpu 252.4 us/call, allocated 64.2 KB/call, p50 0.29 ms, p99 0.46 ms, threads 15, errors: 0 
+jetty | platform | 1 | SseEventSource, 100 events | 1858 calls/s, cpu 717.0 us/call, allocated 105.9 KB/call, p50 0.52 ms, p99 1.02 ms, threads 15, errors: 0 
+jetty | platform | 1 | end | rssKB=472944 threadsAfterClose=13 peak=16 classes=3721
+netty | platform | 1 | small response | 6036 calls/s, cpu 298.4 us/call, allocated 14.3 KB/call, p50 0.13 ms, p99 0.75 ms, threads 10, errors: 0 
+netty | platform | 1 | request of 200 KB | 2329 calls/s, cpu 318.4 us/call, allocated 213.8 KB/call, p50 0.42 ms, p99 0.71 ms, threads 10, errors: 0 
+netty | platform | 1 | response of 1 MB | 1204 calls/s, cpu 890.4 us/call, allocated 1055.9 KB/call, p50 0.80 ms, p99 1.78 ms, threads 10, errors: 0 
+netty | platform | 1 | stream of 100 events | 3695 calls/s, cpu 154.9 us/call, allocated 40.9 KB/call, p50 0.26 ms, p99 0.49 ms, threads 10, errors: 0 
+netty | platform | 1 | SseEventSource, 100 events | 2441 calls/s, cpu 478.1 us/call, allocated 83.4 KB/call, p50 0.39 ms, p99 0.87 ms, threads 13, errors: 0 
+netty | platform | 1 | end | rssKB=474504 threadsAfterClose=12 peak=14 classes=3249
+jersey | platform | 1 | small response | 8082 calls/s, cpu 149.2 us/call, allocated 42.4 KB/call, p50 0.12 ms, p99 0.27 ms, threads 7, errors: 0 
+jersey | platform | 1 | request of 200 KB | 4977 calls/s, cpu 131.5 us/call, allocated 242.9 KB/call, p50 0.20 ms, p99 0.36 ms, threads 7, errors: 0 
+jersey | platform | 1 | response of 1 MB | 1772 calls/s, cpu 317.4 us/call, allocated 49.0 KB/call, p50 0.53 ms, p99 1.17 ms, threads 7, errors: 0 
+jersey | platform | 1 | stream of 100 events | 4268 calls/s, cpu 86.7 us/call, allocated 62.8 KB/call, p50 0.23 ms, p99 0.42 ms, threads 7, errors: 0 
+jersey | platform | 1 | SseEventSource, 100 events | 1388 calls/s, cpu 1091.3 us/call, allocated 326.4 KB/call, p50 0.72 ms, p99 1.44 ms, threads 12, errors: 0 
+jersey | platform | 1 | end | rssKB=480004 threadsAfterClose=7 peak=13 classes=2920
+jersey-pool | platform | 1 | small response | 7628 calls/s, cpu 135.1 us/call, allocated 42.4 KB/call, p50 0.13 ms, p99 0.33 ms, threads 7, errors: 0 
+jersey-pool | platform | 1 | request of 200 KB | 4607 calls/s, cpu 131.0 us/call, allocated 242.8 KB/call, p50 0.21 ms, p99 0.47 ms, threads 7, errors: 0 
+jersey-pool | platform | 1 | response of 1 MB | 1583 calls/s, cpu 358.3 us/call, allocated 49.0 KB/call, p50 0.57 ms, p99 1.57 ms, threads 7, errors: 0 
+jersey-pool | platform | 1 | stream of 100 events | 4293 calls/s, cpu 83.2 us/call, allocated 62.7 KB/call, p50 0.23 ms, p99 0.38 ms, threads 7, errors: 0 
+jersey-pool | platform | 1 | SseEventSource, 100 events | 1405 calls/s, cpu 1108.3 us/call, allocated 326.2 KB/call, p50 0.70 ms, p99 1.41 ms, threads 12, errors: 0 
+jersey-pool | platform | 1 | end | rssKB=481080 threadsAfterClose=7 peak=13 classes=2921
+jdk | virtual | 1 | small response | 2084 calls/s, cpu 978.3 us/call, allocated 30.3 KB/call, p50 0.45 ms, p99 1.33 ms, threads 13, errors: 0 
+jdk | virtual | 1 | request of 200 KB | 1630 calls/s, cpu 927.9 us/call, allocated 431.9 KB/call, p50 0.60 ms, p99 1.06 ms, threads 13, errors: 0 
+jdk | virtual | 1 | response of 1 MB | 614 calls/s, cpu 2313.9 us/call, allocated 1120.9 KB/call, p50 1.59 ms, p99 2.47 ms, threads 13, errors: 0 
+jdk | virtual | 1 | stream of 100 events | 3070 calls/s, cpu 436.3 us/call, allocated 60.5 KB/call, p50 0.32 ms, p99 0.50 ms, threads 13, errors: 0 
+jdk | virtual | 1 | SseEventSource, 100 events | 977 calls/s, cpu 1804.0 us/call, allocated 116.8 KB/call, p50 1.02 ms, p99 1.69 ms, threads 13, errors: 0 
+jdk | virtual | 1 | end | rssKB=445612 threadsAfterClose=13 peak=13 classes=3090
+apache | virtual | 1 | small response | 4584 calls/s, cpu 395.2 us/call, allocated 16.9 KB/call, p50 0.18 ms, p99 0.56 ms, threads 13, errors: 0 
+apache | virtual | 1 | request of 200 KB | 3142 calls/s, cpu 246.4 us/call, allocated 216.0 KB/call, p50 0.26 ms, p99 0.64 ms, threads 13, errors: 0 
+apache | virtual | 1 | response of 1 MB | 1251 calls/s, cpu 1025.0 us/call, allocated 28.9 KB/call, p50 0.76 ms, p99 1.72 ms, threads 13, errors: 0 
+apache | virtual | 1 | stream of 100 events | 3958 calls/s, cpu 177.3 us/call, allocated 39.4 KB/call, p50 0.25 ms, p99 0.41 ms, threads 13, errors: 0 
+apache | virtual | 1 | SseEventSource, 100 events | 1439 calls/s, cpu 984.7 us/call, allocated 89.8 KB/call, p50 0.69 ms, p99 1.44 ms, threads 13, errors: 0 
+apache | virtual | 1 | end | rssKB=441564 threadsAfterClose=13 peak=13 classes=2892
+jetty | virtual | 1 | small response | 2637 calls/s, cpu 750.2 us/call, allocated 18.1 KB/call, p50 0.29 ms, p99 1.16 ms, threads 15, errors: 0 
+jetty | virtual | 1 | request of 200 KB | 1516 calls/s, cpu 725.4 us/call, allocated 216.6 KB/call, p50 0.66 ms, p99 1.07 ms, threads 15, errors: 0 
+jetty | virtual | 1 | response of 1 MB | 1144 calls/s, cpu 1070.1 us/call, allocated 69.1 KB/call, p50 0.83 ms, p99 1.76 ms, threads 15, errors: 0 
+jetty | virtual | 1 | stream of 100 events | 3142 calls/s, cpu 314.9 us/call, allocated 65.0 KB/call, p50 0.32 ms, p99 0.49 ms, threads 15, errors: 0 
+jetty | virtual | 1 | SseEventSource, 100 events | 1608 calls/s, cpu 892.0 us/call, allocated 107.8 KB/call, p50 0.61 ms, p99 1.13 ms, threads 15, errors: 0 
+jetty | virtual | 1 | end | rssKB=453700 threadsAfterClose=13 peak=15 classes=3720
+netty | virtual | 1 | small response | 6287 calls/s, cpu 261.6 us/call, allocated 14.2 KB/call, p50 0.15 ms, p99 0.33 ms, threads 11, errors: 0 
+netty | virtual | 1 | request of 200 KB | 2772 calls/s, cpu 252.3 us/call, allocated 213.9 KB/call, p50 0.37 ms, p99 0.61 ms, threads 11, errors: 0 
+netty | virtual | 1 | response of 1 MB | 1168 calls/s, cpu 1067.6 us/call, allocated 1066.0 KB/call, p50 0.84 ms, p99 1.79 ms, threads 13, errors: 0 
+netty | virtual | 1 | stream of 100 events | 3789 calls/s, cpu 182.0 us/call, allocated 47.5 KB/call, p50 0.25 ms, p99 0.50 ms, threads 13, errors: 0 
+netty | virtual | 1 | SseEventSource, 100 events | 1972 calls/s, cpu 675.7 us/call, allocated 89.8 KB/call, p50 0.48 ms, p99 0.95 ms, threads 13, errors: 0 
+netty | virtual | 1 | end | rssKB=475420 threadsAfterClose=12 peak=14 classes=3247
+jersey | virtual | 1 | small response | 4139 calls/s, cpu 422.8 us/call, allocated 43.2 KB/call, p50 0.17 ms, p99 0.84 ms, threads 13, errors: 0 
+jersey | virtual | 1 | request of 200 KB | 3315 calls/s, cpu 302.7 us/call, allocated 243.0 KB/call, p50 0.26 ms, p99 0.69 ms, threads 13, errors: 0 
+jersey | virtual | 1 | response of 1 MB | 1292 calls/s, cpu 971.0 us/call, allocated 51.2 KB/call, p50 0.70 ms, p99 1.69 ms, threads 13, errors: 0 
+jersey | virtual | 1 | stream of 100 events | 3849 calls/s, cpu 211.4 us/call, allocated 63.2 KB/call, p50 0.26 ms, p99 0.44 ms, threads 13, errors: 0 
+jersey | virtual | 1 | SseEventSource, 100 events | 1311 calls/s, cpu 1109.4 us/call, allocated 324.1 KB/call, p50 0.74 ms, p99 1.49 ms, threads 19, errors: 0 
+jersey | virtual | 1 | end | rssKB=485504 threadsAfterClose=14 peak=19 classes=2973
+jersey-pool | virtual | 1 | small response | 2967 calls/s, cpu 640.1 us/call, allocated 43.6 KB/call, p50 0.29 ms, p99 0.88 ms, threads 13, errors: 0 
+jersey-pool | virtual | 1 | request of 200 KB | 2627 calls/s, cpu 395.6 us/call, allocated 243.3 KB/call, p50 0.26 ms, p99 0.79 ms, threads 13, errors: 0 
+jersey-pool | virtual | 1 | response of 1 MB | 1309 calls/s, cpu 937.4 us/call, allocated 50.9 KB/call, p50 0.68 ms, p99 1.77 ms, threads 13, errors: 0 
+jersey-pool | virtual | 1 | stream of 100 events | 3729 calls/s, cpu 203.1 us/call, allocated 63.3 KB/call, p50 0.26 ms, p99 0.46 ms, threads 13, errors: 0 
+jersey-pool | virtual | 1 | SseEventSource, 100 events | 1337 calls/s, cpu 1149.1 us/call, allocated 323.6 KB/call, p50 0.73 ms, p99 1.41 ms, threads 19, errors: 0 
+jersey-pool | virtual | 1 | end | rssKB=470692 threadsAfterClose=14 peak=19 classes=2970
+jdk | platform | 16 | small response | 12189 calls/s, cpu 316.7 us/call, allocated 28.5 KB/call, p50 1.01 ms, p99 5.14 ms, threads 13, errors: 0 
+jdk | platform | 16 | request of 200 KB | 9514 calls/s, cpu 386.1 us/call, allocated 431.7 KB/call, p50 1.47 ms, p99 5.19 ms, threads 13, errors: 0 
+jdk | platform | 16 | response of 1 MB | 2544 calls/s, cpu 1255.0 us/call, allocated 1108.9 KB/call, p50 5.99 ms, p99 10.72 ms, threads 13, errors: 0 
+jdk | platform | 16 | stream of 100 events | 15268 calls/s, cpu 215.2 us/call, allocated 58.3 KB/call, p50 0.98 ms, p99 2.59 ms, threads 13, errors: 0 
+jdk | platform | 16 | SseEventSource, 100 events | 6609 calls/s, cpu 569.3 us/call, allocated 103.5 KB/call, p50 2.04 ms, p99 6.55 ms, threads 13, errors: 0 
+jdk | platform | 16 | end | rssKB=496096 threadsAfterClose=13 peak=29 classes=3467
+apache | platform | 16 | small response | 20024 calls/s, cpu 198.2 us/call, allocated 16.8 KB/call, p50 0.59 ms, p99 4.05 ms, threads 12, errors: 0 
+apache | platform | 16 | request of 200 KB | 17757 calls/s, cpu 220.0 us/call, allocated 215.8 KB/call, p50 0.76 ms, p99 4.28 ms, threads 12, errors: 0 
+apache | platform | 16 | response of 1 MB | 6038 calls/s, cpu 369.0 us/call, allocated 27.7 KB/call, p50 2.57 ms, p99 4.88 ms, threads 12, errors: 0 
+apache | platform | 16 | stream of 100 events | 15759 calls/s, cpu 71.3 us/call, allocated 38.9 KB/call, p50 0.90 ms, p99 2.59 ms, threads 12, errors: 0 
+apache | platform | 16 | SseEventSource, 100 events | 11338 calls/s, cpu 333.3 us/call, allocated 85.9 KB/call, p50 1.21 ms, p99 4.77 ms, threads 13, errors: 1 {java.lang.IllegalStateException: Inconsistent codec state=1}
+apache | platform | 16 | end | rssKB=500700 threadsAfterClose=13 peak=29 classes=3132
+jetty | platform | 16 | small response | 10944 calls/s, cpu 346.6 us/call, allocated 17.1 KB/call, p50 1.08 ms, p99 5.76 ms, threads 15, errors: 0 
+jetty | platform | 16 | request of 200 KB | 10359 calls/s, cpu 363.5 us/call, allocated 216.0 KB/call, p50 1.19 ms, p99 6.04 ms, threads 15, errors: 0 
+jetty | platform | 16 | response of 1 MB | 5381 calls/s, cpu 696.2 us/call, allocated 60.9 KB/call, p50 2.79 ms, p99 7.06 ms, threads 15, errors: 0 
+jetty | platform | 16 | stream of 100 events | 13220 calls/s, cpu 278.2 us/call, allocated 64.0 KB/call, p50 1.10 ms, p99 3.46 ms, threads 15, errors: 0 
+jetty | platform | 16 | SseEventSource, 100 events | 9059 calls/s, cpu 427.7 us/call, allocated 105.3 KB/call, p50 1.57 ms, p99 5.57 ms, threads 15, errors: 0 
+jetty | platform | 16 | end | rssKB=575292 threadsAfterClose=13 peak=31 classes=3972
+netty | platform | 16 | small response | 73709 calls/s, cpu 48.0 us/call, allocated 13.4 KB/call, p50 0.17 ms, p99 1.04 ms, threads 10, errors: 0 
+netty | platform | 16 | request of 200 KB | 21258 calls/s, cpu 119.0 us/call, allocated 213.2 KB/call, p50 0.69 ms, p99 2.47 ms, threads 11, errors: 0 
+netty | platform | 16 | response of 1 MB | 3231 calls/s, cpu 563.1 us/call, allocated 1063.9 KB/call, p50 4.57 ms, p99 10.09 ms, threads 11, errors: 0 
+netty | platform | 16 | stream of 100 events | 16078 calls/s, cpu 93.5 us/call, allocated 40.9 KB/call, p50 0.91 ms, p99 2.43 ms, threads 11, errors: 0 
+netty | platform | 16 | SseEventSource, 100 events | 9516 calls/s, cpu 368.3 us/call, allocated 82.5 KB/call, p50 1.31 ms, p99 5.44 ms, threads 13, errors: 0 
+netty | platform | 16 | end | rssKB=541004 threadsAfterClose=12 peak=29 classes=3386
+jersey | platform | 16 | small response | 26890 calls/s, cpu 141.3 us/call, allocated 43.5 KB/call, p50 0.28 ms, p99 5.55 ms, threads 7, errors: 0 
+jersey | platform | 16 | request of 200 KB | 16285 calls/s, cpu 235.6 us/call, allocated 243.5 KB/call, p50 0.70 ms, p99 3.96 ms, threads 7, errors: 0 
+jersey | platform | 16 | response of 1 MB | 5743 calls/s, cpu 562.2 us/call, allocated 49.2 KB/call, p50 2.69 ms, p99 5.23 ms, threads 7, errors: 0 
+jersey | platform | 16 | stream of 100 events | 15579 calls/s, cpu 86.6 us/call, allocated 63.0 KB/call, p50 0.91 ms, p99 2.53 ms, threads 7, errors: 0 
+jersey | platform | 16 | SseEventSource, 100 events | 2450 calls/s, cpu 1598.7 us/call, allocated 354.3 KB/call, p50 4.84 ms, p99 29.86 ms, threads 47, errors: 0 
+jersey | platform | 16 | end | rssKB=491052 threadsAfterClose=7 peak=63 classes=3017
+jersey-pool | platform | 16 | small response | 17928 calls/s, cpu 219.2 us/call, allocated 42.6 KB/call, p50 0.49 ms, p99 6.89 ms, threads 7, errors: 0 
+jersey-pool | platform | 16 | request of 200 KB | 16675 calls/s, cpu 228.2 us/call, allocated 242.7 KB/call, p50 0.67 ms, p99 3.75 ms, threads 7, errors: 0 
+jersey-pool | platform | 16 | response of 1 MB | 5529 calls/s, cpu 620.7 us/call, allocated 48.8 KB/call, p50 2.73 ms, p99 7.21 ms, threads 7, errors: 0 
+jersey-pool | platform | 16 | stream of 100 events | 15152 calls/s, cpu 94.7 us/call, allocated 62.5 KB/call, p50 0.93 ms, p99 2.87 ms, threads 7, errors: 0 
+jersey-pool | platform | 16 | SseEventSource, 100 events | 2893 calls/s, cpu 1363.5 us/call, allocated 332.5 KB/call, p50 4.45 ms, p99 20.88 ms, threads 53, errors: 0 
+jersey-pool | platform | 16 | end | rssKB=494740 threadsAfterClose=7 peak=69 classes=3038
+jdk | virtual | 16 | small response | 12810 calls/s, cpu 296.5 us/call, allocated 29.2 KB/call, p50 0.73 ms, p99 5.59 ms, threads 13, errors: 0 
+jdk | virtual | 16 | request of 200 KB | 10575 calls/s, cpu 325.8 us/call, allocated 432.4 KB/call, p50 1.33 ms, p99 5.14 ms, threads 13, errors: 0 
+jdk | virtual | 16 | response of 1 MB | 2413 calls/s, cpu 1360.0 us/call, allocated 1110.7 KB/call, p50 6.41 ms, p99 10.85 ms, threads 13, errors: 0 
+jdk | virtual | 16 | stream of 100 events | 15185 calls/s, cpu 219.4 us/call, allocated 59.3 KB/call, p50 0.95 ms, p99 2.72 ms, threads 13, errors: 0 
+jdk | virtual | 16 | SseEventSource, 100 events | 5919 calls/s, cpu 636.4 us/call, allocated 109.8 KB/call, p50 2.14 ms, p99 8.53 ms, threads 13, errors: 0 
+jdk | virtual | 16 | end | rssKB=476192 threadsAfterClose=13 peak=13 classes=3351
+apache | virtual | 16 | small response | 49325 calls/s, cpu 77.6 us/call, allocated 16.2 KB/call, p50 0.21 ms, p99 3.34 ms, threads 13, errors: 0 
+apache | virtual | 16 | request of 200 KB | 20872 calls/s, cpu 181.3 us/call, allocated 215.9 KB/call, p50 0.70 ms, p99 3.36 ms, threads 13, errors: 0 
+apache | virtual | 16 | response of 1 MB | 5848 calls/s, cpu 590.2 us/call, allocated 28.2 KB/call, p50 2.66 ms, p99 5.04 ms, threads 13, errors: 0 
+apache | virtual | 16 | stream of 100 events | 15505 calls/s, cpu 128.8 us/call, allocated 39.2 KB/call, p50 0.92 ms, p99 2.61 ms, threads 13, errors: 0 
+apache | virtual | 16 | SseEventSource, 100 events | 12281 calls/s, cpu 296.5 us/call, allocated 89.3 KB/call, p50 1.12 ms, p99 4.59 ms, threads 13, errors: 0 
+apache | virtual | 16 | end | rssKB=466868 threadsAfterClose=13 peak=13 classes=2992
+jetty | virtual | 16 | small response | 22000 calls/s, cpu 175.4 us/call, allocated 16.5 KB/call, p50 0.45 ms, p99 4.22 ms, threads 15, errors: 0 
+jetty | virtual | 16 | request of 200 KB | 16217 calls/s, cpu 236.8 us/call, allocated 215.9 KB/call, p50 0.94 ms, p99 3.59 ms, threads 15, errors: 0 
+jetty | virtual | 16 | response of 1 MB | 5616 calls/s, cpu 693.7 us/call, allocated 61.0 KB/call, p50 2.72 ms, p99 5.66 ms, threads 15, errors: 0 
+jetty | virtual | 16 | stream of 100 events | 14128 calls/s, cpu 267.2 us/call, allocated 64.0 KB/call, p50 1.07 ms, p99 2.74 ms, threads 15, errors: 0 
+jetty | virtual | 16 | SseEventSource, 100 events | 9472 calls/s, cpu 410.4 us/call, allocated 104.9 KB/call, p50 1.59 ms, p99 4.58 ms, threads 15, errors: 0 
+jetty | virtual | 16 | end | rssKB=467916 threadsAfterClose=13 peak=15 classes=3839
+netty | virtual | 16 | small response | 57003 calls/s, cpu 63.1 us/call, allocated 14.0 KB/call, p50 0.18 ms, p99 1.33 ms, threads 13, errors: 0 
+netty | virtual | 16 | request of 200 KB | 18958 calls/s, cpu 131.0 us/call, allocated 213.9 KB/call, p50 0.70 ms, p99 2.99 ms, threads 13, errors: 0 
+netty | virtual | 16 | response of 1 MB | 3158 calls/s, cpu 675.5 us/call, allocated 1064.5 KB/call, p50 4.84 ms, p99 8.49 ms, threads 13, errors: 0 
+netty | virtual | 16 | stream of 100 events | 16108 calls/s, cpu 110.0 us/call, allocated 47.2 KB/call, p50 0.89 ms, p99 2.48 ms, threads 13, errors: 0 
+netty | virtual | 16 | SseEventSource, 100 events | 10818 calls/s, cpu 296.8 us/call, allocated 92.8 KB/call, p50 1.20 ms, p99 4.63 ms, threads 13, errors: 0 
+netty | virtual | 16 | end | rssKB=479604 threadsAfterClose=12 peak=14 classes=3350
+jersey | virtual | 16 | small response | 17915 calls/s, cpu 218.9 us/call, allocated 42.9 KB/call, p50 0.41 ms, p99 7.64 ms, threads 13, errors: 0 
+jersey | virtual | 16 | request of 200 KB | 16873 calls/s, cpu 224.1 us/call, allocated 242.8 KB/call, p50 0.74 ms, p99 3.78 ms, threads 13, errors: 0 
+jersey | virtual | 16 | response of 1 MB | 5819 calls/s, cpu 615.6 us/call, allocated 49.5 KB/call, p50 2.56 ms, p99 5.94 ms, threads 13, errors: 0 
+jersey | virtual | 16 | stream of 100 events | 15012 calls/s, cpu 142.0 us/call, allocated 62.8 KB/call, p50 1.04 ms, p99 2.77 ms, threads 13, errors: 0 
+jersey | virtual | 16 | SseEventSource, 100 events | 2805 calls/s, cpu 1381.8 us/call, allocated 332.6 KB/call, p50 4.71 ms, p99 20.10 ms, threads 51, errors: 0 
+jersey | virtual | 16 | end | rssKB=489200 threadsAfterClose=14 peak=51 classes=3039
+jersey-pool | virtual | 16 | small response | 25704 calls/s, cpu 152.1 us/call, allocated 42.8 KB/call, p50 0.33 ms, p99 5.04 ms, threads 13, errors: 0 
+jersey-pool | virtual | 16 | request of 200 KB | 17352 calls/s, cpu 218.1 us/call, allocated 242.8 KB/call, p50 0.72 ms, p99 3.73 ms, threads 13, errors: 0 
+jersey-pool | virtual | 16 | response of 1 MB | 5812 calls/s, cpu 608.4 us/call, allocated 49.6 KB/call, p50 2.62 ms, p99 6.10 ms, threads 13, errors: 0 
+jersey-pool | virtual | 16 | stream of 100 events | 15270 calls/s, cpu 146.2 us/call, allocated 62.7 KB/call, p50 0.92 ms, p99 2.67 ms, threads 13, errors: 0 
+jersey-pool | virtual | 16 | SseEventSource, 100 events | 3201 calls/s, cpu 1217.1 us/call, allocated 327.9 KB/call, p50 4.05 ms, p99 19.00 ms, threads 53, errors: 0 
+jersey-pool | virtual | 16 | end | rssKB=503340 threadsAfterClose=14 peak=53 classes=3034
+jdk | platform | 200 | small response | 8203 calls/s, cpu 468.6 us/call, allocated 30.0 KB/call, p50 18.60 ms, p99 93.18 ms, threads 13, errors: 0 
+jdk | platform | 200 | request of 200 KB | 2715 calls/s, cpu 1239.8 us/call, allocated 432.5 KB/call, p50 64.52 ms, p99 219.46 ms, threads 13, errors: 0 
+jdk | platform | 200 | response of 1 MB | 1387 calls/s, cpu 2191.9 us/call, allocated 1110.6 KB/call, p50 141.95 ms, p99 184.51 ms, threads 13, errors: 0 
+jdk | platform | 200 | stream of 100 events | 10239 calls/s, cpu 288.5 us/call, allocated 58.7 KB/call, p50 17.60 ms, p99 46.71 ms, threads 13, errors: 0 
+jdk | platform | 200 | SseEventSource, 100 events | 7325 calls/s, cpu 518.5 us/call, allocated 101.9 KB/call, p50 21.84 ms, p99 108.50 ms, threads 13, errors: 0 
+jdk | platform | 200 | end | rssKB=633576 threadsAfterClose=13 peak=213 classes=3403
+apache | platform | 200 | small response | 14320 calls/s, cpu 277.8 us/call, allocated 17.8 KB/call, p50 5.28 ms, p99 97.59 ms, threads 12, errors: 0 
+apache | platform | 200 | request of 200 KB | 9069 calls/s, cpu 431.7 us/call, allocated 217.1 KB/call, p50 3.65 ms, p99 499.12 ms, threads 12, errors: 0 
+apache | platform | 200 | response of 1 MB | 4626 calls/s, cpu 507.0 us/call, allocated 26.6 KB/call, p50 41.44 ms, p99 76.20 ms, threads 12, errors: 0 
+apache | platform | 200 | stream of 100 events | 12125 calls/s, cpu 91.5 us/call, allocated 39.2 KB/call, p50 15.62 ms, p99 30.39 ms, threads 12, errors: 0 
+apache | platform | 200 | SseEventSource, 100 events | 9953 calls/s, cpu 395.4 us/call, allocated 83.9 KB/call, p50 15.58 ms, p99 76.22 ms, threads 13, errors: 0 
+apache | platform | 200 | end | rssKB=580128 threadsAfterClose=13 peak=213 classes=3259
+jetty | platform | 200 | small response | 8225 calls/s, cpu 479.9 us/call, allocated 17.7 KB/call, p50 13.11 ms, p99 132.06 ms, threads 15, errors: 0 
+jetty | platform | 200 | request of 200 KB | 6041 calls/s, cpu 617.3 us/call, allocated 216.8 KB/call, p50 23.60 ms, p99 147.54 ms, threads 15, errors: 0 
+jetty | platform | 200 | response of 1 MB | 3697 calls/s, cpu 1046.2 us/call, allocated 60.7 KB/call, p50 19.06 ms, p99 563.22 ms, threads 15, errors: 0 
+jetty | platform | 200 | stream of 100 events | 9987 calls/s, cpu 379.3 us/call, allocated 63.8 KB/call, p50 14.62 ms, p99 90.55 ms, threads 15, errors: 0 
+jetty | platform | 200 | SseEventSource, 100 events | 8803 calls/s, cpu 437.2 us/call, allocated 105.2 KB/call, p50 19.04 ms, p99 71.21 ms, threads 15, errors: 0 
+jetty | platform | 200 | end | rssKB=590724 threadsAfterClose=13 peak=215 classes=4023
+netty | platform | 200 | small response | 40397 calls/s, cpu 92.1 us/call, allocated 13.8 KB/call, p50 3.96 ms, p99 16.16 ms, threads 10, errors: 0 
+netty | platform | 200 | request of 200 KB | 15230 calls/s, cpu 170.7 us/call, allocated 212.2 KB/call, p50 11.51 ms, p99 28.26 ms, threads 10, errors: 0 
+netty | platform | 200 | response of 1 MB | 2343 calls/s, cpu 836.3 us/call, allocated 1055.5 KB/call, p50 84.66 ms, p99 101.29 ms, threads 10, errors: 0 
+netty | platform | 200 | stream of 100 events | 12234 calls/s, cpu 113.5 us/call, allocated 40.9 KB/call, p50 15.56 ms, p99 30.24 ms, threads 10, errors: 0 
+netty | platform | 200 | SseEventSource, 100 events | 9966 calls/s, cpu 371.2 us/call, allocated 82.8 KB/call, p50 18.25 ms, p99 45.85 ms, threads 13, errors: 0 
+netty | platform | 200 | end | rssKB=599784 threadsAfterClose=12 peak=213 classes=3422
+jersey | platform | 200 | small response | 24595 calls/s, cpu 152.9 us/call, allocated 43.7 KB/call, p50 0.30 ms, p99 119.71 ms, threads 7, errors: 0 
+jersey | platform | 200 | request of 200 KB | 13337 calls/s, cpu 279.1 us/call, allocated 243.9 KB/call, p50 0.69 ms, p99 111.53 ms, threads 7, errors: 0 
+jersey | platform | 200 | response of 1 MB | 4502 calls/s, cpu 730.1 us/call, allocated 49.9 KB/call, p50 41.07 ms, p99 149.77 ms, threads 7, errors: 0 
+jersey | platform | 200 | stream of 100 events | 11590 calls/s, cpu 118.1 us/call, allocated 63.1 KB/call, p50 16.41 ms, p99 32.86 ms, threads 7, errors: 0 
+jersey | platform | 200 | SseEventSource, 100 events | 1164 calls/s, cpu 3373.9 us/call, allocated 420.3 KB/call, p50 35.92 ms, p99 1725.87 ms, threads 336, errors: 0 
+jersey | platform | 200 | end | rssKB=714780 threadsAfterClose=7 peak=536 classes=3022
+jersey-pool | platform | 200 | small response | 22626 calls/s, cpu 166.4 us/call, allocated 42.9 KB/call, p50 0.31 ms, p99 166.45 ms, threads 7, errors: 0 
+jersey-pool | platform | 200 | request of 200 KB | 13959 calls/s, cpu 265.8 us/call, allocated 242.8 KB/call, p50 0.67 ms, p99 105.85 ms, threads 7, errors: 0 
+jersey-pool | platform | 200 | response of 1 MB | 4549 calls/s, cpu 667.4 us/call, allocated 49.4 KB/call, p50 41.52 ms, p99 77.71 ms, threads 7, errors: 0 
+jersey-pool | platform | 200 | stream of 100 events | 11790 calls/s, cpu 123.3 us/call, allocated 63.0 KB/call, p50 16.22 ms, p99 31.62 ms, threads 7, errors: 0 
+jersey-pool | platform | 200 | SseEventSource, 100 events | 695 calls/s, cpu 5708.5 us/call, allocated 415.8 KB/call, p50 96.82 ms, p99 2064.60 ms, threads 351, errors: 0 
+jersey-pool | platform | 200 | end | rssKB=695080 threadsAfterClose=7 peak=551 classes=3040
+jdk | virtual | 200 | small response | 12702 calls/s, cpu 305.3 us/call, allocated 29.6 KB/call, p50 12.94 ms, p99 54.91 ms, threads 13, errors: 0 
+jdk | virtual | 200 | request of 200 KB | 2985 calls/s, cpu 1090.9 us/call, allocated 434.0 KB/call, p50 61.97 ms, p99 174.70 ms, threads 13, errors: 0 
+jdk | virtual | 200 | response of 1 MB | 1436 calls/s, cpu 2162.1 us/call, allocated 1113.7 KB/call, p50 136.63 ms, p99 195.32 ms, threads 13, errors: 0 
+jdk | virtual | 200 | stream of 100 events | 10473 calls/s, cpu 275.1 us/call, allocated 59.5 KB/call, p50 17.70 ms, p99 43.39 ms, threads 13, errors: 0 
+jdk | virtual | 200 | SseEventSource, 100 events | 6805 calls/s, cpu 557.7 us/call, allocated 103.9 KB/call, p50 23.59 ms, p99 103.04 ms, threads 13, errors: 0 
+jdk | virtual | 200 | end | rssKB=584772 threadsAfterClose=13 peak=13 classes=3278
+apache | virtual | 200 | small response | 25193 calls/s, cpu 153.4 us/call, allocated 16.9 KB/call, p50 2.60 ms, p99 36.37 ms, threads 13, errors: 0 
+apache | virtual | 200 | request of 200 KB | 11413 calls/s, cpu 301.1 us/call, allocated 217.4 KB/call, p50 17.89 ms, p99 42.84 ms, threads 13, errors: 0 
+apache | virtual | 200 | response of 1 MB | 4797 calls/s, cpu 678.1 us/call, allocated 29.1 KB/call, p50 40.59 ms, p99 73.67 ms, threads 13, errors: 0 
+apache | virtual | 200 | stream of 100 events | 11760 calls/s, cpu 153.8 us/call, allocated 39.7 KB/call, p50 16.46 ms, p99 32.18 ms, threads 13, errors: 0 
+apache | virtual | 200 | SseEventSource, 100 events | 10154 calls/s, cpu 342.8 us/call, allocated 88.3 KB/call, p50 16.98 ms, p99 63.99 ms, threads 13, errors: 0 
+apache | virtual | 200 | end | rssKB=331624 threadsAfterClose=13 peak=13 classes=2964
+jetty | virtual | 200 | small response | 17320 calls/s, cpu 221.5 us/call, allocated 16.8 KB/call, p50 8.37 ms, p99 61.78 ms, threads 15, errors: 0 
+jetty | virtual | 200 | request of 200 KB | 10936 calls/s, cpu 324.8 us/call, allocated 216.8 KB/call, p50 16.05 ms, p99 52.01 ms, threads 15, errors: 0 
+jetty | virtual | 200 | response of 1 MB | 4532 calls/s, cpu 860.2 us/call, allocated 66.8 KB/call, p50 43.53 ms, p99 77.53 ms, threads 15, errors: 0 
+jetty | virtual | 200 | stream of 100 events | 11200 calls/s, cpu 326.0 us/call, allocated 64.4 KB/call, p50 15.69 ms, p99 55.43 ms, threads 15, errors: 0 
+jetty | virtual | 200 | SseEventSource, 100 events | 7508 calls/s, cpu 494.7 us/call, allocated 106.0 KB/call, p50 22.03 ms, p99 100.49 ms, threads 15, errors: 0 
+jetty | virtual | 200 | end | rssKB=282096 threadsAfterClose=13 peak=15 classes=3831
+netty | virtual | 200 | small response | 69277 calls/s, cpu 53.3 us/call, allocated 14.1 KB/call, p50 1.95 ms, p99 15.61 ms, threads 13, errors: 0 
+netty | virtual | 200 | request of 200 KB | 10753 calls/s, cpu 261.5 us/call, allocated 214.8 KB/call, p50 19.02 ms, p99 44.20 ms, threads 13, errors: 0 
+netty | virtual | 200 | response of 1 MB | 2327 calls/s, cpu 826.9 us/call, allocated 1067.1 KB/call, p50 80.39 ms, p99 153.90 ms, threads 13, errors: 0 
+netty | virtual | 200 | stream of 100 events | 12499 calls/s, cpu 119.4 us/call, allocated 41.3 KB/call, p50 15.27 ms, p99 30.25 ms, threads 13, errors: 0 
+netty | virtual | 200 | SseEventSource, 100 events | 9602 calls/s, cpu 330.3 us/call, allocated 83.5 KB/call, p50 17.80 ms, p99 86.74 ms, threads 13, errors: 0 
+netty | virtual | 200 | end | rssKB=518792 threadsAfterClose=12 peak=14 classes=3308
+jersey | virtual | 200 | small response | 23071 calls/s, cpu 169.1 us/call, allocated 43.6 KB/call, p50 2.70 ms, p99 67.13 ms, threads 13, errors: 0 
+jersey | virtual | 200 | request of 200 KB | 14031 calls/s, cpu 267.6 us/call, allocated 244.2 KB/call, p50 4.04 ms, p99 83.43 ms, threads 13, errors: 0 
+jersey | virtual | 200 | response of 1 MB | 4835 calls/s, cpu 704.6 us/call, allocated 51.4 KB/call, p50 40.61 ms, p99 71.79 ms, threads 13, errors: 0 
+jersey | virtual | 200 | stream of 100 events | 11615 calls/s, cpu 156.6 us/call, allocated 63.5 KB/call, p50 16.54 ms, p99 32.39 ms, threads 13, errors: 0 
+jersey | virtual | 200 | SseEventSource, 100 events | 2651 calls/s, cpu 1476.6 us/call, allocated 344.8 KB/call, p50 17.67 ms, p99 480.17 ms, threads 177, errors: 0 
+jersey | virtual | 200 | end | rssKB=607444 threadsAfterClose=14 peak=177 classes=3028
+jersey-pool | virtual | 200 | small response | 20142 calls/s, cpu 194.1 us/call, allocated 43.8 KB/call, p50 4.39 ms, p99 81.80 ms, threads 13, errors: 0 
+jersey-pool | virtual | 200 | request of 200 KB | 16083 calls/s, cpu 230.5 us/call, allocated 243.8 KB/call, p50 3.74 ms, p99 63.32 ms, threads 13, errors: 0 
+jersey-pool | virtual | 200 | response of 1 MB | 4744 calls/s, cpu 728.5 us/call, allocated 51.3 KB/call, p50 41.57 ms, p99 70.42 ms, threads 13, errors: 0 
+jersey-pool | virtual | 200 | stream of 100 events | 11351 calls/s, cpu 168.2 us/call, allocated 63.4 KB/call, p50 16.97 ms, p99 33.18 ms, threads 13, errors: 0 
+jersey-pool | virtual | 200 | SseEventSource, 100 events | 2986 calls/s, cpu 1306.6 us/call, allocated 333.2 KB/call, p50 15.41 ms, p99 440.49 ms, threads 127, errors: 0 
+jersey-pool | virtual | 200 | end | rssKB=584720 threadsAfterClose=14 peak=127 classes=3022
+jdk | platform | 1 | small response | 2753 calls/s, cpu 744.3 us/call, allocated 29.3 KB/call, p50 0.33 ms, p99 0.79 ms, threads 13, errors: 0 
+jdk | platform | 1 | request of 200 KB | 1910 calls/s, cpu 603.2 us/call, allocated 431.4 KB/call, p50 0.52 ms, p99 0.87 ms, threads 13, errors: 0 
+jdk | platform | 1 | response of 1 MB | 576 calls/s, cpu 2143.2 us/call, allocated 1117.7 KB/call, p50 1.71 ms, p99 2.72 ms, threads 13, errors: 0 
+jdk | platform | 1 | stream of 100 events | 3200 calls/s, cpu 386.5 us/call, allocated 59.6 KB/call, p50 0.31 ms, p99 0.47 ms, threads 13, errors: 0 
+jdk | platform | 1 | SseEventSource, 100 events | 1102 calls/s, cpu 1537.8 us/call, allocated 111.8 KB/call, p50 0.90 ms, p99 1.56 ms, threads 13, errors: 0 
+jdk | platform | 1 | end | rssKB=455184 threadsAfterClose=13 peak=14 classes=3090
+apache | platform | 1 | small response | 8712 calls/s, cpu 103.8 us/call, allocated 16.1 KB/call, p50 0.11 ms, p99 0.25 ms, threads 9, errors: 0 
+apache | platform | 1 | request of 200 KB | 3607 calls/s, cpu 139.3 us/call, allocated 216.0 KB/call, p50 0.22 ms, p99 0.48 ms, threads 9, errors: 0 
+apache | platform | 1 | response of 1 MB | 1606 calls/s, cpu 267.7 us/call, allocated 26.4 KB/call, p50 0.58 ms, p99 1.45 ms, threads 9, errors: 0 
+apache | platform | 1 | stream of 100 events | 4508 calls/s, cpu 68.7 us/call, allocated 39.1 KB/call, p50 0.21 ms, p99 0.38 ms, threads 9, errors: 0 
+apache | platform | 1 | SseEventSource, 100 events | 1886 calls/s, cpu 716.9 us/call, allocated 89.9 KB/call, p50 0.47 ms, p99 1.38 ms, threads 13, errors: 0 
+apache | platform | 1 | end | rssKB=476612 threadsAfterClose=13 peak=14 classes=2895
+jetty | platform | 1 | small response | 3689 calls/s, cpu 552.4 us/call, allocated 17.4 KB/call, p50 0.22 ms, p99 0.70 ms, threads 15, errors: 0 
+jetty | platform | 1 | request of 200 KB | 1862 calls/s, cpu 530.1 us/call, allocated 216.4 KB/call, p50 0.56 ms, p99 0.90 ms, threads 15, errors: 0 
+jetty | platform | 1 | response of 1 MB | 1163 calls/s, cpu 960.9 us/call, allocated 65.3 KB/call, p50 0.84 ms, p99 1.67 ms, threads 15, errors: 0 
+jetty | platform | 1 | stream of 100 events | 3224 calls/s, cpu 264.3 us/call, allocated 64.2 KB/call, p50 0.31 ms, p99 0.46 ms, threads 15, errors: 0 
+jetty | platform | 1 | SseEventSource, 100 events | 1806 calls/s, cpu 722.3 us/call, allocated 110.2 KB/call, p50 0.52 ms, p99 1.05 ms, threads 15, errors: 0 
+jetty | platform | 1 | end | rssKB=458888 threadsAfterClose=13 peak=16 classes=3724
+netty | platform | 1 | small response | 6312 calls/s, cpu 220.8 us/call, allocated 14.0 KB/call, p50 0.15 ms, p99 0.32 ms, threads 11, errors: 0 
+netty | platform | 1 | request of 200 KB | 2575 calls/s, cpu 231.0 us/call, allocated 213.8 KB/call, p50 0.40 ms, p99 0.63 ms, threads 11, errors: 0 
+netty | platform | 1 | response of 1 MB | 1227 calls/s, cpu 875.9 us/call, allocated 1060.4 KB/call, p50 0.78 ms, p99 1.72 ms, threads 11, errors: 0 
+netty | platform | 1 | stream of 100 events | 3798 calls/s, cpu 148.7 us/call, allocated 40.8 KB/call, p50 0.26 ms, p99 0.48 ms, threads 11, errors: 0 
+netty | platform | 1 | SseEventSource, 100 events | 2437 calls/s, cpu 449.2 us/call, allocated 82.8 KB/call, p50 0.40 ms, p99 0.84 ms, threads 13, errors: 0 
+netty | platform | 1 | end | rssKB=493712 threadsAfterClose=12 peak=14 classes=3251
+jersey | platform | 1 | small response | 8737 calls/s, cpu 122.5 us/call, allocated 42.4 KB/call, p50 0.11 ms, p99 0.30 ms, threads 7, errors: 0 
+jersey | platform | 1 | request of 200 KB | 3838 calls/s, cpu 200.9 us/call, allocated 242.8 KB/call, p50 0.21 ms, p99 0.62 ms, threads 7, errors: 0 
+jersey | platform | 1 | response of 1 MB | 1722 calls/s, cpu 320.7 us/call, allocated 48.9 KB/call, p50 0.54 ms, p99 1.45 ms, threads 7, errors: 0 
+jersey | platform | 1 | stream of 100 events | 3980 calls/s, cpu 106.0 us/call, allocated 62.7 KB/call, p50 0.25 ms, p99 0.47 ms, threads 7, errors: 0 
+jersey | platform | 1 | SseEventSource, 100 events | 1392 calls/s, cpu 1077.2 us/call, allocated 325.7 KB/call, p50 0.71 ms, p99 1.35 ms, threads 12, errors: 0 
+jersey | platform | 1 | end | rssKB=459004 threadsAfterClose=7 peak=13 classes=2920
+jersey-pool | platform | 1 | small response | 7813 calls/s, cpu 182.4 us/call, allocated 43.0 KB/call, p50 0.12 ms, p99 0.43 ms, threads 7, errors: 0 
+jersey-pool | platform | 1 | request of 200 KB | 3644 calls/s, cpu 180.2 us/call, allocated 242.8 KB/call, p50 0.23 ms, p99 0.58 ms, threads 7, errors: 0 
+jersey-pool | platform | 1 | response of 1 MB | 1713 calls/s, cpu 322.3 us/call, allocated 48.9 KB/call, p50 0.54 ms, p99 1.41 ms, threads 7, errors: 0 
+jersey-pool | platform | 1 | stream of 100 events | 4075 calls/s, cpu 91.9 us/call, allocated 62.7 KB/call, p50 0.25 ms, p99 0.38 ms, threads 7, errors: 0 
+jersey-pool | platform | 1 | SseEventSource, 100 events | 1433 calls/s, cpu 1049.9 us/call, allocated 326.2 KB/call, p50 0.68 ms, p99 1.42 ms, threads 12, errors: 0 
+jersey-pool | platform | 1 | end | rssKB=456732 threadsAfterClose=7 peak=13 classes=2920
+jdk | virtual | 1 | small response | 2129 calls/s, cpu 907.9 us/call, allocated 30.1 KB/call, p50 0.42 ms, p99 1.22 ms, threads 13, errors: 0 
+jdk | virtual | 1 | request of 200 KB | 1673 calls/s, cpu 824.4 us/call, allocated 431.6 KB/call, p50 0.59 ms, p99 1.01 ms, threads 13, errors: 0 
+jdk | virtual | 1 | response of 1 MB | 662 calls/s, cpu 2186.6 us/call, allocated 1118.9 KB/call, p50 1.47 ms, p99 2.42 ms, threads 13, errors: 0 
+jdk | virtual | 1 | stream of 100 events | 3038 calls/s, cpu 423.6 us/call, allocated 60.5 KB/call, p50 0.32 ms, p99 0.49 ms, threads 13, errors: 0 
+jdk | virtual | 1 | SseEventSource, 100 events | 963 calls/s, cpu 1698.3 us/call, allocated 115.8 KB/call, p50 1.03 ms, p99 1.67 ms, threads 13, errors: 0 
+jdk | virtual | 1 | end | rssKB=449700 threadsAfterClose=13 peak=13 classes=3088
+apache | virtual | 1 | small response | 4595 calls/s, cpu 424.6 us/call, allocated 16.8 KB/call, p50 0.19 ms, p99 0.55 ms, threads 13, errors: 0 
+apache | virtual | 1 | request of 200 KB | 3696 calls/s, cpu 237.2 us/call, allocated 216.0 KB/call, p50 0.23 ms, p99 0.57 ms, threads 13, errors: 0 
+apache | virtual | 1 | response of 1 MB | 1226 calls/s, cpu 1013.5 us/call, allocated 28.7 KB/call, p50 0.76 ms, p99 1.76 ms, threads 13, errors: 0 
+apache | virtual | 1 | stream of 100 events | 4080 calls/s, cpu 178.8 us/call, allocated 39.3 KB/call, p50 0.25 ms, p99 0.39 ms, threads 13, errors: 0 
+apache | virtual | 1 | SseEventSource, 100 events | 1519 calls/s, cpu 952.8 us/call, allocated 91.6 KB/call, p50 0.65 ms, p99 1.38 ms, threads 13, errors: 0 
+apache | virtual | 1 | end | rssKB=451516 threadsAfterClose=13 peak=13 classes=2894
+jetty | virtual | 1 | small response | 2204 calls/s, cpu 832.8 us/call, allocated 18.1 KB/call, p50 0.37 ms, p99 1.10 ms, threads 15, errors: 0 
+jetty | virtual | 1 | request of 200 KB | 1627 calls/s, cpu 665.3 us/call, allocated 216.6 KB/call, p50 0.61 ms, p99 1.06 ms, threads 15, errors: 0 
+jetty | virtual | 1 | response of 1 MB | 1145 calls/s, cpu 1051.9 us/call, allocated 68.4 KB/call, p50 0.84 ms, p99 1.73 ms, threads 15, errors: 0 
+jetty | virtual | 1 | stream of 100 events | 3239 calls/s, cpu 304.8 us/call, allocated 64.5 KB/call, p50 0.30 ms, p99 0.49 ms, threads 15, errors: 0 
+jetty | virtual | 1 | SseEventSource, 100 events | 1582 calls/s, cpu 896.0 us/call, allocated 108.2 KB/call, p50 0.63 ms, p99 1.11 ms, threads 15, errors: 0 
+jetty | virtual | 1 | end | rssKB=468144 threadsAfterClose=13 peak=15 classes=3720
+netty | virtual | 1 | small response | 6449 calls/s, cpu 285.3 us/call, allocated 14.2 KB/call, p50 0.14 ms, p99 0.42 ms, threads 11, errors: 0 
+netty | virtual | 1 | request of 200 KB | 2277 calls/s, cpu 399.4 us/call, allocated 214.0 KB/call, p50 0.42 ms, p99 0.74 ms, threads 11, errors: 0 
+netty | virtual | 1 | response of 1 MB | 1159 calls/s, cpu 1073.7 us/call, allocated 1059.3 KB/call, p50 0.83 ms, p99 1.72 ms, threads 13, errors: 0 
+netty | virtual | 1 | stream of 100 events | 4186 calls/s, cpu 149.1 us/call, allocated 41.3 KB/call, p50 0.24 ms, p99 0.44 ms, threads 13, errors: 0 
+netty | virtual | 1 | SseEventSource, 100 events | 1997 calls/s, cpu 654.4 us/call, allocated 83.7 KB/call, p50 0.49 ms, p99 0.92 ms, threads 13, errors: 0 
+netty | virtual | 1 | end | rssKB=453316 threadsAfterClose=12 peak=14 classes=3247
+jersey | virtual | 1 | small response | 4329 calls/s, cpu 376.1 us/call, allocated 43.2 KB/call, p50 0.19 ms, p99 0.62 ms, threads 13, errors: 0 
+jersey | virtual | 1 | request of 200 KB | 3090 calls/s, cpu 292.7 us/call, allocated 243.0 KB/call, p50 0.28 ms, p99 0.72 ms, threads 13, errors: 0 
+jersey | virtual | 1 | response of 1 MB | 1401 calls/s, cpu 870.5 us/call, allocated 50.9 KB/call, p50 0.62 ms, p99 1.65 ms, threads 13, errors: 0 
+jersey | virtual | 1 | stream of 100 events | 4098 calls/s, cpu 181.6 us/call, allocated 63.1 KB/call, p50 0.24 ms, p99 0.45 ms, threads 13, errors: 0 
+jersey | virtual | 1 | SseEventSource, 100 events | 1386 calls/s, cpu 1080.4 us/call, allocated 324.0 KB/call, p50 0.70 ms, p99 1.41 ms, threads 20, errors: 0 
+jersey | virtual | 1 | end | rssKB=456360 threadsAfterClose=14 peak=20 classes=2969
+jersey-pool | virtual | 1 | small response | 3009 calls/s, cpu 615.3 us/call, allocated 43.4 KB/call, p50 0.26 ms, p99 0.81 ms, threads 13, errors: 0 
+jersey-pool | virtual | 1 | request of 200 KB | 2473 calls/s, cpu 413.0 us/call, allocated 243.1 KB/call, p50 0.38 ms, p99 0.77 ms, threads 13, errors: 0 
+jersey-pool | virtual | 1 | response of 1 MB | 1319 calls/s, cpu 913.1 us/call, allocated 51.1 KB/call, p50 0.67 ms, p99 1.68 ms, threads 13, errors: 0 
+jersey-pool | virtual | 1 | stream of 100 events | 3850 calls/s, cpu 194.0 us/call, allocated 63.3 KB/call, p50 0.25 ms, p99 0.46 ms, threads 13, errors: 0 
+jersey-pool | virtual | 1 | SseEventSource, 100 events | 1431 calls/s, cpu 1062.0 us/call, allocated 324.6 KB/call, p50 0.69 ms, p99 1.41 ms, threads 19, errors: 0 
+jersey-pool | virtual | 1 | end | rssKB=473008 threadsAfterClose=14 peak=19 classes=2971
+jdk | platform | 16 | small response | 13974 calls/s, cpu 269.2 us/call, allocated 28.3 KB/call, p50 0.74 ms, p99 5.49 ms, threads 13, errors: 0 
+jdk | platform | 16 | request of 200 KB | 9816 calls/s, cpu 371.2 us/call, allocated 431.6 KB/call, p50 1.44 ms, p99 5.06 ms, threads 13, errors: 0 
+jdk | platform | 16 | response of 1 MB | 2571 calls/s, cpu 1217.1 us/call, allocated 1108.7 KB/call, p50 5.97 ms, p99 10.48 ms, threads 13, errors: 0 
+jdk | platform | 16 | stream of 100 events | 15049 calls/s, cpu 218.7 us/call, allocated 58.3 KB/call, p50 1.01 ms, p99 2.98 ms, threads 13, errors: 0 
+jdk | platform | 16 | SseEventSource, 100 events | 6794 calls/s, cpu 553.4 us/call, allocated 104.0 KB/call, p50 1.98 ms, p99 7.18 ms, threads 13, errors: 0 
+jdk | platform | 16 | end | rssKB=504096 threadsAfterClose=13 peak=29 classes=3444
+apache | platform | 16 | small response | 25767 calls/s, cpu 153.3 us/call, allocated 16.8 KB/call, p50 0.45 ms, p99 3.93 ms, threads 12, errors: 0 
+apache | platform | 16 | request of 200 KB | 16602 calls/s, cpu 235.1 us/call, allocated 216.0 KB/call, p50 0.78 ms, p99 4.70 ms, threads 12, errors: 0 
+apache | platform | 16 | response of 1 MB | 6120 calls/s, cpu 369.8 us/call, allocated 26.4 KB/call, p50 2.56 ms, p99 4.43 ms, threads 12, errors: 0 
+apache | platform | 16 | stream of 100 events | 15846 calls/s, cpu 73.3 us/call, allocated 39.0 KB/call, p50 0.91 ms, p99 2.44 ms, threads 12, errors: 0 
+apache | platform | 16 | SseEventSource, 100 events | 11501 calls/s, cpu 324.5 us/call, allocated 86.3 KB/call, p50 1.20 ms, p99 4.87 ms, threads 13, errors: 1 {java.lang.IllegalStateException: Inconsistent codec state=1}
+apache | platform | 16 | end | rssKB=476916 threadsAfterClose=13 peak=29 classes=3151
+jetty | platform | 16 | small response | 10525 calls/s, cpu 363.0 us/call, allocated 17.0 KB/call, p50 1.12 ms, p99 6.10 ms, threads 15, errors: 0 
+jetty | platform | 16 | request of 200 KB | 11718 calls/s, cpu 324.7 us/call, allocated 216.0 KB/call, p50 1.07 ms, p99 5.38 ms, threads 15, errors: 0 
+jetty | platform | 16 | response of 1 MB | 5134 calls/s, cpu 736.3 us/call, allocated 60.6 KB/call, p50 2.82 ms, p99 8.37 ms, threads 15, errors: 0 
+jetty | platform | 16 | stream of 100 events | 13318 calls/s, cpu 276.8 us/call, allocated 64.1 KB/call, p50 1.09 ms, p99 3.22 ms, threads 15, errors: 0 
+jetty | platform | 16 | SseEventSource, 100 events | 9141 calls/s, cpu 424.9 us/call, allocated 109.4 KB/call, p50 1.56 ms, p99 5.50 ms, threads 15, errors: 0 
+jetty | platform | 16 | end | rssKB=552300 threadsAfterClose=13 peak=31 classes=3982
+netty | platform | 16 | small response | 71389 calls/s, cpu 48.2 us/call, allocated 13.9 KB/call, p50 0.18 ms, p99 1.05 ms, threads 10, errors: 0 
+netty | platform | 16 | request of 200 KB | 20174 calls/s, cpu 121.3 us/call, allocated 213.8 KB/call, p50 0.71 ms, p99 2.68 ms, threads 11, errors: 0 
+netty | platform | 16 | response of 1 MB | 3277 calls/s, cpu 555.5 us/call, allocated 1063.9 KB/call, p50 4.54 ms, p99 9.99 ms, threads 11, errors: 0 
+netty | platform | 16 | stream of 100 events | 16531 calls/s, cpu 92.4 us/call, allocated 40.9 KB/call, p50 0.86 ms, p99 2.48 ms, threads 11, errors: 0 
+netty | platform | 16 | SseEventSource, 100 events | 9843 calls/s, cpu 351.7 us/call, allocated 82.1 KB/call, p50 1.29 ms, p99 5.51 ms, threads 13, errors: 0 
+netty | platform | 16 | end | rssKB=540440 threadsAfterClose=12 peak=29 classes=3420
+jersey | platform | 16 | small response | 27796 calls/s, cpu 138.4 us/call, allocated 43.5 KB/call, p50 0.33 ms, p99 4.67 ms, threads 7, errors: 0 
+jersey | platform | 16 | request of 200 KB | 15878 calls/s, cpu 241.9 us/call, allocated 243.5 KB/call, p50 0.72 ms, p99 4.20 ms, threads 7, errors: 0 
+jersey | platform | 16 | response of 1 MB | 5602 calls/s, cpu 587.0 us/call, allocated 49.3 KB/call, p50 2.64 ms, p99 6.31 ms, threads 7, errors: 0 
+jersey | platform | 16 | stream of 100 events | 15226 calls/s, cpu 86.1 us/call, allocated 63.0 KB/call, p50 1.03 ms, p99 2.77 ms, threads 7, errors: 0 
+jersey | platform | 16 | SseEventSource, 100 events | 2847 calls/s, cpu 1358.1 us/call, allocated 330.9 KB/call, p50 4.58 ms, p99 21.81 ms, threads 48, errors: 0 
+jersey | platform | 16 | end | rssKB=519164 threadsAfterClose=7 peak=64 classes=3059
+jersey-pool | platform | 16 | small response | 27277 calls/s, cpu 142.6 us/call, allocated 42.9 KB/call, p50 0.22 ms, p99 5.87 ms, threads 7, errors: 0 
+jersey-pool | platform | 16 | request of 200 KB | 14996 calls/s, cpu 257.2 us/call, allocated 242.9 KB/call, p50 0.74 ms, p99 4.97 ms, threads 7, errors: 0 
+jersey-pool | platform | 16 | response of 1 MB | 5738 calls/s, cpu 570.2 us/call, allocated 49.2 KB/call, p50 2.70 ms, p99 5.35 ms, threads 7, errors: 0 
+jersey-pool | platform | 16 | stream of 100 events | 15330 calls/s, cpu 92.9 us/call, allocated 62.9 KB/call, p50 0.94 ms, p99 2.57 ms, threads 7, errors: 0 
+jersey-pool | platform | 16 | SseEventSource, 100 events | 2315 calls/s, cpu 1689.5 us/call, allocated 342.2 KB/call, p50 4.80 ms, p99 34.55 ms, threads 45, errors: 0 
+jersey-pool | platform | 16 | end | rssKB=512060 threadsAfterClose=7 peak=61 classes=3033
+jdk | virtual | 16 | small response | 13405 calls/s, cpu 283.9 us/call, allocated 29.4 KB/call, p50 0.65 ms, p99 5.74 ms, threads 13, errors: 0 
+jdk | virtual | 16 | request of 200 KB | 10618 calls/s, cpu 340.6 us/call, allocated 432.4 KB/call, p50 1.34 ms, p99 4.94 ms, threads 13, errors: 0 
+jdk | virtual | 16 | response of 1 MB | 2467 calls/s, cpu 1297.8 us/call, allocated 1110.5 KB/call, p50 6.24 ms, p99 11.02 ms, threads 13, errors: 0 
+jdk | virtual | 16 | stream of 100 events | 15303 calls/s, cpu 213.6 us/call, allocated 59.2 KB/call, p50 0.93 ms, p99 3.11 ms, threads 13, errors: 0 
+jdk | virtual | 16 | SseEventSource, 100 events | 5331 calls/s, cpu 687.5 us/call, allocated 110.9 KB/call, p50 2.13 ms, p99 9.55 ms, threads 13, errors: 0 
+jdk | virtual | 16 | end | rssKB=491316 threadsAfterClose=13 peak=13 classes=3345
+apache | virtual | 16 | small response | 38491 calls/s, cpu 100.6 us/call, allocated 16.3 KB/call, p50 0.20 ms, p99 6.42 ms, threads 13, errors: 0 
+apache | virtual | 16 | request of 200 KB | 20448 calls/s, cpu 184.9 us/call, allocated 215.8 KB/call, p50 0.62 ms, p99 3.34 ms, threads 13, errors: 0 
+apache | virtual | 16 | response of 1 MB | 5905 calls/s, cpu 586.3 us/call, allocated 28.1 KB/call, p50 2.64 ms, p99 5.29 ms, threads 13, errors: 0 
+apache | virtual | 16 | stream of 100 events | 15645 calls/s, cpu 129.0 us/call, allocated 39.0 KB/call, p50 0.90 ms, p99 2.39 ms, threads 13, errors: 0 
+apache | virtual | 16 | SseEventSource, 100 events | 12235 calls/s, cpu 294.3 us/call, allocated 90.3 KB/call, p50 1.15 ms, p99 4.22 ms, threads 13, errors: 0 
+apache | virtual | 16 | end | rssKB=471468 threadsAfterClose=13 peak=13 classes=3022
+jetty | virtual | 16 | small response | 20148 calls/s, cpu 193.4 us/call, allocated 16.5 KB/call, p50 0.48 ms, p99 4.57 ms, threads 15, errors: 0 
+jetty | virtual | 16 | request of 200 KB | 15964 calls/s, cpu 240.5 us/call, allocated 216.0 KB/call, p50 0.95 ms, p99 3.62 ms, threads 15, errors: 0 
+jetty | virtual | 16 | response of 1 MB | 5737 calls/s, cpu 675.5 us/call, allocated 61.0 KB/call, p50 2.67 ms, p99 5.49 ms, threads 15, errors: 0 
+jetty | virtual | 16 | stream of 100 events | 13801 calls/s, cpu 265.4 us/call, allocated 64.0 KB/call, p50 1.08 ms, p99 3.49 ms, threads 15, errors: 0 
+jetty | virtual | 16 | SseEventSource, 100 events | 9488 calls/s, cpu 408.9 us/call, allocated 105.0 KB/call, p50 1.58 ms, p99 4.59 ms, threads 15, errors: 0 
+jetty | virtual | 16 | end | rssKB=468560 threadsAfterClose=13 peak=15 classes=3820
+netty | virtual | 16 | small response | 60888 calls/s, cpu 58.6 us/call, allocated 14.1 KB/call, p50 0.18 ms, p99 1.21 ms, threads 13, errors: 0 
+netty | virtual | 16 | request of 200 KB | 19333 calls/s, cpu 128.4 us/call, allocated 213.9 KB/call, p50 0.70 ms, p99 2.90 ms, threads 13, errors: 0 
+netty | virtual | 16 | response of 1 MB | 3131 calls/s, cpu 662.0 us/call, allocated 1064.6 KB/call, p50 4.86 ms, p99 8.85 ms, threads 13, errors: 0 
+netty | virtual | 16 | stream of 100 events | 16456 calls/s, cpu 106.1 us/call, allocated 41.1 KB/call, p50 0.87 ms, p99 2.44 ms, threads 13, errors: 0 
+netty | virtual | 16 | SseEventSource, 100 events | 10799 calls/s, cpu 304.3 us/call, allocated 86.8 KB/call, p50 1.20 ms, p99 4.80 ms, threads 13, errors: 0 
+netty | virtual | 16 | end | rssKB=471804 threadsAfterClose=12 peak=14 classes=3330
+jersey | virtual | 16 | small response | 21071 calls/s, cpu 185.1 us/call, allocated 42.9 KB/call, p50 0.38 ms, p99 6.67 ms, threads 13, errors: 0 
+jersey | virtual | 16 | request of 200 KB | 16558 calls/s, cpu 228.3 us/call, allocated 243.2 KB/call, p50 0.76 ms, p99 3.82 ms, threads 13, errors: 0 
+jersey | virtual | 16 | response of 1 MB | 5747 calls/s, cpu 616.0 us/call, allocated 49.9 KB/call, p50 2.58 ms, p99 6.15 ms, threads 13, errors: 0 
+jersey | virtual | 16 | stream of 100 events | 15080 calls/s, cpu 142.4 us/call, allocated 62.9 KB/call, p50 0.96 ms, p99 2.58 ms, threads 13, errors: 0 
+jersey | virtual | 16 | SseEventSource, 100 events | 3166 calls/s, cpu 1231.2 us/call, allocated 331.6 KB/call, p50 4.04 ms, p99 20.74 ms, threads 56, errors: 0 
+jersey | virtual | 16 | end | rssKB=480560 threadsAfterClose=14 peak=56 classes=3045
+jersey-pool | virtual | 16 | small response | 18821 calls/s, cpu 209.8 us/call, allocated 42.9 KB/call, p50 0.39 ms, p99 7.60 ms, threads 13, errors: 0 
+jersey-pool | virtual | 16 | request of 200 KB | 17386 calls/s, cpu 207.5 us/call, allocated 243.1 KB/call, p50 0.71 ms, p99 3.83 ms, threads 13, errors: 0 
+jersey-pool | virtual | 16 | response of 1 MB | 5877 calls/s, cpu 598.2 us/call, allocated 49.9 KB/call, p50 2.60 ms, p99 5.74 ms, threads 13, errors: 0 
+jersey-pool | virtual | 16 | stream of 100 events | 15098 calls/s, cpu 144.6 us/call, allocated 62.9 KB/call, p50 0.94 ms, p99 2.65 ms, threads 13, errors: 0 
+jersey-pool | virtual | 16 | SseEventSource, 100 events | 3462 calls/s, cpu 1130.9 us/call, allocated 326.9 KB/call, p50 3.66 ms, p99 17.81 ms, threads 55, errors: 0 
+jersey-pool | virtual | 16 | end | rssKB=488548 threadsAfterClose=14 peak=55 classes=3046
+jdk | platform | 200 | small response | 10642 calls/s, cpu 366.4 us/call, allocated 30.4 KB/call, p50 14.78 ms, p99 71.18 ms, threads 13, errors: 0 
+jdk | platform | 200 | request of 200 KB | 2667 calls/s, cpu 1309.3 us/call, allocated 432.9 KB/call, p50 65.87 ms, p99 279.79 ms, threads 13, errors: 0 
+jdk | platform | 200 | response of 1 MB | 1433 calls/s, cpu 2161.4 us/call, allocated 1110.8 KB/call, p50 140.73 ms, p99 190.92 ms, threads 13, errors: 0 
+jdk | platform | 200 | stream of 100 events | 10340 calls/s, cpu 284.4 us/call, allocated 58.8 KB/call, p50 17.84 ms, p99 43.82 ms, threads 13, errors: 0 
+jdk | platform | 200 | SseEventSource, 100 events | 7566 calls/s, cpu 505.5 us/call, allocated 102.0 KB/call, p50 21.81 ms, p99 92.71 ms, threads 13, errors: 0 
+jdk | platform | 200 | end | rssKB=690828 threadsAfterClose=13 peak=213 classes=3465
+apache | platform | 200 | small response | 15860 calls/s, cpu 251.1 us/call, allocated 17.8 KB/call, p50 4.44 ms, p99 61.62 ms, threads 12, errors: 0 
+apache | platform | 200 | request of 200 KB | 10865 calls/s, cpu 359.0 us/call, allocated 216.4 KB/call, p50 3.05 ms, p99 415.16 ms, threads 12, errors: 0 
+apache | platform | 200 | response of 1 MB | 4456 calls/s, cpu 594.3 us/call, allocated 26.6 KB/call, p50 41.75 ms, p99 78.99 ms, threads 12, errors: 0 
+apache | platform | 200 | stream of 100 events | 12113 calls/s, cpu 90.8 us/call, allocated 39.2 KB/call, p50 15.68 ms, p99 30.87 ms, threads 12, errors: 0 
+apache | platform | 200 | SseEventSource, 100 events | 7058 calls/s, cpu 558.7 us/call, allocated 84.2 KB/call, p50 15.38 ms, p99 152.56 ms, threads 13, errors: 0 
+apache | platform | 200 | end | rssKB=602400 threadsAfterClose=13 peak=213 classes=3307
+jetty | platform | 200 | small response | 6915 calls/s, cpu 569.6 us/call, allocated 17.8 KB/call, p50 9.36 ms, p99 150.94 ms, threads 15, errors: 0 
+jetty | platform | 200 | request of 200 KB | 5366 calls/s, cpu 681.0 us/call, allocated 216.6 KB/call, p50 28.91 ms, p99 149.03 ms, threads 15, errors: 0 
+jetty | platform | 200 | response of 1 MB | 4231 calls/s, cpu 893.9 us/call, allocated 61.0 KB/call, p50 41.96 ms, p99 170.40 ms, threads 15, errors: 0 
+jetty | platform | 200 | stream of 100 events | 9643 calls/s, cpu 395.6 us/call, allocated 64.2 KB/call, p50 15.19 ms, p99 101.61 ms, threads 15, errors: 0 
+jetty | platform | 200 | SseEventSource, 100 events | 7303 calls/s, cpu 515.9 us/call, allocated 109.5 KB/call, p50 23.22 ms, p99 80.80 ms, threads 15, errors: 0 
+jetty | platform | 200 | end | rssKB=418828 threadsAfterClose=13 peak=215 classes=4074
+netty | platform | 200 | small response | 54741 calls/s, cpu 67.7 us/call, allocated 14.1 KB/call, p50 2.62 ms, p99 15.78 ms, threads 10, errors: 0 
+netty | platform | 200 | request of 200 KB | 14838 calls/s, cpu 164.5 us/call, allocated 213.8 KB/call, p50 11.61 ms, p99 31.43 ms, threads 10, errors: 0 
+netty | platform | 200 | response of 1 MB | 2350 calls/s, cpu 830.4 us/call, allocated 1064.4 KB/call, p50 84.67 ms, p99 100.70 ms, threads 10, errors: 0 
+netty | platform | 200 | stream of 100 events | 12370 calls/s, cpu 115.2 us/call, allocated 41.2 KB/call, p50 15.40 ms, p99 29.74 ms, threads 10, errors: 0 
+netty | platform | 200 | SseEventSource, 100 events | 9937 calls/s, cpu 355.2 us/call, allocated 82.7 KB/call, p50 18.15 ms, p99 50.20 ms, threads 13, errors: 0 
+netty | platform | 200 | end | rssKB=644748 threadsAfterClose=12 peak=213 classes=3424
+jersey | platform | 200 | small response | 23291 calls/s, cpu 163.1 us/call, allocated 44.2 KB/call, p50 0.31 ms, p99 125.14 ms, threads 7, errors: 0 
+jersey | platform | 200 | request of 200 KB | 13534 calls/s, cpu 276.0 us/call, allocated 244.4 KB/call, p50 0.69 ms, p99 105.69 ms, threads 7, errors: 0 
+jersey | platform | 200 | response of 1 MB | 4534 calls/s, cpu 671.1 us/call, allocated 50.4 KB/call, p50 42.10 ms, p99 80.96 ms, threads 7, errors: 0 
+jersey | platform | 200 | stream of 100 events | 11332 calls/s, cpu 119.6 us/call, allocated 63.6 KB/call, p50 16.62 ms, p99 34.25 ms, threads 7, errors: 0 
+jersey | platform | 200 | SseEventSource, 100 events | 839 calls/s, cpu 4719.2 us/call, allocated 427.0 KB/call, p50 97.71 ms, p99 1848.43 ms, threads 421, errors: 0 
+jersey | platform | 200 | end | rssKB=726524 threadsAfterClose=7 peak=621 classes=3009
+jersey-pool | platform | 200 | small response | 26534 calls/s, cpu 143.1 us/call, allocated 42.7 KB/call, p50 0.27 ms, p99 159.87 ms, threads 7, errors: 0 
+jersey-pool | platform | 200 | request of 200 KB | 13688 calls/s, cpu 270.8 us/call, allocated 243.0 KB/call, p50 0.68 ms, p99 101.76 ms, threads 7, errors: 0 
+jersey-pool | platform | 200 | response of 1 MB | 4693 calls/s, cpu 625.5 us/call, allocated 49.3 KB/call, p50 41.12 ms, p99 74.27 ms, threads 7, errors: 0 
+jersey-pool | platform | 200 | stream of 100 events | 11004 calls/s, cpu 126.9 us/call, allocated 63.0 KB/call, p50 17.64 ms, p99 33.76 ms, threads 7, errors: 0 
+jersey-pool | platform | 200 | SseEventSource, 100 events | 1157 calls/s, cpu 3398.5 us/call, allocated 380.3 KB/call, p50 40.10 ms, p99 1990.36 ms, threads 317, errors: 0 
+jersey-pool | platform | 200 | end | rssKB=635712 threadsAfterClose=7 peak=517 classes=3083
+jdk | virtual | 200 | small response | 17325 calls/s, cpu 215.6 us/call, allocated 28.9 KB/call, p50 6.44 ms, p99 99.34 ms, threads 13, errors: 0 
+jdk | virtual | 200 | request of 200 KB | 2935 calls/s, cpu 1099.0 us/call, allocated 433.8 KB/call, p50 62.00 ms, p99 189.05 ms, threads 13, errors: 0 
+jdk | virtual | 200 | response of 1 MB | 1434 calls/s, cpu 2132.8 us/call, allocated 1113.6 KB/call, p50 134.91 ms, p99 207.21 ms, threads 13, errors: 0 
+jdk | virtual | 200 | stream of 100 events | 9047 calls/s, cpu 308.6 us/call, allocated 59.4 KB/call, p50 19.53 ms, p99 55.52 ms, threads 13, errors: 0 
+jdk | virtual | 200 | SseEventSource, 100 events | 6513 calls/s, cpu 571.0 us/call, allocated 104.2 KB/call, p50 22.21 ms, p99 127.32 ms, threads 13, errors: 0 
+jdk | virtual | 200 | end | rssKB=556004 threadsAfterClose=13 peak=13 classes=3286
+apache | virtual | 200 | small response | 41920 calls/s, cpu 91.2 us/call, allocated 16.7 KB/call, p50 2.62 ms, p99 28.47 ms, threads 13, errors: 0 
+apache | virtual | 200 | request of 200 KB | 11703 calls/s, cpu 297.8 us/call, allocated 217.4 KB/call, p50 14.86 ms, p99 41.39 ms, threads 13, errors: 0 
+apache | virtual | 200 | response of 1 MB | 4745 calls/s, cpu 685.5 us/call, allocated 29.1 KB/call, p50 41.10 ms, p99 72.01 ms, threads 13, errors: 0 
+apache | virtual | 200 | stream of 100 events | 11434 calls/s, cpu 159.8 us/call, allocated 39.7 KB/call, p50 16.86 ms, p99 34.09 ms, threads 13, errors: 0 
+apache | virtual | 200 | SseEventSource, 100 events | 10195 calls/s, cpu 331.1 us/call, allocated 88.5 KB/call, p50 17.14 ms, p99 55.51 ms, threads 13, errors: 0 
+apache | virtual | 200 | end | rssKB=313216 threadsAfterClose=13 peak=13 classes=2972
+jetty | virtual | 200 | small response | 24046 calls/s, cpu 163.7 us/call, allocated 16.5 KB/call, p50 6.31 ms, p99 46.47 ms, threads 15, errors: 0 
+jetty | virtual | 200 | request of 200 KB | 10977 calls/s, cpu 336.7 us/call, allocated 216.7 KB/call, p50 15.00 ms, p99 51.68 ms, threads 15, errors: 0 
+jetty | virtual | 200 | response of 1 MB | 4545 calls/s, cpu 854.0 us/call, allocated 66.9 KB/call, p50 43.30 ms, p99 77.76 ms, threads 15, errors: 0 
+jetty | virtual | 200 | stream of 100 events | 10795 calls/s, cpu 335.1 us/call, allocated 64.5 KB/call, p50 16.62 ms, p99 60.22 ms, threads 15, errors: 0 
+jetty | virtual | 200 | SseEventSource, 100 events | 7872 calls/s, cpu 480.9 us/call, allocated 105.9 KB/call, p50 23.06 ms, p99 69.07 ms, threads 15, errors: 0 
+jetty | virtual | 200 | end | rssKB=277816 threadsAfterClose=13 peak=15 classes=3829
+netty | virtual | 200 | small response | 63788 calls/s, cpu 57.6 us/call, allocated 14.3 KB/call, p50 2.13 ms, p99 14.78 ms, threads 13, errors: 0 
+netty | virtual | 200 | request of 200 KB | 11610 calls/s, cpu 239.5 us/call, allocated 214.8 KB/call, p50 17.75 ms, p99 42.29 ms, threads 13, errors: 0 
+netty | virtual | 200 | response of 1 MB | 2337 calls/s, cpu 847.0 us/call, allocated 1058.3 KB/call, p50 80.50 ms, p99 142.08 ms, threads 13, errors: 0 
+netty | virtual | 200 | stream of 100 events | 12194 calls/s, cpu 123.9 us/call, allocated 41.4 KB/call, p50 15.70 ms, p99 31.20 ms, threads 13, errors: 0 
+netty | virtual | 200 | SseEventSource, 100 events | 9862 calls/s, cpu 320.8 us/call, allocated 83.2 KB/call, p50 17.57 ms, p99 63.04 ms, threads 13, errors: 0 
+netty | virtual | 200 | end | rssKB=560692 threadsAfterClose=12 peak=14 classes=3311
+jersey | virtual | 200 | small response | 17903 calls/s, cpu 219.1 us/call, allocated 43.9 KB/call, p50 3.76 ms, p99 97.45 ms, threads 13, errors: 0 
+jersey | virtual | 200 | request of 200 KB | 15165 calls/s, cpu 245.1 us/call, allocated 244.0 KB/call, p50 3.83 ms, p99 72.78 ms, threads 13, errors: 0 
+jersey | virtual | 200 | response of 1 MB | 4797 calls/s, cpu 725.5 us/call, allocated 51.3 KB/call, p50 40.87 ms, p99 70.29 ms, threads 13, errors: 0 
+jersey | virtual | 200 | stream of 100 events | 11371 calls/s, cpu 158.5 us/call, allocated 63.4 KB/call, p50 16.94 ms, p99 33.20 ms, threads 13, errors: 0 
+jersey | virtual | 200 | SseEventSource, 100 events | 3285 calls/s, cpu 1193.1 us/call, allocated 343.5 KB/call, p50 9.90 ms, p99 421.81 ms, threads 136, errors: 0 
+jersey | virtual | 200 | end | rssKB=602708 threadsAfterClose=14 peak=136 classes=3028
+jersey-pool | virtual | 200 | small response | 20517 calls/s, cpu 192.1 us/call, allocated 43.5 KB/call, p50 5.39 ms, p99 67.64 ms, threads 13, errors: 0 
+jersey-pool | virtual | 200 | request of 200 KB | 14447 calls/s, cpu 258.4 us/call, allocated 244.0 KB/call, p50 4.32 ms, p99 69.67 ms, threads 13, errors: 0 
+jersey-pool | virtual | 200 | response of 1 MB | 4770 calls/s, cpu 723.8 us/call, allocated 51.3 KB/call, p50 41.33 ms, p99 72.79 ms, threads 13, errors: 0 
+jersey-pool | virtual | 200 | stream of 100 events | 11324 calls/s, cpu 163.7 us/call, allocated 63.5 KB/call, p50 16.98 ms, p99 32.45 ms, threads 13, errors: 0 
+jersey-pool | virtual | 200 | SseEventSource, 100 events | 3614 calls/s, cpu 1080.6 us/call, allocated 333.7 KB/call, p50 11.79 ms, p99 347.04 ms, threads 169, errors: 0 
+jersey-pool | virtual | 200 | end | rssKB=677856 threadsAfterClose=14 peak=169 classes=3036
+sjrws-netty | end | | rssKB=570236 files=41 heapKB=10032 metaKB=32499 cpuMs=4380150 threads=20 peak=24 classes=4345 changes=2 uptime=3349094 churn: null
+sjrws-netty | release | | before stop heapKB=10036 threads=20 files=40 sockets=2
+sjrws-netty | release | | all bundles stopped in 130 ms, slowest perf.app with 107 ms
+sjrws-netty | release | | after stop heapKB=7333 threads=15 files=35 sockets=1
+sjrws-netty | release | | thread left: Common-Cleaner
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-4
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-1
+sjrws-netty | release | | thread left: FelixFrameworkWiring
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-2
+sjrws-netty | release | | thread left: ForkJoinPool-1-delayScheduler
+sjrws-netty | release | | thread left: main
+sjrws-netty | release | | thread left: ForkJoinPool-1-worker-3
+sjrws-netty | release | | thread left: VirtualThread-unblocker
+sjrws-netty | release | | thread left: FelixStartLevel
+sjrws-netty | release | | thread left: FelixDispatchQueue

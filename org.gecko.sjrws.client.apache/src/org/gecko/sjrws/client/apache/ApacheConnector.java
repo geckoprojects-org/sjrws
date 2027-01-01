@@ -105,8 +105,9 @@ final class ApacheConnector implements Connector {
 			if (complete || !failed && reading.compareAndSet(false, true) && endArrived()) {
 				response.close();
 			} else {
-				// a normal close would wait for the rest of the body
-				abort(request, response);
+				// Closes the connection and takes it out of the pool. Closing the response would read the rest of the
+				// body, at the same time as a thread which still reads it.
+				request.cancel();
 			}
 		}
 
@@ -190,7 +191,7 @@ final class ApacheConnector implements Connector {
 	static final ScopedValue<Call> CALL = ScopedValue.newInstance();
 
 	private final CloseableHttpClient http;
-	private final PoolingHttpClientConnectionManager connections;
+	final PoolingHttpClientConnectionManager connections;
 	/** Nanoseconds, zero for no limit. */
 	private final long readTimeout;
 	/** {@code null} without a read timeout. */
@@ -242,7 +243,7 @@ final class ApacheConnector implements Connector {
 		}
 		if (!call.finish()) {
 			// it came too late, and its connection is being closed
-			abort(request, response);
+			request.cancel();
 			throw timeout(null);
 		}
 		return convert(request, response);
@@ -252,15 +253,6 @@ final class ApacheConnector implements Connector {
 		SocketTimeoutException result = new SocketTimeoutException("Timeout while waiting for the response");
 		result.initCause(cause);
 		return result;
-	}
-
-	private static void abort(HttpUriRequestBase request, ClassicHttpResponse response) {
-		request.cancel();
-		try {
-			response.close();
-		} catch (IOException e) {
-			// the connection is already closed
-		}
 	}
 
 	private static TransportResponse convert(HttpUriRequestBase request, ClassicHttpResponse response) throws IOException {
