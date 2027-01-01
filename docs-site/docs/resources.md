@@ -112,7 +112,7 @@ Measured on the notebook in the night to January 2, 2027, with `MODE=client perf
 - **`apache`** needs the least processor time of our transports for single calls with and without large bodies, and is about as fast as Jersey or faster, except for large requests with 200 callers.
 - **`netty`** is the fastest with many small calls. One thread does all of its network work, so it falls behind with large responses to many callers.
 - **`jdk`** is the slowest in nearly all cases. The work goes into the HTTP client of the JDK itself, see [Transports](./configuration#transports). It remains the default because it needs no further library. An application which calls often or with large bodies should use `apache`.
-- **Event streams:** the event source of SJRWS gets by with a virtual thread. With 200 virtual callers the process had at most 15 operating system threads, with Jersey 112.
+- **Event streams:** the event source of SJRWS gets by with a virtual thread. With 200 virtual callers the process had at most 15 operating system threads, with Jersey 112 to 177.
 
 This measurement found two faults, both are fixed: `netty` read large responses at about a quarter of the speed (fixed before the night), and with `apache` closing an event source could fail with "Inconsistent codec state" while an event was arriving (7 times in the whole night, no other call failed).
 
