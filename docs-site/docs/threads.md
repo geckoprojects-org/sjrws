@@ -136,4 +136,6 @@ Long computation is not a case for a higher limit: it needs processors, and more
 
 The client has no limit for connections. As many are open as calls run at the same time.
 
+A response which the application reads as a stream is received ahead of the reader only up to a limit, so a slow reader slows down the server instead of filling the memory. With `client.netty` these are 64 KB, plus one read of at most 64 KB.
+
 All settings with their ranges are described under [Configuration](./configuration), recommended values for a Raspberry Pi under [Resource consumption](./resources#settings-for-small-devices).
