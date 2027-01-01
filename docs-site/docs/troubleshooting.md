@@ -23,6 +23,7 @@ Errors in individual requests do not stay invisible either:
 | A method fails after its response has already been sent, for example after `AsyncResponse.resume` | `WARNING` with the method. The client learns nothing about it |
 | An event stream breaks off because an event or the headers cannot be written | `WARNING` with the method. A client that ends the connection is not an error and is only logged at `DEBUG` |
 | A `CompletionCallback` or `ConnectionCallback` fails | `WARNING`. The remaining callbacks run, and the request is still completed in full |
+| `server.netty` closes connections because the memory outside the heap is used up | `WARNING`, once a minute at most. Allow more with `-XX:MaxDirectMemorySize`, which is as much as the heap by default, or fewer connections with `sjrws.max.connections` |
 
 A parameter with `@QueryParam`, `@PathParam`, `@HeaderParam`, `@CookieParam`, `@MatrixParam` or `@FormParam` whose type has no conversion from a string is an error of the application. It is written to the log as a warning as soon as the application is set up, with type, annotation and method. The application starts anyway, because a `ParamConverterProvider` can still arrive later; in the OSGi whiteboard the specification requires this. Until then, requests that need the parameter get status 500 with an error ID.
 

@@ -120,13 +120,13 @@ Gesetzt werden `X-Content-Type-Options: nosniff`, `Content-Security-Policy: defa
 
 | Eigenschaft | Standard | Bereich | Bedeutung |
 |---|---|---|---|
-| `sjrws.netty.threads` | `1` | `1` bis `1024` | nur `server.netty` im Whiteboard: Anzahl der I/O-Threads |
+| `sjrws.netty.threads` | `2`, bei einem Prozessor `1` | `1` bis `1024` | nur `server.netty` im Whiteboard: Anzahl der I/O-Threads |
 | `sjrws.session.shared` | `false` | `true`, `false` | nur `server.servlet` im Whiteboard: alle Anwendungen teilen sich einen Servlet-Kontext und die [Sessions](./osgi#sessions) |
 | `osgi.http.whiteboard.*` | keine | | nur `server.servlet` im Whiteboard: werden an die Servlets und Kontexte weitergereicht, zum Beispiel `osgi.http.whiteboard.target`. Der Filter in `osgi.http.whiteboard.target` wählt zugleich die `HttpServiceRuntime`, deren Adressen in `osgi.jakartars.endpoint` stehen |
 
 | Eigenschaft | Warum dieser Standard | Wann ändern, und was es kostet |
 |---|---|---|
-| `sjrws.netty.threads` | Einer reicht, weil die Requests in virtuellen Threads laufen und der I/O-Thread nur Daten weiterreicht | erhöhen, wenn dieser Thread bei sehr vielen Verbindungen einen Prozessorkern auslastet. Jeder weitere ist ein Plattform-Thread mit eigenem Stack |
+| `sjrws.netty.threads` | Zwei reichen, weil die Requests in virtuellen Threads laufen und die I/O-Threads nur Daten weiterreichen. In der Lastmessung brachte der zweite bei Uploads und Event-Streams mehr als die Hälfte dazu, vier brachten in den meisten Fällen kaum mehr | `1` spart einen Plattform-Thread mit seinem Stack; erhöhen bei sehr vielen Event-Streams |
 | `sjrws.session.shared` | Eigene Kontexte trennen die Sessions der Anwendungen, wie es die Spezifikation verlangt | nur, wenn mehrere Anwendungen eine Anmeldung per Session teilen müssen. Eine Schwachstelle in einer Anwendung betrifft dann die Sessions aller |
 | `osgi.http.whiteboard.*` | Ohne Angabe liegen die Servlets in jedem Servlet Whiteboard des Frameworks | `osgi.http.whiteboard.target`, wenn es mehrere gibt und die Anwendungen nur in einem erreichbar sein sollen. `osgi.http.whiteboard.context.select` legt alle Anwendungen in einen vorhandenen Kontext, sie teilen sich dann die Sessions wie mit `sjrws.session.shared` |
 

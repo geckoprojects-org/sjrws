@@ -37,7 +37,7 @@ In a servlet container (`server.servlet`) the container decides which thread han
 | | `idle-timeout-task`, `req-rsp-timeout-task` | timers of the JDK for unused connections and for `sjrws.request.timeout` |
 | `server.jetty` | `Scheduler-…` | timeouts of Jetty |
 | | `jetty-virtual-thread-pool-keepalive` | belongs to the thread pool of Jetty |
-| `server.netty` | `sjrws-netty-…` | the one I/O thread, more with `sjrws.netty.threads` |
+| `server.netty` | `sjrws-netty-…` | the two I/O threads, or as many as `sjrws.netty.threads` says |
 | `server.servlet` | none | the container has its own |
 
 They are started with the server and end with `stop()`.
@@ -117,7 +117,7 @@ SJRWS never shuts down an executor you passed. Without one, asynchronous calls r
 | `sjrws.max.suspended` | `64` | requests waiting without a thread and event streams, together | fewer open connections | many event streams or long polling. Raise `sjrws.max.connections` as well |
 | `sjrws.max.connections` | `256` | open connections, that is sockets and their buffers | less memory for buffers | many clients which keep their connection |
 | `sjrws.max.entity.size` | 1 MiB | the largest body, and with it the memory per request | less memory | uploads. Read them as `InputStream` |
-| `sjrws.netty.threads` | `1` | I/O threads of `server.netty` | | if this one thread occupies a processor completely |
+| `sjrws.netty.threads` | `2`, `1` with one processor | I/O threads of `server.netty` | one platform thread less | if these threads occupy their processors completely |
 | `sjrws.request.timeout`, `sjrws.idle.timeout`, `sjrws.suspend.timeout` | 30 s, 30 s, 60 s | how long a client may occupy one of these places | places become free earlier | slow lines, long polling |
 
 The largest number of virtual threads for requests is `sjrws.max.requests` plus those which are just being refused: a request beyond the limit waits up to one second for a place and then gets 503 with `Retry-After: 1`. In the heap there are at most about `sjrws.max.requests` × `sjrws.max.entity.size` bytes of request bodies.

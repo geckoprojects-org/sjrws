@@ -27,6 +27,7 @@ import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelOption;
 import io.netty.channel.EventLoopGroup;
 import io.netty.channel.MultiThreadIoEventLoopGroup;
+import io.netty.channel.ServerChannelRecvByteBufAllocator;
 import io.netty.channel.group.ChannelGroup;
 import io.netty.channel.group.DefaultChannelGroup;
 import io.netty.util.concurrent.DefaultThreadFactory;
@@ -35,7 +36,7 @@ import io.netty.util.concurrent.GlobalEventExecutor;
 import org.osgi.service.component.annotations.Component;
 
 /**
- * Uses Netty with one I/O thread and a virtual thread for each request. The epoll transport of Linux
+ * Uses Netty with two I/O threads and a virtual thread for each request. The epoll transport of Linux
  * is used if it is available.
  */
 @Component
@@ -43,8 +44,17 @@ public final class NettyTransport implements ServerTransport {
 
 	private static final String PREFIX = "sjrws.netty.";
 
-	/** Number of I/O threads, one is enough as requests are processed by others. */
+	/** Number of I/O threads, few are enough as requests are processed by others. */
 	public static final String THREADS = "sjrws.netty.threads";
+
+	/** The second one raises the throughput of uploads and event streams by more than half, more add little. */
+	private static final int DEFAULT_THREADS = Math.min(2, Runtime.getRuntime().availableProcessors());
+
+	/**
+	 * How many waiting connections an I/O thread accepts before it goes on with the others. With the 16 of Netty,
+	 * new ones waited for seconds while the thread was busy with many open ones.
+	 */
+	private static final int MAX_ACCEPTED = 1024;
 
 	private record NettyConnector(Channel server, ChannelGroup connections, EventLoopGroup loops, ExecutorService executor,
 			RequestLimiter limiter) implements Connector {
@@ -66,7 +76,7 @@ public final class NettyTransport implements ServerTransport {
 
 	@Override
 	public Connector start(RequestHandler handler, ServerOptions options) throws IOException {
-		int threads = (int) new Settings(options.properties(), PREFIX).number("threads", 1, 1, 1024);
+		int threads = (int) new Settings(options.properties(), PREFIX).number("threads", DEFAULT_THREADS, 1, 1024);
 		boolean epoll = isEpollAvailable();
 		EventLoopGroup loops = new MultiThreadIoEventLoopGroup(threads, new DefaultThreadFactory("sjrws-netty", true),
 				epoll ? NativeSockets.handlers() : Nio.handlers());
@@ -74,7 +84,8 @@ public final class NettyTransport implements ServerTransport {
 		RequestLimiter limiter = new RequestLimiter(handler, options);
 		ChannelGroup connections = new DefaultChannelGroup(GlobalEventExecutor.INSTANCE);
 		ChannelFuture bound = new ServerBootstrap().group(loops).channel(epoll ? NativeSockets.channel() : Nio.channel())
-				.childOption(ChannelOption.AUTO_READ, false).childOption(ChannelOption.TCP_NODELAY, true)
+				.option(ChannelOption.RECVBUF_ALLOCATOR, new ServerChannelRecvByteBufAllocator().maxMessagesPerRead(MAX_ACCEPTED))
+				.childOption(ChannelOption.ALLOCATOR, Buffers.ALLOCATOR).childOption(ChannelOption.AUTO_READ, false).childOption(ChannelOption.TCP_NODELAY, true)
 				.childHandler(new Connections(limiter, options, executor, connections))
 				.bind(new InetSocketAddress(options.host(), options.port())).awaitUninterruptibly();
 		if (!bound.isSuccess()) {

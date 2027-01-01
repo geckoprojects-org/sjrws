@@ -37,7 +37,7 @@ In einem Servlet-Container (`server.servlet`) entscheidet der Container, welcher
 | | `idle-timeout-task`, `req-rsp-timeout-task` | Timer des JDK für unbenutzte Verbindungen und für `sjrws.request.timeout` |
 | `server.jetty` | `Scheduler-…` | Zeitlimits von Jetty |
 | | `jetty-virtual-thread-pool-keepalive` | gehört zum Thread-Pool von Jetty |
-| `server.netty` | `sjrws-netty-…` | der eine I/O-Thread, mehr mit `sjrws.netty.threads` |
+| `server.netty` | `sjrws-netty-…` | die beiden I/O-Threads, oder so viele, wie `sjrws.netty.threads` angibt |
 | `server.servlet` | keine | der Container hat eigene |
 
 Sie werden mit dem Server gestartet und enden mit `stop()`.
@@ -117,7 +117,7 @@ Einen mitgegebenen Executor beendet SJRWS nie. Ohne eigenen läuft jeder asynchr
 | `sjrws.max.suspended` | `64` | Requests, die ohne Thread warten, und Event-Streams zusammen | weniger offene Verbindungen | viele Event-Streams oder Long Polling. Dann auch `sjrws.max.connections` erhöhen |
 | `sjrws.max.connections` | `256` | offene Verbindungen, also Sockets und ihre Puffer | weniger Speicher für Puffer | viele Clients, die ihre Verbindung behalten |
 | `sjrws.max.entity.size` | 1 MiB | den größten Body und damit den Speicher je Request | weniger Speicher | Uploads. Diese als `InputStream` lesen |
-| `sjrws.netty.threads` | `1` | I/O-Threads von `server.netty` | | wenn dieser eine Thread einen Prozessor ganz auslastet |
+| `sjrws.netty.threads` | `2`, bei einem Prozessor `1` | I/O-Threads von `server.netty` | ein Plattform-Thread weniger | wenn diese Threads ihre Prozessoren ganz auslasten |
 | `sjrws.request.timeout`, `sjrws.idle.timeout`, `sjrws.suspend.timeout` | 30 s, 30 s, 60 s | wie lange ein Client einen dieser Plätze belegen kann | Plätze werden früher frei | langsame Leitungen, Long Polling |
 
 Die größte Zahl virtueller Threads für Requests ist `sjrws.max.requests` plus die, die gerade abgelehnt werden: Ein Request über der Grenze wartet bis zu eine Sekunde auf einen Platz und bekommt dann 503 mit `Retry-After: 1`. Im Heap sind höchstens etwa `sjrws.max.requests` × `sjrws.max.entity.size` Bytes an Request-Bodys.
