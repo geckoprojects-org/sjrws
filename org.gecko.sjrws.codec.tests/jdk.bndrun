@@ -2,6 +2,7 @@
 -runrequires: \
 	bnd.identity;id='org.gecko.sjrws.codec',\
 	bnd.identity;id='org.eclipse.fennec.codec',\
+	bnd.identity;id='org.eclipse.fennec.codec.rest.base',\
 	bnd.identity;id='org.gecko.sjrws.codec.tests',\
 	bnd.identity;id='org.gecko.sjrws.whiteboard',\
 	bnd.identity;id='org.gecko.sjrws.server.jdk',\

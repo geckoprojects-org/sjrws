@@ -76,7 +76,7 @@ Leitkriterium bei jeder Abwägung ist der **Ressourcenverbrauch**: Speicher, Sta
 | E-1 | Die in der Spezifikation vorgeschriebenen Standard-Provider sind im Kern enthalten. |
 | E-2 | Leichtgewichtiges JSON-Modul auf Basis von **nanojson**. |
 | E-3 | Anbindung für JSON-P und JSON-B nur gegen deren APIs, als eigenes optionales Modul. |
-| E-4 | Die vorhandenen Message Body Reader und Writer des **EMF Codec** (`org.eclipse.fennec.codec.rest`) sind ohne Jersey und HK2 nutzbar, als Kopie in einem optionalen Modul mit unveränderten Paketnamen. |
+| E-4 | Die vorhandenen Message Body Reader und Writer des **EMF Codec** (`org.eclipse.fennec.codec.rest`) sind ohne Jersey und HK2 nutzbar. Sie liegen in `org.eclipse.fennec.codec.rest.base`, das optionale Modul `codec` verbindet sie mit SJRWS. |
 | E-5 | `@Inject` für OSGi-Services in Klassen, die SJRWS erzeugt, als optionales Modul ohne CDI. Jeder Service wird genau einmal zurückgegeben. |
 
 ## 5. Sicherheit und Datenschutz
@@ -141,7 +141,7 @@ Nur zum Nachschlagen, unter `repositories/`:
    Unsere Bundles exportieren diese API-Pakete daher selbst mit passendem Bereich.
 4. **nanojson unterstützt keine Jakarta-API**, weder JSON-P noch JSON-B. Es bringt eigene Klassen mit (`JsonObject`, `JsonArray`), ist dafür 32 KB groß und ohne Abhängigkeiten.
    Es bildet keine Java-Objekte ab. OSGi-Metadaten sind seit 1.10 enthalten.
-5. **`org.eclipse.fennec.codec.rest` importiert Jersey-Pakete zwingend** und `jakarta.ws.rs` nur in `[3.1,4)`. Betroffen ist nur `CodecResourceSetFeature` mit seinem Supplier. Das Modul `codec` ersetzt diesen Teil.
+5. **`org.eclipse.fennec.codec.rest` importiert Jersey-Pakete zwingend** und `jakarta.ws.rs` nur in `[3.1,4)`. Betroffen ist nur `CodecResourceSetFeature` mit seinem Supplier. Seit der Aufteilung im Codec enthält `org.eclipse.fennec.codec.rest.base` alles andere und ist frei davon. Das Modul `codec` ergänzt den fehlenden Teil.
 6. **Der Session-Test des OSGi-TCK wird ohne Servlet-API übersprungen.** Das sieht das TCK ausdrücklich so vor. Für `server.servlet` muss er laufen.
 
 ## 9. Offene Punkte

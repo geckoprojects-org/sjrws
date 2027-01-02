@@ -11,7 +11,7 @@ SJRWS replaces `org.eclipse.osgitech.rest` together with Jersey and HK2. Resourc
 | `org.eclipse.osgitech.rest.servlet.whiteboard` | `server.servlet` |
 | `org.eclipse.osgitech.rest.sse` | included in the core |
 | `jersey-media-json-binding`, `jersey-media-json-jackson` | `json.b`, `json.nano` or the providers of Jackson |
-| `org.eclipse.fennec.codec.rest` | [`codec`](./json#emf) |
+| `org.eclipse.fennec.codec.rest` | [`codec`](./json#emf) and `org.eclipse.fennec.codec.rest.base` |
 | `jakarta.ws.rs-api` 3.1 | `jakarta.ws.rs-api` 4.0 |
 | `org.osgi.service.jakartars` 2.0.0 | **remove**, see below |
 

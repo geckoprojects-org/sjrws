@@ -42,12 +42,14 @@ Parsson allein genügt nicht, es kennt nur JSON-P. In OSGi finden die beiden API
 
 ## EMF
 
-Das Modul `codec` liest und schreibt EMF-Objekte mit Eclipse Fennec Codec. Es ist eine Kopie von `org.eclipse.fennec.codec.rest` ohne Jersey und HK2. Paketnamen, Annotationen wie `@CodecConfig` und Fehlermeldungen sind dieselben, vorhandene Anwendungen laufen deshalb unverändert.
+Das Modul `codec` verbindet Eclipse Fennec Codec mit SJRWS und liest und schreibt so EMF-Objekte ohne Jersey und HK2. Reader, Writer und Annotationen wie `@CodecConfig` kommen aus dem Bundle `org.eclipse.fennec.codec.rest.base`, vorhandene Anwendungen laufen deshalb unverändert.
 
-- Es ersetzt das Original, installiert wird nur eines von beiden.
-- Es gilt wie das Original für die Standardanwendung und für Anwendungen mit der Eigenschaft `emf=true`.
+- Installiert werden `codec` und `org.eclipse.fennec.codec.rest.base`, aber **nicht** `org.eclipse.fennec.codec.rest`. Das ist die Variante für Jersey und enthält die Basis ebenfalls, alle Reader und Writer wären doppelt vorhanden. Wählt ein Resolver die Bundles aus, gehört sie dort ausgeschlossen, in einem bndrun mit `-runblacklist`.
+- Es gilt für die Standardanwendung und für Anwendungen mit der Eigenschaft `emf=true`.
 - `@Context ResourceSet` liefert ein `ResourceSet` je Request. Es wird freigegeben, sobald die Antwort vollständig ist.
-- Nötig sind EMF, `org.eclipse.fennec.codec`, `.codec.api`, `.codec.metadata`, `org.eclipse.fennec.emf.osgi.metadata` und `.emf.osgi.component.minimal`.
+- Der Body eines Requests besteht nur aus Daten: Keine Adresse, die er nennt, wird geöffnet, weder ein Namespace noch eine Schema-Adresse noch ein Verweis auf ein anderes Dokument, und keine Klasse wird geladen. Modelle müssen im Server registriert sein. Ein Verweis auf ein Dokument, das nicht geladen ist, bleibt ein unaufgelöster Proxy, und `@ValidateContent` antwortet dann mit 400. Vertraut eine Anwendung ihren Clients, erlaubt `@ResourceOption(key = "codec.loadReferencedResources", value = "true")` das Laden solcher Dokumente.
+- Eine Methode, die ein `EObject` zurückgibt, sendet dieses Objekt mit seinem Inhalt, nicht seinen Container und keine anderen Wurzeln seiner Resource.
+- Außerdem nötig sind EMF, `org.eclipse.fennec.codec`, `.codec.api`, `.codec.metadata`, `org.eclipse.fennec.emf.osgi.metadata` und `.emf.osgi.component.minimal`.
 
 Fennec Codec gibt es bisher nur als Snapshot. Deshalb gehört das Modul nicht zu Releases von SJRWS und wird getrennt gebaut, siehe [Tests und Konformität](./tests).
 
