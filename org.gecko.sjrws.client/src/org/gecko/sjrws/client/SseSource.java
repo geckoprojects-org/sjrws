@@ -22,6 +22,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
+import org.gecko.sjrws.client.transport.ClientTransport.Connector;
 import org.gecko.sjrws.common.HeaderDelegates;
 import org.gecko.sjrws.common.ResponseImpl;
 
@@ -41,7 +42,9 @@ public final class SseSource implements SseEventSource {
 	/** A single event cannot fill the memory (CWE-770). */
 	private static final int MAX_EVENT_SIZE = 1024 * 1024;
 	/** Milliseconds. A server can ask for patience, but not silence the source for ever. */
-	private static final long MAX_RETRY_AFTER = 60 * 60 * 1000;
+	private static final long MAX_DELAY = 60 * 60 * 1000;
+	/** Milliseconds. A server cannot make the source connect again and again without a pause. */
+	private static final long MIN_DELAY = 100;
 
 	private record Listener(Consumer<InboundSseEvent> onEvent, Consumer<Throwable> onError, Runnable onComplete) {
 	}
@@ -141,7 +144,8 @@ public final class SseSource implements SseEventSource {
 			while (!closed && connect()) {
 				long delay = retryAfter < 0 ? reconnectDelay : retryAfter;
 				retryAfter = -1;
-				Thread.sleep(delay);
+				// also ends when the client is closed, the next attempt reports that
+				target.client().connections().pause(delay);
 			}
 		} catch (InterruptedException e) {
 			// closed while waiting
@@ -186,14 +190,16 @@ public final class SseSource implements SseEventSource {
 	 * @return {@code null} if the id is empty or cannot be sent
 	 */
 	private String header(String id) {
-		boolean ascii = true;
+		String value = new String(id.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);
+		Connector connector = target.client().connector();
+		boolean sendable = true;
 		boolean control = false;
-		for (int i = 0; i < id.length(); i++) {
-			char c = id.charAt(i);
-			ascii &= c < 0x80;
+		for (int i = 0; i < value.length(); i++) {
+			char c = value.charAt(i);
+			sendable &= connector.sendsInHeader(c);
 			control |= c < ' ' && c != '\t' || c == 0x7f;
 		}
-		if (control || !ascii && target.client().connector().asciiHeaders()) {
+		if (control || !sendable) {
 			if (!id.equals(reportedId)) {
 				reportedId = id;
 				LOG.log(Level.WARNING, "An event source connects again without the id of its last event, so events which were sent "
@@ -203,7 +209,7 @@ public final class SseSource implements SseEventSource {
 			}
 			return null;
 		}
-		return id.isEmpty() ? null : ascii ? id : new String(id.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);
+		return id.isEmpty() ? null : value;
 	}
 
 	private boolean failed(Exception failure, boolean again) {
@@ -239,16 +245,16 @@ public final class SseSource implements SseEventSource {
 		return true;
 	}
 
-	/** @return milliseconds, never more than {@link #MAX_RETRY_AFTER} */
+	/** @return milliseconds, from {@link #MIN_DELAY} to {@link #MAX_DELAY} */
 	private static long retryAfter(String value) {
 		long seconds;
 		try {
 			seconds = Long.parseLong(value.trim());
 		} catch (NumberFormatException e) {
 			Date date = HeaderDelegates.parseDate(value);
-			return Math.clamp(date.getTime() - System.currentTimeMillis(), 0, MAX_RETRY_AFTER);
+			return Math.clamp(date.getTime() - System.currentTimeMillis(), MIN_DELAY, MAX_DELAY);
 		}
-		return Math.clamp(seconds, 0, MAX_RETRY_AFTER / 1000) * 1000;
+		return Math.max(Math.clamp(seconds, 0, MAX_DELAY / 1000) * 1000, MIN_DELAY);
 	}
 
 	private void error(Throwable failure) {
@@ -322,7 +328,7 @@ public final class SseSource implements SseEventSource {
 			} else if (named(line, length, "retry")) {
 				if (!value.isEmpty() && value.length() < 10 && value.chars().allMatch(c -> c >= '0' && c <= '9')) {
 					delay = Long.parseLong(value);
-					reconnectDelay = delay;
+					reconnectDelay = Math.clamp(delay, MIN_DELAY, MAX_DELAY);
 				}
 			}
 			// unknown fields are ignored
@@ -353,6 +359,7 @@ public final class SseSource implements SseEventSource {
 		private int position;
 		private int limit;
 		private boolean afterReturn;
+		private boolean started;
 
 		Lines(InputStream in) {
 			this.in = in;
@@ -410,6 +417,11 @@ public final class SseSource implements SseEventSource {
 				}
 				afterReturn = block[end] == '\r';
 				position = end + 1;
+				if (!started) {
+					started = true;
+					// a byte order mark
+					return line.startsWith("\ufeff") ? line.substring(1) : line;
+				}
 				return line;
 			}
 		}

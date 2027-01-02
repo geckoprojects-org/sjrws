@@ -277,10 +277,10 @@ final class ApacheConnector implements Connector {
 		}
 	}
 
-	/** Characters from U+0080 to U+009F would arrive as question marks, and UTF-8 needs them. */
+	/** Characters from U+0080 to U+009F would arrive as question marks. */
 	@Override
-	public boolean asciiHeaders() {
-		return true;
+	public boolean sendsInHeader(char character) {
+		return character < 0x80 || character > 0x9f;
 	}
 
 	@Override

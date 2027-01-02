@@ -11,6 +11,8 @@ package org.gecko.sjrws.client;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.lang.ref.WeakReference;
 import java.time.Duration;
 import java.util.Set;
@@ -141,10 +143,16 @@ final class Timeouts {
 			} catch (IOException | RuntimeException e) {
 				// a reader gets the reason from the stream
 			}
-			end();
+			try {
+				end();
+			} catch (RuntimeException | LinkageError e) {
+				// the same thread watches the other responses of the client
+				LOG.log(Level.WARNING, "A response could not be ended completely", e);
+			}
 		}
 	}
 
+	private static final Logger LOG = System.getLogger(Timeouts.class.getName());
 	/** Milliseconds. */
 	private static final long MAX_PERIOD = 5_000;
 	/** Nanoseconds, used without a read timeout. */

@@ -189,6 +189,14 @@ public final class Connections implements AutoCloseable {
 		});
 	}
 
+	/** Waits for the given time, but not longer than until the connections are closed. */
+	synchronized void pause(long millis) throws InterruptedException {
+		long end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis);
+		for (long rest = end - System.nanoTime(); !closed && rest > 0; rest = end - System.nanoTime()) {
+			TimeUnit.NANOSECONDS.timedWait(this, rest);
+		}
+	}
+
 	private synchronized boolean isClosed() {
 		return closed;
 	}
@@ -196,15 +204,21 @@ public final class Connections implements AutoCloseable {
 	/** Closes the connections immediately. An executor of the application is left alone. */
 	@Override
 	public void close() {
-		synchronized (this) {
-			closed = true;
-			notifyAll();
-			closeConnector();
-			if (ownExecutor != null) {
-				ownExecutor.shutdownNow();
+		try {
+			synchronized (this) {
+				closed = true;
+				notifyAll();
+				try {
+					closeConnector();
+				} finally {
+					if (ownExecutor != null) {
+						ownExecutor.shutdownNow();
+					}
+				}
 			}
+		} finally {
+			// outside of the monitor, as it runs what responses do at their end
+			timeouts.close();
 		}
-		// outside of the monitor, as it runs what responses do at their end
-		timeouts.close();
 	}
 }
