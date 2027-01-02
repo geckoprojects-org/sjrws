@@ -172,7 +172,7 @@ final class Selection {
 	/** Reads a service, which is only possible outside of this class. */
 	interface Inspector {
 
-		/** The base path of an application including its {@code @ApplicationPath}, only called if the service can be used. */
+		/** The base path of an application including its {@code @ApplicationPath}, {@code null} if it is not valid. */
 		String base(Candidate application);
 
 		/**
@@ -321,6 +321,10 @@ final class Selection {
 			replaced |= candidate.name.equals(JakartarsWhiteboardConstants.JAKARTA_RS_DEFAULT_APPLICATION);
 			// an application shadows others even if it cannot be used itself, chapter 151.6.1
 			String base = inspector.base(candidate);
+			if (base == null) {
+				// it has no path which it could take from others
+				continue;
+			}
 			Candidate other = bases.putIfAbsent(base, candidate);
 			if (other != null) {
 				if (!candidate.failed()) {

@@ -14,8 +14,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.gecko.sjrws.client.Connections;
 import org.gecko.sjrws.client.propertytypes.ClientWhiteboardConstants;
-import org.gecko.sjrws.client.transport.ClientOptions;
 import org.gecko.sjrws.osgi.WhiteboardService;
 import org.gecko.sjrws.osgi.WhiteboardService.Properties;
 import org.gecko.sjrws.spi.Settings;
@@ -51,7 +51,7 @@ record ClientDefinition(String pid, String name, Map<String, Object> settings, M
 			}
 		}
 		// the connections are created later, but a wrong value has to be reported now
-		ClientOptions.of(settings, null, null, null, Runnable::run);
+		new Connections(settings);
 		long grace = new Settings(settings, "sjrws.client.").number("shutdown.timeout", DEFAULT_GRACE_SECONDS, 0, 3600);
 		String name = name(pid, configuration);
 		Map<String, Object> properties = WhiteboardService.publicProperties(configuration);

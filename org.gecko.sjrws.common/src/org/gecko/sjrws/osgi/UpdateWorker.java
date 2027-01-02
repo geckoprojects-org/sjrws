@@ -65,7 +65,9 @@ public final class UpdateWorker {
 			try {
 				update.run();
 			} catch (RuntimeException | Error e) {
-				LOG.log(Level.ERROR, "The update failed", e);
+				LOG.log(Level.ERROR, name + ": the update after a change of services or of the configuration was aborted, so changes"
+						+ " may be missing until the next one. Nothing that a service or a configuration does should lead to this:"
+						+ " please report it with this stack trace, which also shows what was called last", e);
 			} finally {
 				pass.complete(null);
 			}
