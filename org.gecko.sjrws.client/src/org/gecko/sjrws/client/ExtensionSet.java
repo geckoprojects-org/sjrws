@@ -13,6 +13,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.CompletableFuture;
 
 import org.gecko.sjrws.common.Config;
 import org.gecko.sjrws.common.Usage;
@@ -32,15 +33,68 @@ public final class ExtensionSet {
 	private final Usage usage = new Usage();
 
 	/** By the version of the configuration. The entry disappears with the last target that has it. */
-	private final Map<Object, ClientRuntime> runtimes = new WeakHashMap<>();
+	private final Map<Object, Entry> runtimes = new WeakHashMap<>();
 
 	public ExtensionSet(List<Extension> extensions) {
 		this.extensions = List.copyOf(extensions);
 	}
 
 	/** The components of a configuration together with these extensions. */
-	synchronized ClientRuntime runtime(Config config) {
-		return runtimes.computeIfAbsent(config.version(), v -> new ClientRuntime(config, extensions));
+	ClientRuntime runtime(Config config) {
+		for (;;) {
+			Entry entry;
+			boolean mine = false;
+			synchronized (this) {
+				entry = runtimes.get(config.version());
+				if (entry == null) {
+					entry = new Entry();
+					runtimes.put(config.version(), entry);
+					mine = true;
+				}
+			}
+			ClientRuntime runtime = mine ? create(config, entry) : entry.await();
+			if (runtime != null) {
+				return runtime;
+			}
+			// the thread which created it has failed and reports it, this one finds out itself
+		}
+	}
+
+	/** Without the monitor: features and constructors of the application run here. */
+	private ClientRuntime create(Config config, Entry entry) {
+		ClientRuntime runtime = null;
+		try {
+			runtime = new ClientRuntime(config, extensions);
+			return runtime;
+		} finally {
+			if (runtime == null) {
+				synchronized (this) {
+					runtimes.remove(config.version(), entry);
+				}
+			}
+			entry.complete(runtime);
+		}
+	}
+
+	/** What one thread creates and the others wait for. */
+	private static final class Entry {
+
+		private final CompletableFuture<ClientRuntime> result = new CompletableFuture<>();
+		private volatile Thread creator = Thread.currentThread();
+
+		void complete(ClientRuntime runtime) {
+			creator = null;
+			result.complete(runtime);
+		}
+
+		/** @return {@code null} if it could not be created */
+		ClientRuntime await() {
+			if (creator == Thread.currentThread()) {
+				throw new IllegalStateException("A feature or a provider sends a request with the client for which it is just being "
+						+ "configured, so it would wait for itself. Use another client there");
+			}
+			return result.join();
+		}
 	}
 
 	/**
