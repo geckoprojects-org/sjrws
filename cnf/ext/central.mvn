@@ -113,6 +113,7 @@ org.eclipse.fennec.emf:org.eclipse.fennec.emf.osgi.metadata:1.1.0-SNAPSHOT
 org.eclipse.platform:org.eclipse.osgi:3.23.100
 org.osgi:org.osgi.service.condition:1.0.0
 org.osgi:org.osgi.service.serviceloader:1.0.0
+org.osgi:org.osgi.service.url:1.0.1
 org.osgi:org.osgi.util.converter:1.0.9
 tools.jackson.core:jackson-core:3.3.0
 tools.jackson.core:jackson-databind:3.3.0

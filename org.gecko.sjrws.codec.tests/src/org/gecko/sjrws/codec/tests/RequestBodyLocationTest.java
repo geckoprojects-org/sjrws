@@ -13,19 +13,25 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
+import java.net.URL;
+import java.net.URLConnection;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -41,10 +47,14 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceReference;
 import org.osgi.framework.ServiceRegistration;
 import org.osgi.service.jakartars.runtime.JakartarsServiceRuntime;
+import org.osgi.service.url.AbstractURLStreamHandlerService;
+import org.osgi.service.url.URLConstants;
+import org.osgi.service.url.URLStreamHandlerService;
 import org.osgi.test.common.annotation.InjectBundleContext;
 
 import jakarta.ws.rs.Consumes;
@@ -299,5 +309,49 @@ class RequestBodyLocationTest {
 		HttpResponse<String> response = post("resource", packageWithSuperType(" eSuperTypes=\"" + modelFile("B") + "#//B\""));
 
 		assertFalse(response.body().contains("resolved B"), "the server answered " + describe(response));
+	}
+
+	/**
+	 * Opens {@code platform:/plugin} as the runtime of Eclipse does, which these tests do not install. A model in an
+	 * installed bundle is not for clients: it has to be registered.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = { "object", "validated", "navigated", "resource" })
+	void installedBundleIsNotOpened(String path) throws Exception {
+		List<String> opened = new CopyOnWriteArrayList<>();
+		String model = Files.readString(new File(URI.create(modelFile("B"))).toPath());
+		ServiceRegistration<?> handler = context.registerService(URLStreamHandlerService.class, new AbstractURLStreamHandlerService() {
+			@Override
+			public URLConnection openConnection(URL url) {
+				opened.add(url.toString());
+				return new URLConnection(url) {
+					@Override
+					public void connect() {
+						// the content is here already
+					}
+
+					@Override
+					public InputStream getInputStream() {
+						return new ByteArrayInputStream(model.getBytes(StandardCharsets.UTF_8));
+					}
+				};
+			}
+		}, new Hashtable<>(Map.of(URLConstants.URL_HANDLER_PROTOCOL, "platform")));
+		try {
+			String location = "platform:/plugin/org.example.bundle/model/test.ecore";
+			// the setup: whoever opens the location gets the model
+			assertEquals(model, new String(URI.create(location).toURL().openStream().readAllBytes(), StandardCharsets.UTF_8));
+			opened.clear();
+
+			HttpResponse<String> response = path.equals("object")
+					? post(path, HEAD + "<x:B xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:x=\"urn:from-file\" "
+							+ "xsi:schemaLocation=\"urn:from-file " + location + "\"/>")
+					: post(path, packageWithSuperType(" eSuperTypes=\"" + location + "#//B\""));
+
+			assertEquals(List.of(), opened, "the server answered " + describe(response));
+			assertEquals(path.equals("object") || path.equals("validated") ? 400 : 200, response.statusCode(), response.body());
+		} finally {
+			handler.unregister();
+		}
 	}
 }

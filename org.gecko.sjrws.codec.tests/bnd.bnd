@@ -4,6 +4,7 @@ Bundle-Description: Tests of the codec module in an OSGi framework
 -buildpath: \
 	osgi.annotation;version=latest,\
 	org.osgi.framework;version=latest,\
+	org.osgi.service.url;version=latest,\
 	jakarta.ws.rs-api;version=latest,\
 	org.osgi.service.jakartars;version=latest,\
 	org.osgi.service.cm;version=latest,\
