@@ -89,7 +89,7 @@ Alle Werte sind Sekunden.
 
 | Eigenschaft | Standard | Bereich | Bedeutung |
 |---|---|---|---|
-| `sjrws.request.timeout` | `30` | `1` bis `86400` | bis ein Request mit Headern und Body ganz empfangen sein muss. Genauso lange wartet der Server jeweils darauf, dass der Client den nächsten Teil der Antwort abnimmt. Danach schließt er die Verbindung. Für die ganze Antwort gibt es keine Frist |
+| `sjrws.request.timeout` | `30` | `1` bis `86400` | bis ein Request mit Headern und Body ganz empfangen sein muss. Genauso lange wartet der Server jeweils darauf, dass der Client den nächsten Teil der Antwort abnimmt. Danach schließt er die Verbindung. Bei Jetty gilt dafür `sjrws.idle.timeout`. Für die ganze Antwort gibt es keine Frist |
 | `sjrws.idle.timeout` | `30` | `1` bis `86400` | so lange bleibt eine unbenutzte Verbindung offen. In diesem Abstand bekommt ein stiller Event-Stream eine Kommentarzeile |
 | `sjrws.suspend.timeout` | `60` | `0` bis `86400` | danach bekommt ein wartender Request ohne eigenes Zeitlimit 503, `0` für kein Limit |
 | `sjrws.shutdown.timeout` | `5` | `0` bis `3600` | so lange bekommen laufende Requests beim Stoppen noch. Neue Requests werden in dieser Zeit abgelehnt. Wartende Requests bekommen sofort 503, Event-Streams werden beendet |

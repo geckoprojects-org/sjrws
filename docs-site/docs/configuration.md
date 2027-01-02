@@ -89,7 +89,7 @@ All values are seconds.
 
 | Property | Default | Range | Meaning |
 |---|---|---|---|
-| `sjrws.request.timeout` | `30` | `1` to `86400` | until a request with headers and body must be received completely. The server waits just as long each time for the client to take the next part of the response. After that it closes the connection. There is no limit for the response as a whole |
+| `sjrws.request.timeout` | `30` | `1` to `86400` | until a request with headers and body must be received completely. The server waits just as long each time for the client to take the next part of the response. After that it closes the connection. With Jetty, `sjrws.idle.timeout` applies to this. There is no limit for the response as a whole |
 | `sjrws.idle.timeout` | `30` | `1` to `86400` | an unused connection stays open this long. At this interval a silent event stream gets a comment line |
 | `sjrws.suspend.timeout` | `60` | `0` to `86400` | after that a waiting request without a timeout of its own gets 503, `0` for no limit |
 | `sjrws.shutdown.timeout` | `5` | `0` to `3600` | running requests still get this long when stopping. New requests are rejected during this time. Waiting requests get 503 immediately, event streams are ended |
