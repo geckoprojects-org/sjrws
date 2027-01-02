@@ -269,7 +269,7 @@ final class InvocationImpl implements Invocation {
 			try {
 				response = connector.send(new TransportRequest(verb, request.getUri(), sent, body.content(), body.length()));
 			} catch (IOException e) {
-				throw new ProcessingException(Failures.describe(e, request.getUri(), connections.options(), client.isClosed()), e);
+				throw new ProcessingException(Failures.describe(e, request.getUri(), connections.options(), connections.waitSetting(), client.isClosed()), e);
 			}
 			Headers<Object> received = headers(response.headers());
 			boolean events = endless && response.status() == 200;

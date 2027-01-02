@@ -33,8 +33,11 @@ final class Failures {
 	private Failures() {
 	}
 
-	/** @param closed whether the client was closed in the meantime */
-	static String describe(Throwable failure, URI uri, ClientOptions options, boolean closed) {
+	/**
+	 * @param waitSetting the setting for the time until the response
+	 * @param closed      whether the client was closed in the meantime
+	 */
+	static String describe(Throwable failure, URI uri, ClientOptions options, String waitSetting, boolean closed) {
 		String server = uri.getHost() + (uri.getPort() < 0 ? "" : ":" + uri.getPort());
 		if (closed) {
 			return "The client was closed while the request to " + server + " was running, so there is no response. "
@@ -67,8 +70,9 @@ final class Failures {
 		if (timeout) {
 			// some HTTP clients use the same exception for both
 			return String.valueOf(last.getMessage()).contains("onnect") ? connectTimeout(server, options)
-					: "No response from " + server + " within " + options.readTimeout().toMillis() + " ms. The server may "
-							+ "still process the request. Check the server, or raise " + ClientOptions.READ_TIMEOUT;
+					: "No response from " + server + " within " + options.readTimeout().toMillis() + " ms, which includes "
+							+ "sending the request. The server may still process it. Check the server, or raise " + waitSetting
+							+ ", for example for a large upload";
 		}
 		if (ended) {
 			return "The connection to " + server + " was closed before the response was complete. The server may have "

@@ -42,8 +42,8 @@ public record ClientOptions(Duration connectTimeout, Duration readTimeout, InetS
 	/** Milliseconds, a value set with a method of the builder has precedence. */
 	public static final String READ_TIMEOUT = "sjrws.client.read.timeout";
 	/**
-	 * Milliseconds from sending a request until its response is read completely, zero for no limit. Not for
-	 * event streams. The read timeout only limits each single wait.
+	 * Milliseconds from sending a request until its response is read completely, zero for no limit. For
+	 * an event stream only until its headers. The read timeout only limits each single wait.
 	 */
 	public static final String TOTAL_TIMEOUT = "sjrws.client.total.timeout";
 	/**

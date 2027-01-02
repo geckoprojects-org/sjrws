@@ -27,6 +27,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -1628,5 +1629,42 @@ public class HostileServerTest {
 		}
 		assertFalse(heads.get(0).contains("virtual.example"), heads.get(0));
 		assertTrue(messages.stream().anyMatch(m -> m.toLowerCase(Locale.ROOT).contains("host")), messages.toString());
+	}
+
+	/** A limit for the whole call also has to end the wait for a server which never answers. */
+	@Test
+	void totalTimeoutEndsTheWaitForTheHeaders() {
+		handler = (socket, head) -> Thread.sleep(20_000);
+		client = builder().readTimeout(0, TimeUnit.MILLISECONDS).property("sjrws.client.total.timeout", 500).build();
+		long start = System.nanoTime();
+		ProcessingException e = assertThrows(ProcessingException.class, () -> client.target(base()).request().get());
+		assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(8), "the timeout came too late");
+		assertTrue(e.getMessage().contains("500 ms") && e.getMessage().contains("sjrws.client.total.timeout"), e.getMessage());
+	}
+
+	/** Who cancels a call needs the thread which reads its response back. */
+	@Test
+	void interruptEndsReadingTheBody() throws Exception {
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nbegin");
+			Thread.sleep(20_000);
+		};
+		client = builder().build();
+		CountDownLatch begun = new CountDownLatch(1);
+		AtomicReference<Object> result = new AtomicReference<>();
+		Thread reader = Thread.startVirtualThread(() -> {
+			try (Response response = client.target(base()).request().get(); InputStream in = response.readEntity(InputStream.class)) {
+				in.readNBytes(5);
+				begun.countDown();
+				result.set(in.read());
+			} catch (IOException | RuntimeException e) {
+				result.set(e);
+			}
+		});
+		assertTrue(begun.await(10, TimeUnit.SECONDS));
+		Thread.sleep(100);
+		reader.interrupt();
+		assertTrue(reader.join(Duration.ofSeconds(5)), "the thread still reads");
+		assertTrue(result.get() instanceof IOException, String.valueOf(result.get()));
 	}
 }

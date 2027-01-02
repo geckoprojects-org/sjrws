@@ -339,6 +339,8 @@ public final class JettyClientTransport implements ClientTransport {
 		http.setName("sjrws-client-jetty");
 		http.setConnectTimeout(options.connectTimeout().toMillis());
 		http.setIdleTimeout(KEEP_ALIVE);
+		// without it every server which was ever called stays in memory
+		http.setDestinationIdleTimeout(KEEP_ALIVE);
 		// the others have no limit either, and event streams occupy connections for a long time
 		http.setMaxConnectionsPerDestination(Short.MAX_VALUE);
 		http.setMaxRequestsQueuedPerDestination(Integer.MAX_VALUE);

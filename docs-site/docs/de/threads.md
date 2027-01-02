@@ -89,9 +89,9 @@ Dazu kommen die Threads des HTTP-Clients. Sie entstehen mit dem ersten Request u
 | Transport | Plattform-Threads | Weitere virtuelle Threads |
 |---|---|---|
 | `client.jdk` | `HttpClient-…-SelectorManager` | |
-| `client.apache` | keine, der Aufrufer sendet und liest selbst | `sjrws-client-apache-timeouts`, während Requests laufen, `sjrws-client-apache-lookup`, während ein Name aufgelöst wird |
+| `client.apache` | keine, der Aufrufer sendet und liest selbst | `sjrws-client-apache-timeouts`, während Requests laufen, `sjrws-client-apache-lookup`, während ein Name aufgelöst wird, `sjrws-client-apache-idle`, solange es Verbindungen gibt |
 | `client.jetty` | `sjrws-client-jetty-scheduler-…`, `jetty-virtual-thread-pool-keepalive` | für die Ereignisse der Verbindungen |
-| `client.netty` | `sjrws-client-netty-…`, einer für alle Verbindungen | |
+| `client.netty` | `sjrws-client-netty-…`, einer für alle Verbindungen | `sjrws-client-netty-lookup`, während ein Name aufgelöst wird |
 
 Die beiden Threads von `client.jetty` sind keine Daemons, wenn der erste Request aus einem gewöhnlichen Thread kommt: Ein Client, der nicht geschlossen wird, hält dann die JVM am Leben.
 

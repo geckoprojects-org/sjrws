@@ -16,13 +16,17 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLParameters;
@@ -154,7 +158,7 @@ final class NettyConnector implements Connector {
 		String host = proxy == null ? address.host() : proxy.getHostString();
 		int port = proxy == null ? address.port() : proxy.getPort();
 		IOException failure = null;
-		for (InetAddress candidate : InetAddress.getAllByName(host)) {
+		for (InetAddress candidate : lookup(host, deadline)) {
 			try {
 				return connect(address, new InetSocketAddress(candidate, port), deadline);
 			} catch (SocketTimeoutException e) {
@@ -168,6 +172,22 @@ final class NettyConnector implements Connector {
 			}
 		}
 		throw failure;
+	}
+
+	/** With a thread of its own, as the lookup cannot be interrupted and has no time limit. Only a new connection needs it. */
+	private static InetAddress[] lookup(String host, Deadline deadline) throws IOException, InterruptedException {
+		FutureTask<InetAddress[]> result = new FutureTask<>(() -> InetAddress.getAllByName(host));
+		Thread.ofVirtual().name("sjrws-client-netty-lookup").start(result);
+		try {
+			return result.get(deadline.remaining(), TimeUnit.NANOSECONDS);
+		} catch (ExecutionException e) {
+			if (e.getCause() instanceof UnknownHostException unknown) {
+				throw unknown;
+			}
+			throw new IOException("The address of " + host + " cannot be found", e.getCause());
+		} catch (TimeoutException e) {
+			throw Deadline.timeout(e);
+		}
 	}
 
 	private Connection connect(Address address, InetSocketAddress remote, Deadline deadline) throws IOException, InterruptedException {

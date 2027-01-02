@@ -21,6 +21,8 @@ import java.net.http.HttpRequest.BodyPublisher;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 import org.gecko.sjrws.client.transport.ClientOptions;
 import org.gecko.sjrws.client.transport.ClientTransport;
@@ -39,7 +41,7 @@ public final class JdkClientTransport implements ClientTransport {
 	/** Bytes. An entity with a known length up to this is given to the HTTP client as a whole. */
 	private static final int MAX_DIRECT = 64 * 1024;
 
-	private record JdkConnector(HttpClient http, ClientOptions options) implements Connector {
+	record JdkConnector(HttpClient http, ClientOptions options) implements Connector {
 
 		@Override
 		public TransportResponse send(TransportRequest request) throws IOException, InterruptedException {
@@ -72,7 +74,7 @@ public final class JdkClientTransport implements ClientTransport {
 					builder.method(request.method(), content.length == 0 ? BodyPublishers.noBody() : BodyPublishers.ofByteArray(content));
 				}
 			} else {
-				BodyPublisher body = BodyPublishers.ofInputStream(request::body);
+				BodyPublisher body = BodyPublishers.ofInputStream(once(request.body()));
 				builder.method(request.method(),
 						request.length() < 0 ? body : BodyPublishers.fromPublisher(body, request.length()));
 			}
@@ -105,6 +107,17 @@ public final class JdkClientTransport implements ClientTransport {
 				}
 			}
 			return false;
+		}
+
+		/** The HTTP client may repeat a request by itself. The entity was read then, and its rest must not be sent as a whole. */
+		static Supplier<InputStream> once(InputStream body) {
+			AtomicBoolean used = new AtomicBoolean();
+			return () -> used.compareAndSet(false, true) ? body : new InputStream() {
+				@Override
+				public int read() throws IOException {
+					throw new IOException("The request was not repeated, as its entity is a stream which was already read. Send it again");
+				}
+			};
 		}
 
 		/** The generic method would send Content-Length: 0 for all of them. */
