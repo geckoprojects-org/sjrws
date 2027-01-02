@@ -41,6 +41,14 @@ public interface ClientTransport {
 		 */
 		TransportResponse send(TransportRequest request) throws IOException, InterruptedException;
 
+		/**
+		 * Whether the values of headers should only have ASCII characters, because the HTTP client replaces some others.
+		 * Otherwise each character up to U+00FF is sent as one byte.
+		 */
+		default boolean asciiHeaders() {
+			return false;
+		}
+
 		/** Terminates all connections and threads. Running requests fail with an {@link IOException}. Can be called repeatedly. */
 		void close();
 	}

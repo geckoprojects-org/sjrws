@@ -257,7 +257,7 @@ final class InvocationImpl implements Invocation {
 				close(body.content());
 				content = InputStream.nullInputStream();
 			} else {
-				content = content(response.body(), events ? -1 : length(received), events, eventStream(received), lease,
+				content = content(response.body(), events ? -1 : length(received), events, asksForEvents(sent) && eventStream(received), lease,
 						body.streamed() ? body.content() : null, start);
 			}
 			if (contradicting(received.get(HttpHeaders.CONTENT_LENGTH))) {
@@ -279,7 +279,7 @@ final class InvocationImpl implements Invocation {
 	 * @param length bytes of the entity if the server announced them, otherwise negative
 	 * @param events whether the entity is an event stream. Nobody knows when it ends, so it gets no timeout
 	 *               and does not keep the extensions
-	 * @param silent whether the server says that it sends events. Between them little or nothing comes, so the
+	 * @param silent whether the application asked for events and gets them. Between them little or nothing comes, so the
 	 *               data rate is not judged. The read timeout still ends a stream that is silent for too long
 	 * @param sent   the entity of the request if another thread writes it, otherwise {@code null}
 	 */
@@ -301,6 +301,13 @@ final class InvocationImpl implements Invocation {
 		});
 	}
 
+	/** The server alone must not decide that a response gets more time than others. */
+	private static boolean asksForEvents(Headers<String> sent) {
+		List<String> accept = sent.get(HttpHeaders.ACCEPT);
+		return accept != null
+				&& accept.stream().anyMatch(a -> a.toLowerCase(Locale.ROOT).contains(MediaType.SERVER_SENT_EVENTS));
+	}
+
 	/** Whether the response is announced as an event stream, also if the application reads it as a plain stream. */
 	private static boolean eventStream(Headers<Object> received) {
 		List<Object> types = received.get(HttpHeaders.CONTENT_TYPE);
@@ -318,7 +325,8 @@ final class InvocationImpl implements Invocation {
 			return true;
 		}
 		List<Object> lengths = received.get(HttpHeaders.CONTENT_LENGTH);
-		return lengths != null && lengths.size() == 1 && "0".equals(lengths.get(0).toString().trim());
+		// with a transfer coding the length does not count, and a transport may wait for the chunks
+		return lengths != null && lengths.size() == 1 && !received.containsKey(TRANSFER_ENCODING) && "0".equals(lengths.get(0).toString().trim());
 	}
 
 	/** @return the announced length of the entity, negative if there is none or it is not a single number */
@@ -477,7 +485,8 @@ final class InvocationImpl implements Invocation {
 						write(runtime, request, pipe.out());
 						return null;
 					});
-				} catch (IOException | RuntimeException e) {
+				} catch (IOException | RuntimeException | Error e) {
+					// also an Error, for example a class that is missing: otherwise a part would be sent as the whole entity
 					failure = e instanceof IOException io ? io : new IOException(e);
 				} finally {
 					pipe.finish(failure);
@@ -501,11 +510,11 @@ final class InvocationImpl implements Invocation {
 			request.getHeaders().putSingle(HttpHeaders.CONTENT_TYPE, type);
 		}
 		request.target(out);
-		OutputStream stream = request.getEntityStream();
-		MessageBodies.write(runtime.providers(), runtime.writerInterceptors(), request.getEntity(), request.getEntityClass(),
-				request.getEntityType(), request.getEntityAnnotations(), type, request.getHeaders(), stream,
-				request.properties());
-		stream.close();
+		try (OutputStream stream = request.getEntityStream()) {
+			MessageBodies.write(runtime.providers(), runtime.writerInterceptors(), request.getEntity(), request.getEntityClass(),
+					request.getEntityType(), request.getEntityAnnotations(), type, request.getHeaders(), stream,
+					request.properties());
+		}
 	}
 
 	@Override

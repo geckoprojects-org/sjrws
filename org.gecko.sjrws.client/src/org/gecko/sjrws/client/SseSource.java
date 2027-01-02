@@ -12,6 +12,8 @@ package org.gecko.sjrws.client;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
@@ -34,6 +36,8 @@ import jakarta.ws.rs.sse.SseEventSource;
 /** Receives server-sent events and reconnects when the connection is lost. */
 public final class SseSource implements SseEventSource {
 
+	private static final Logger LOG = System.getLogger(SseSource.class.getName());
+
 	/** A single event cannot fill the memory (CWE-770). */
 	private static final int MAX_EVENT_SIZE = 1024 * 1024;
 	/** Milliseconds. A server can ask for patience, but not silence the source for ever. */
@@ -52,6 +56,8 @@ public final class SseSource implements SseEventSource {
 	private volatile boolean closed;
 	private Thread thread;
 	private String lastEventId;
+	/** The last id which is in the log because it cannot be sent. */
+	private String reportedId;
 
 	private SseSource(TargetImpl target, long reconnectDelay) {
 		this.target = target;
@@ -155,8 +161,9 @@ public final class SseSource implements SseEventSource {
 		try {
 			InvocationBuilder request = (InvocationBuilder) target.request(MediaType.SERVER_SENT_EVENTS_TYPE);
 			request.header(HttpHeaders.CACHE_CONTROL, "no-cache");
-			if (lastEventId != null) {
-				request.header(HttpHeaders.LAST_EVENT_ID_HEADER, lastEventId);
+			String id = lastEventId == null ? null : header(lastEventId);
+			if (id != null) {
+				request.header(HttpHeaders.LAST_EVENT_ID_HEADER, id);
 			}
 			try (ResponseImpl current = request.build("GET").invoke(true)) {
 				response = current;
@@ -170,6 +177,33 @@ public final class SseSource implements SseEventSource {
 		} finally {
 			connected.countDown();
 		}
+	}
+
+	/**
+	 * The id as the value of a header, in UTF-8 as the HTML standard says. Every server can choose any id, and one that
+	 * cannot be sent must not keep the source from connecting again.
+	 *
+	 * @return {@code null} if the id is empty or cannot be sent
+	 */
+	private String header(String id) {
+		boolean ascii = true;
+		boolean control = false;
+		for (int i = 0; i < id.length(); i++) {
+			char c = id.charAt(i);
+			ascii &= c < 0x80;
+			control |= c < ' ' && c != '\t' || c == 0x7f;
+		}
+		if (control || !ascii && target.client().connector().asciiHeaders()) {
+			if (!id.equals(reportedId)) {
+				reportedId = id;
+				LOG.log(Level.WARNING, "An event source connects again without the id of its last event, so events which were sent "
+						+ "in the meantime can be missing: the id has {0}", control ? "a control character, which no header can "
+								+ "carry. Correct the server" : "a character which is not ASCII, and this client transport cannot "
+								+ "send it. Use jetty or netty, or other ids in the server");
+			}
+			return null;
+		}
+		return id.isEmpty() ? null : ascii ? id : new String(id.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);
 	}
 
 	private boolean failed(Exception failure, boolean again) {

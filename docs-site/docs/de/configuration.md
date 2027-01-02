@@ -261,7 +261,7 @@ Die Namen sind Konstanten in `org.gecko.sjrws.client.transport.ClientOptions` im
 |---|---|---|---|
 | `sjrws.client.connect.timeout` | `10000` | `0` bis `2147483647`, Millisekunden | Zeit für den Aufbau der Verbindung, `0` für kein Limit |
 | `sjrws.client.read.timeout` | `30000` | `0` bis `2147483647`, Millisekunden | bis zu den Headern der Antwort, danach für jedes einzelne Warten auf Daten des Bodys. `0` für kein Limit |
-| `sjrws.client.min.data.rate` | `256` | `0` bis `2147483647`, Bytes je Sekunde | so viel muss der Body einer Antwort mindestens liefern, `0` für kein Limit. Gilt nicht für Event-Streams |
+| `sjrws.client.min.data.rate` | `256` | `0` bis `2147483647`, Bytes je Sekunde | so viel muss der Body einer Antwort mindestens liefern, `0` für kein Limit. Gilt nicht für Event-Streams, nach denen der Request gefragt hat |
 | `sjrws.client.total.timeout` | `0` | `0` bis `2147483647`, Millisekunden | vom Senden bis zum vollständig gelesenen Body, `0` für kein Limit. Gilt nicht für Event-Streams |
 | `sjrws.client.max.entity.size` | `8388608` | `0` bis `2147483647`, Bytes | größter Body einer Antwort, den der Client im Speicher sammelt |
 | `sjrws.client.proxy` | keiner | `host:port` | HTTP-Proxy |
@@ -304,7 +304,7 @@ Ein Server kann mehr schicken, als in den Speicher passt, oder nie fertig werden
 
 - `sjrws.client.max.entity.size` begrenzt alles, was der Client selbst sammelt: `readEntity(String.class)`, `byte[]`, JSON und jeden anderen Typ, außerdem `bufferEntity()`. Ist der Body größer, gibt es eine `ProcessingException`, und die Verbindung wird geschlossen. Kündigt der Server mit `Content-Length` schon mehr an, wird nichts davon gelesen. Was die Anwendung selbst als `InputStream` oder `Reader` liest, hat keine Grenze.
 - Wirft ein Aufruf wie `get(String.class)` wegen des Status eine `WebApplicationException`, enthält deren Response höchstens die ersten 64 KiB des Bodys, und nur das, was innerhalb des Read-Timeouts ankommt. Der Rest wird verworfen.
-- Der Read-Timeout begrenzt nur jedes einzelne Warten. Gegen einen Server, der alle paar Sekunden ein Byte schickt und den Aufruf so offen hält, gibt es `sjrws.client.min.data.rate`: Liefert der Body weniger als so viele Bytes je Sekunde, wird der Aufruf mit einer `ProcessingException` beendet. Gezählt wird nur die Zeit, in der der Client auf den Server wartet, und erst, wenn diese Wartezeit den Read-Timeout überschreitet (ohne Read-Timeout 30 Sekunden). Ein großer Download, der vorankommt, läuft also beliebig lange, und eine Anwendung, die selbst langsam liest, wird nicht beendet. Wer einen Stream liest, der absichtlich nur selten wenige Bytes liefert, setzt den Wert auf `0` oder nutzt Server-Sent Events.
+- Der Read-Timeout begrenzt nur jedes einzelne Warten. Gegen einen Server, der alle paar Sekunden ein Byte schickt und den Aufruf so offen hält, gibt es `sjrws.client.min.data.rate`: Liefert der Body weniger als so viele Bytes je Sekunde, wird der Aufruf mit einer `ProcessingException` beendet. Gezählt wird nur die Zeit, in der der Client auf den Server wartet, und erst, wenn diese Wartezeit den Read-Timeout überschreitet (ohne Read-Timeout 30 Sekunden). Ein großer Download, der vorankommt, läuft also beliebig lange, und eine Anwendung, die selbst langsam liest, wird nicht beendet. Wer einen Stream liest, der absichtlich nur selten wenige Bytes liefert, setzt den Wert auf `0` oder fragt nach Server-Sent Events: Ohne `Accept: text/event-stream` im Request gilt die Grenze auch für eine Antwort, die sich selbst als Event-Stream bezeichnet.
 - `sjrws.client.total.timeout` begrenzt zusätzlich die gesamte Dauer. Es ist nicht voreingestellt, weil es auch große Downloads beenden würde.
 - Eine Antwort mit mehreren verschiedenen `Content-Length` wird abgelehnt.
 - Methode und Header-Namen eines Requests müssen Token nach RFC 9110 sein, Header-Werte dürfen keine Steuerzeichen und keine Zeichen jenseits von ISO-8859-1 enthalten. Sonst wird der Request nicht gesendet.
@@ -319,7 +319,7 @@ Für Entities, die als Stream gesendet werden (`InputStream`, `StreamingOutput`,
 
 Schlägt ein Request fehl, sagt die Meldung der `ProcessingException` bei jedem Transport dasselbe: was passiert ist, ob der Request den Server erreicht haben kann und was zu prüfen ist. Die Exception des HTTP-Clients ist die Ursache (`getCause()`). Die Meldungen und was zu tun ist, stehen unter [Betrieb](./operations#meldungen-des-clients).
 
-Ein `SseEventSource` meldet Fehler über `onError`. Bei `503` mit `Retry-After` wartet er so lange wie verlangt, höchstens eine Stunde, und danach wieder mit dem eingestellten Abstand.
+Ein `SseEventSource` meldet Fehler über `onError`. Bei `503` mit `Retry-After` wartet er so lange wie verlangt, höchstens eine Stunde, und danach wieder mit dem eingestellten Abstand. Beim Wiederverbinden sendet er die ID des letzten Events. Eine ID mit einem Steuerzeichen lässt sich nicht senden, mit den Transporten `jdk` und `apache` auch keine mit Zeichen außerhalb von ASCII: Dann verbindet er sich ohne sie und schreibt eine Warnung ins Log, weil Events fehlen können.
 
 ### Transporte
 
