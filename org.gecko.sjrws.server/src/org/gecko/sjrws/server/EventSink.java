@@ -27,6 +27,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 import org.gecko.sjrws.common.ContextLookup;
@@ -76,6 +77,8 @@ final class EventSink implements SseEventSink {
 	private OutputStream out;
 	private boolean finished;
 	private volatile boolean gone;
+	/** Called once when the stream is over, {@code null} afterwards. Guarded by this. */
+	private List<Consumer<SseEventSink>> endListeners = List.of();
 	/** The next look at a silent stream, if there is one. */
 	private volatile Future<?> nextProbe;
 
@@ -149,6 +152,9 @@ final class EventSink implements SseEventSink {
 					failQueued(new IOException(whyClosed()));
 				} else {
 					write();
+					if (finished) {
+						tellEndListeners();
+					}
 				}
 				missed = work.addAndGet(-missed);
 			}
@@ -189,6 +195,40 @@ final class EventSink implements SseEventSink {
 		}
 	}
 
+	/** Calls the listener when the stream is over, at once if it is already. The broadcasters forget the sink this way. */
+	void whenEnded(Consumer<SseEventSink> listener) {
+		synchronized (this) {
+			if (endListeners != null) {
+				List<Consumer<SseEventSink>> more = new ArrayList<>(endListeners.size() + 1);
+				more.addAll(endListeners);
+				more.add(listener);
+				endListeners = more;
+				return;
+			}
+		}
+		listener.accept(this);
+	}
+
+	/** Without a lock, as the listeners call the application. */
+	private void tellEndListeners() {
+		List<Consumer<SseEventSink>> listeners;
+		synchronized (this) {
+			listeners = endListeners;
+			endListeners = null;
+		}
+		if (listeners == null) {
+			return;
+		}
+		for (Consumer<SseEventSink> listener : listeners) {
+			try {
+				listener.accept(this);
+			} catch (RuntimeException | Error e) {
+				LOG.log(Level.WARNING, "A close listener of an SseBroadcaster failed. The event stream has ended nevertheless. "
+						+ "Correct the listener", e);
+			}
+		}
+	}
+
 	/** The stream is over. Without cancelling the probe it would keep the request until its time has come. */
 	private void end() {
 		finished = true;
@@ -224,7 +264,7 @@ final class EventSink implements SseEventSink {
 				waiting.decrementAndGet();
 				try {
 					format(pending.event());
-				} catch (IOException | RuntimeException e) {
+				} catch (IOException | RuntimeException | Error e) {
 					// the events before it are not lost with it
 					socket = true;
 					flushWritten();
@@ -248,7 +288,8 @@ final class EventSink implements SseEventSink {
 				out.close();
 				request.application.release(request, null, false);
 			}
-		} catch (IOException | RuntimeException e) {
+		} catch (IOException | RuntimeException | Error e) {
+			// also an Error, for example because the bundle of a writer was stopped: the request would never be released
 			closed.set(true);
 			end();
 			if (socket && e instanceof IOException) {
@@ -282,14 +323,14 @@ final class EventSink implements SseEventSink {
 		unflushed.clear();
 	}
 
-	private void failQueued(Exception cause) {
+	private void failQueued(Throwable cause) {
 		for (Pending p = queue.poll(); p != null; p = queue.poll()) {
 			waiting.decrementAndGet();
 			fail(p, cause);
 		}
 	}
 
-	private static void fail(Pending pending, Exception cause) {
+	private static void fail(Pending pending, Throwable cause) {
 		pending.done().completeExceptionally(cause);
 	}
 
