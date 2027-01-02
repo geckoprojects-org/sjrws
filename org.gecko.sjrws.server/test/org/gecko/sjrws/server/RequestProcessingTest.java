@@ -980,6 +980,23 @@ class RequestProcessingTest {
 		assertEquals(2, released.get(), "an action which comes too late must not be forgotten");
 	}
 
+	/** Otherwise a transport keeps the connection, and a transport without a timeout for this keeps it for ever. */
+	@Test
+	void errorOutsideOfTheApplicationEndsTheExchange() {
+		try (Log log = new Log()) {
+			FakeExchange exchange = new FakeExchange("GET", "/p/stage") {
+
+				@Override
+				public MultivaluedMap<String, String> headers() {
+					throw new OutOfMemoryError("thrown on purpose");
+				}
+			};
+			router(Params.class).handle(exchange);
+			assertTrue(exchange.aborted);
+			assertTrue(log.records.stream().anyMatch(r -> r.getThrown() instanceof OutOfMemoryError), "the error is not logged");
+		}
+	}
+
 	@Test
 	void stageWhichIsNoCompletableFuture() throws InterruptedException {
 		FakeExchange exchange = get(router(Params.class), "/p/stage").await();

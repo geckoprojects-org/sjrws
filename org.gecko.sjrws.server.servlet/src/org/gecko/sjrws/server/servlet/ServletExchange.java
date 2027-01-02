@@ -12,7 +12,6 @@ package org.gecko.sjrws.server.servlet;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.UncheckedIOException;
 import java.security.Principal;
 import java.security.cert.X509Certificate;
 import java.util.Enumeration;
@@ -25,6 +24,7 @@ import javax.net.ssl.SSLSession;
 import org.gecko.sjrws.common.Headers;
 import org.gecko.sjrws.server.transport.Exchange;
 import org.gecko.sjrws.server.transport.Lingering;
+import org.gecko.sjrws.server.transport.Lingering.RequestBody;
 
 import jakarta.servlet.AsyncContext;
 import jakarta.servlet.AsyncEvent;
@@ -40,12 +40,11 @@ final class ServletExchange implements Exchange {
 	private final HttpServletRequest request;
 	private final HttpServletResponse response;
 	private final Headers<String> headers = new Headers<>();
+	private final RequestBody body;
 	private AsyncContext async;
 	private final AtomicBoolean ended = new AtomicBoolean();
 	private volatile boolean aborted;
 
-	/** Whether somebody asked for the body of the request. */
-	private boolean bodyRequested;
 
 	/** Whether the connection ends with the response, although the client may still be sending the request. */
 	private boolean lingering;
@@ -56,6 +55,7 @@ final class ServletExchange implements Exchange {
 	ServletExchange(HttpServletRequest request, HttpServletResponse response) {
 		this.request = request;
 		this.response = response;
+		this.body = new RequestBody(request::getInputStream);
 		for (Enumeration<String> names = request.getHeaderNames(); names.hasMoreElements();) {
 			String name = names.nextElement();
 			for (Enumeration<String> values = request.getHeaders(name); values.hasMoreElements();) {
@@ -93,12 +93,7 @@ final class ServletExchange implements Exchange {
 
 	@Override
 	public InputStream body() {
-		bodyRequested = true;
-		try {
-			return request.getInputStream();
-		} catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
+		return body;
 	}
 
 	@Override
@@ -173,9 +168,8 @@ final class ServletExchange implements Exchange {
 
 			@Override
 			public void onError(AsyncEvent event) {
-				if (!ended.get()) {
-					listener.run();
-				}
+				// nobody completes the request in a listener, so the container does
+				endedByTheContainer();
 			}
 
 			@Override
@@ -225,7 +219,7 @@ final class ServletExchange implements Exchange {
 			}
 		}
 		// a client which waits for the answer to Expect has sent nothing, and reading would ask it to
-		lingering = Lingering.announced(responseHeaders) && (bodyRequested || !headers.containsKey("Expect"));
+		lingering = Lingering.announced(responseHeaders) && (body.isOpen() || !headers.containsKey("Expect"));
 		String type = responseHeaders.getFirst(HttpHeaders.CONTENT_TYPE);
 		if (type != null && !hasCharset(type)) {
 			// some containers would add a default which has nothing to do with the encoding of the body
@@ -288,7 +282,7 @@ final class ServletExchange implements Exchange {
 	 */
 	private void linger() {
 		try {
-			Lingering.drain(request.getInputStream());
+			Lingering.drain(body);
 			if (unfinished != null) {
 				unfinished.close();
 			}

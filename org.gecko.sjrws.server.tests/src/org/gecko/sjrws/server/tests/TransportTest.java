@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -293,6 +294,12 @@ public class TransportTest {
 		@Path("nothing")
 		public void nothing() {
 			answered.incrementAndGet();
+		}
+
+		@GET
+		@Path("missing-class")
+		public String missingClass() {
+			throw new NoClassDefFoundError("thrown on purpose");
 		}
 
 		/** Its stream is wrapped by {@link FailingClose}. */
@@ -598,6 +605,40 @@ public class TransportTest {
 			send(socket, "GET /?n=7 HTTP/1.1\r\n" + HOST + "\r\n");
 			assertEquals("7http", new String(reply(socket).body(), StandardCharsets.UTF_8));
 			assertEquals(1, service.answered.get());
+		}
+	}
+
+	/** The client sends nothing without being asked to, so the server must not wait for the entity after its response. */
+	@Test
+	void expectedEntityIsNotAwaitedAfterTheResponse() throws Exception {
+		start(ServerOptions.MAX_REQUESTS, 1, ServerOptions.REQUEST_TIMEOUT, 60);
+		assumeFalse(connector.getClass().getName().contains(".jdk."), "the server of the JDK always asks for the entity");
+		try (Socket waiting = connect()) {
+			send(waiting, "POST /ignored HTTP/1.1\r\n" + HOST + "Content-Type: application/octet-stream\r\n"
+					+ "Content-Length: 5\r\nExpect: 100-continue\r\n\r\n");
+			assertEquals(200, reply(waiting).status());
+			// while the first request is not over, every other one is rejected
+			long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+			int status = 503;
+			while (status == 503 && System.nanoTime() < end) {
+				try (Response response = target(client).path("unchanged").request().get()) {
+					status = response.getStatus();
+				}
+			}
+			assertEquals(304, status);
+		}
+	}
+
+	/** For example if a class is missing. Nobody must wait for a response which does not come. */
+	@Test
+	void errorInTheApplicationEndsTheRequest() throws Exception {
+		start(ServerOptions.MAX_REQUESTS, 1);
+		for (int i = 0; i < 3; i++) {
+			try (Socket socket = connect()) {
+				send(socket, "GET /missing-class HTTP/1.1\r\n" + HOST + "\r\n");
+				socket.setSoTimeout(5000);
+				assertEquals(500, reply(socket).status());
+			}
 		}
 	}
 

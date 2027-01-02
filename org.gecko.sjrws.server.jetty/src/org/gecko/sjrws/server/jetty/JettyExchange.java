@@ -30,6 +30,7 @@ import org.eclipse.jetty.util.Callback;
 import org.gecko.sjrws.common.Headers;
 import org.gecko.sjrws.server.transport.Exchange;
 import org.gecko.sjrws.server.transport.Lingering;
+import org.gecko.sjrws.server.transport.Lingering.RequestBody;
 
 import jakarta.ws.rs.core.MultivaluedMap;
 
@@ -40,8 +41,8 @@ final class JettyExchange implements Exchange {
 	private final Callback callback;
 	private final Deadline deadline;
 	private final Headers<String> headers = new Headers<>();
+	private final RequestBody body;
 	private final AtomicBoolean ended = new AtomicBoolean();
-	private InputStream body;
 	private OutputStream out;
 
 	/** Whether the connection ends with the response, although the client may still be sending the request. */
@@ -56,6 +57,10 @@ final class JettyExchange implements Exchange {
 		this.response = response;
 		this.callback = callback;
 		this.deadline = deadline;
+		this.body = new RequestBody(() -> {
+			InputStream in = Content.Source.asInputStream(request);
+			return deadline == null ? in : new TimedBody(in, deadline);
+		});
 		for (HttpField field : request.getHeaders()) {
 			headers.add(field.getName(), field.getValue() == null ? "" : field.getValue());
 		}
@@ -126,10 +131,6 @@ final class JettyExchange implements Exchange {
 	/** Always the same stream, a second one would not know what the first has read. */
 	@Override
 	public InputStream body() {
-		if (body == null) {
-			InputStream in = Content.Source.asInputStream(request);
-			body = deadline == null ? in : new TimedBody(in, deadline);
-		}
 		return body;
 	}
 
@@ -180,7 +181,7 @@ final class JettyExchange implements Exchange {
 		response.setStatus(status);
 		responseHeaders.forEach((name, values) -> values.forEach(v -> response.getHeaders().add(name, v)));
 		// a client which waits for the answer to Expect has sent nothing, and reading would ask it to
-		lingering = Lingering.announced(responseHeaders) && (body != null || !headers.containsKey("Expect"));
+		lingering = Lingering.announced(responseHeaders) && (body.isOpen() || !headers.containsKey("Expect"));
 		if (length > 0) {
 			response.getHeaders().put(HttpHeader.CONTENT_LENGTH, length);
 		}

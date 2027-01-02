@@ -139,8 +139,9 @@ public final class Router implements RequestHandler {
 		} catch (IOException e) {
 			LOG.log(Level.DEBUG, "The request was aborted", e);
 			exchange.abort();
-		} catch (RuntimeException e) {
-			// a defect of this implementation or of a transport, which must not go unnoticed
+		} catch (RuntimeException | Error e) {
+			// a defect of this implementation or of a transport, or no memory is left. It must not go unnoticed, and
+			// without an end of the exchange the connection would stay open
 			LOG.log(Level.ERROR, "A request failed outside of the application and its connection is terminated. "
 					+ "The cause is named below", e);
 			exchange.abort();
