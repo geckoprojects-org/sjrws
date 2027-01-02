@@ -21,6 +21,7 @@ import java.lang.System.Logger.Level;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -69,6 +70,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status.Family;
 import jakarta.ws.rs.core.StreamingOutput;
+import jakarta.ws.rs.ext.ReaderInterceptor;
 
 /** A prepared request. */
 final class InvocationImpl implements Invocation {
@@ -429,13 +431,31 @@ final class InvocationImpl implements Invocation {
 		return new String(chars);
 	}
 
+	/**
+	 * The size of an entity is counted as it was received. An interceptor can unpack it, and then the result has to be
+	 * counted as well, or a small response fills the memory (CWE-409).
+	 */
+	private List<ReaderInterceptor> limited(List<ReaderInterceptor> interceptors, Class<?> type, InputStream received) {
+		if (interceptors.isEmpty() || AutoCloseable.class.isAssignableFrom(type)) {
+			return interceptors;
+		}
+		List<ReaderInterceptor> result = new ArrayList<>(interceptors);
+		result.add(context -> {
+			if (context.getInputStream() != received) {
+				context.setInputStream(new LimitedStream(context.getInputStream(), client.connections().maxEntitySize()));
+			}
+			return context.proceed();
+		});
+		return result;
+	}
+
 	/** @param lease what the request used and the entity still holds, {@code null} if there is nothing like that */
 	private ResponseImpl response(ClientRequest request, Lease lease, Response.StatusType status, Headers<Object> received,
 			InputStream content) {
 		return new ResponseImpl(status, received, content, (type, genericType, annotations, in) -> {
 			MediaType mediaType = MessageHeaders.mediaType(received);
 			ClientImpl.Task<Object, IOException> read = runtime -> {
-				Object value = MessageBodies.read(runtime.providers(), runtime.readerInterceptors(), type, genericType,
+				Object value = MessageBodies.read(runtime.providers(), limited(runtime.readerInterceptors(), type, in), type, genericType,
 						annotations, mediaType == null ? MediaType.APPLICATION_OCTET_STREAM_TYPE : mediaType,
 						Headers.copyOf(Headers.toStrings(received)), in, request.properties());
 				if (!AutoCloseable.class.isAssignableFrom(type)) {

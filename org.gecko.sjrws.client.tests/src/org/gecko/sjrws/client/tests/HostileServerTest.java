@@ -17,9 +17,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
 import java.net.InetAddress;
@@ -28,6 +30,7 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -56,6 +59,8 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import java.util.logging.Logger;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 import org.gecko.sjrws.client.ClientImpl;
 import org.gecko.sjrws.client.Connections;
@@ -75,11 +80,14 @@ import jakarta.ws.rs.client.ClientBuilder;
 import jakarta.ws.rs.client.ClientRequestFilter;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.client.Invocation;
+import jakarta.ws.rs.client.WebTarget;
+import jakarta.ws.rs.core.Feature;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.StreamingOutput;
 import jakarta.ws.rs.ext.MessageBodyReader;
+import jakarta.ws.rs.ext.ReaderInterceptor;
 import jakarta.ws.rs.sse.SseEventSource;
 
 /**
@@ -1666,5 +1674,92 @@ public class HostileServerTest {
 		reader.interrupt();
 		assertTrue(reader.join(Duration.ofSeconds(5)), "the thread still reads");
 		assertTrue(result.get() instanceof IOException, String.valueOf(result.get()));
+	}
+
+	/** A small response can become a huge one in an interceptor which unpacks it. */
+	@Test
+	void unpackedEntityIsLimited() {
+		ByteArrayOutputStream packed = new ByteArrayOutputStream();
+		try (GZIPOutputStream out = new GZIPOutputStream(packed)) {
+			out.write(new byte[200_000]);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: " + packed.size() + "\r\n\r\n");
+			socket.getOutputStream().write(packed.toByteArray());
+		};
+		ReaderInterceptor unpack = context -> {
+			context.setInputStream(new GZIPInputStream(context.getInputStream()));
+			return context.proceed();
+		};
+		client = builder().property("sjrws.client.max.entity.size", 100_000).register(unpack).build();
+		ProcessingException e = assertThrows(ProcessingException.class, () -> client.target(base()).request().get(String.class));
+		assertTrue(String.valueOf(e.getCause()).contains("sjrws.client.max.entity.size"), String.valueOf(e.getCause()));
+		try (Response response = client.target(base()).request().get(); InputStream in = response.readEntity(InputStream.class)) {
+			assertEquals(200_000, in.readAllBytes().length, "the application reads this itself");
+		} catch (IOException failure) {
+			throw new UncheckedIOException(failure);
+		}
+		client.close();
+		client = builder().property("sjrws.client.max.entity.size", 200_000).register(unpack).build();
+		assertEquals(200_000, client.target(base()).request().get(String.class).length());
+	}
+
+	/** A feature can take its time, for example for a request of its own. Only those who need it wait for it. */
+	@Test
+	void slowFeatureDoesNotStopOtherTargets() throws Exception {
+		handler = (socket, head) -> send(socket, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
+		client = builder().build();
+		CountDownLatch configuring = new CountDownLatch(1);
+		CountDownLatch go = new CountDownLatch(1);
+		AtomicInteger configured = new AtomicInteger();
+		Feature slow = context -> {
+			configured.incrementAndGet();
+			configuring.countDown();
+			try {
+				return go.await(10, TimeUnit.SECONDS);
+			} catch (InterruptedException e) {
+				return false;
+			}
+		};
+		WebTarget target = client.target(base()).register(slow);
+		List<Future<Integer>> waiting = new ArrayList<>();
+		for (int i = 0; i < 3; i++) {
+			waiting.add(threads.submit(() -> {
+				try (Response response = target.request().get()) {
+					return response.getStatus();
+				}
+			}));
+		}
+		assertTrue(configuring.await(10, TimeUnit.SECONDS));
+		long start = System.nanoTime();
+		client.target(base()).request().get().close();
+		assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(5), "the request waited for the feature of another target");
+		go.countDown();
+		for (Future<Integer> request : waiting) {
+			assertEquals(200, request.get(10, TimeUnit.SECONDS));
+		}
+		assertEquals(1, configured.get());
+	}
+
+	/** It would wait for itself. */
+	@Test
+	void featureWhichUsesItsOwnTargetGetsAnError() {
+		client = builder().build();
+		AtomicReference<Throwable> result = new AtomicReference<>();
+		AtomicReference<WebTarget> own = new AtomicReference<>();
+		handler = (socket, head) -> send(socket, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
+		Feature feature = context -> {
+			try {
+				own.get().request().get().close();
+			} catch (RuntimeException e) {
+				result.set(e);
+			}
+			return true;
+		};
+		own.set(client.target(base()).register(feature));
+		own.get().request().get().close();
+		assertTrue(result.get() instanceof IllegalStateException, String.valueOf(result.get()));
 	}
 }
