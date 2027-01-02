@@ -19,6 +19,7 @@ import io.netty.buffer.ByteBufUtil;
 import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.ChannelPromise;
 import io.netty.handler.codec.http.HttpContent;
 import io.netty.handler.codec.http.HttpObject;
 import io.netty.handler.codec.http.HttpResponse;
@@ -51,7 +52,7 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	private boolean broken;
 	/** Whether the connection is free again as soon as nothing else has arrived together with the response. */
 	private boolean releasing;
-	/** Whether something of the current request was handed to the connection; a response cannot be older. */
+	/** Set by the I/O thread when it writes the current request: what it has read before cannot be the response. */
 	private volatile boolean asked;
 
 	Connection(NettyConnector connector, Address address) {
@@ -81,14 +82,18 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	}
 
 	ChannelFuture write(Object message) {
-		asked = true;
 		Exchange current = exchange();
-		return context.writeAndFlush(message).addListener(sent -> {
-			if (!sent.isSuccess()) {
-				broken = true;
-				failIfClosed(current);
-			}
-		});
+		ChannelPromise sent = promise(current);
+		try {
+			context.executor().execute(() -> {
+				asked = true;
+				context.writeAndFlush(message, sent);
+			});
+		} catch (RejectedExecutionException e) {
+			sent.tryFailure(new IOException("The client is closed", e));
+			current.fail(closed());
+		}
+		return sent;
 	}
 
 	/**
@@ -97,22 +102,26 @@ final class Connection extends ChannelInboundHandlerAdapter {
 	 */
 	ChannelFuture send(Object message) throws IOException {
 		Exchange current = exchange();
-		asked = true;
-		ChannelFuture sent = context.write(message).addListener(done -> {
-			if (!done.isSuccess()) {
-				broken = true;
-				failIfClosed(current);
-			}
-		});
+		ChannelPromise sent = promise(current);
 		try {
 			context.executor().execute(() -> {
-				context.flush();
+				asked = true;
+				context.writeAndFlush(message, sent);
 				context.read();
 			});
 		} catch (RejectedExecutionException e) {
 			throw new IOException("The client is closed", e);
 		}
 		return sent;
+	}
+
+	private ChannelPromise promise(Exchange current) {
+		return context.newPromise().addListener(done -> {
+			if (!done.isSuccess()) {
+				broken = true;
+				failIfClosed(current);
+			}
+		});
 	}
 
 	/**

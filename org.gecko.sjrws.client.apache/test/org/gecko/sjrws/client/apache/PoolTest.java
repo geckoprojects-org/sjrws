@@ -10,6 +10,7 @@
 package org.gecko.sjrws.client.apache;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.net.InetAddress;
@@ -18,6 +19,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
 
+import org.apache.hc.core5.util.TimeValue;
 import org.gecko.sjrws.client.transport.ClientOptions;
 import org.gecko.sjrws.client.transport.TransportRequest;
 import org.gecko.sjrws.spi.TlsOptions;
@@ -50,6 +52,37 @@ class PoolTest {
 				}
 				assertEquals(0, connector.connections.getTotalStats().getLeased());
 				assertEquals(0, connector.connections.getTotalStats().getAvailable());
+			}
+		} finally {
+			connector.close();
+			server.stop(0);
+		}
+	}
+
+	/** After a burst nobody may send the request which used to close the connections. */
+	@Test
+	void unusedConnectionsAreClosedWithoutAnotherRequest() throws Exception {
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/", exchange -> {
+			exchange.sendResponseHeaders(200, 2);
+			exchange.getResponseBody().write(new byte[2]);
+			exchange.close();
+		});
+		server.start();
+		ApacheConnector connector = new ApacheClientTransport().connect(new ClientOptions(Duration.ofSeconds(5), Duration.ofSeconds(5),
+				null, TlsOptions.defaults(), null, Map.of()), TimeValue.ofMilliseconds(300));
+		try {
+			URI uri = URI.create("http://localhost:" + server.getAddress().getPort() + "/");
+			// the second round finds out whether it also works after the pool was empty
+			for (int i = 0; i < 2; i++) {
+				try (InputStream body = connector.send(new TransportRequest("GET", uri, Map.of(), null, 0)).body()) {
+					assertEquals(2, body.readAllBytes().length);
+				}
+				assertEquals(1, connector.connections.getTotalStats().getAvailable());
+				for (long begin = System.nanoTime(); connector.connections.getTotalStats().getAvailable() > 0;) {
+					assertTrue(System.nanoTime() - begin < 5_000_000_000L, "the connection is still open");
+					Thread.sleep(20);
+				}
 			}
 		} finally {
 			connector.close();

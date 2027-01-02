@@ -12,6 +12,7 @@ package org.gecko.sjrws.client.netty;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.util.ArrayDeque;
@@ -376,7 +377,12 @@ final class Exchange {
 				if (failure != null) {
 					throw failure();
 				}
-				changed.awaitUninterruptibly();
+				try {
+					changed.await();
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					throw new InterruptedIOException("The thread was interrupted while it read the response");
+				}
 			}
 			current = received.poll();
 			position = 0;

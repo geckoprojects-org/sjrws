@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
 
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -34,6 +33,8 @@ import org.apache.hc.core5.http.HttpException;
 import org.apache.hc.core5.http.HttpHost;
 import org.apache.hc.core5.http.io.entity.AbstractHttpEntity;
 import org.apache.hc.core5.io.CloseMode;
+import org.apache.hc.core5.pool.PoolStats;
+import org.apache.hc.core5.util.TimeValue;
 import org.gecko.sjrws.client.apache.Deadlines.Call;
 import org.gecko.sjrws.client.transport.ClientTransport.Connector;
 import org.gecko.sjrws.client.transport.TransportRequest;
@@ -196,9 +197,13 @@ final class ApacheConnector implements Connector {
 	private final long readTimeout;
 	/** {@code null} without a read timeout. */
 	private final Deadlines deadlines;
-	private final AtomicLong nextCleanup = new AtomicLong(System.nanoTime());
+	private final TimeValue keepAlive;
+	private final AtomicBoolean cleaning = new AtomicBoolean();
+	private volatile Thread cleaner;
 
-	ApacheConnector(CloseableHttpClient http, PoolingHttpClientConnectionManager connections, Duration readTimeout) {
+	ApacheConnector(CloseableHttpClient http, PoolingHttpClientConnectionManager connections, Duration readTimeout,
+			TimeValue keepAlive) {
+		this.keepAlive = keepAlive;
 		this.http = http;
 		this.connections = connections;
 		this.readTimeout = readTimeout.toNanos();
@@ -212,7 +217,6 @@ final class ApacheConnector implements Connector {
 	 */
 	@Override
 	public TransportResponse send(TransportRequest given) throws IOException, InterruptedException {
-		closeIdle();
 		HttpUriRequestBase request = new HttpUriRequestBase(given.method(), given.uri());
 		given.headers().forEach((name, values) -> values.forEach(v -> request.addHeader(name, v)));
 		if (given.body() != null) {
@@ -246,6 +250,9 @@ final class ApacheConnector implements Connector {
 			request.cancel();
 			throw timeout(null);
 		}
+		if (cleaning.compareAndSet(false, true)) {
+			cleaner = Thread.ofVirtual().name("sjrws-client-apache-idle").start(this::closeIdle);
+		}
 		return convert(request, response);
 	}
 
@@ -268,13 +275,25 @@ final class ApacheConnector implements Connector {
 				content == null ? InputStream.nullInputStream() : new Body(content, request, response));
 	}
 
-	/** Without a thread that does it, so unused connections are closed by the next request to any server. */
+	/** Runs in a thread of its own, which only exists while there are connections. */
 	private void closeIdle() {
-		long now = System.nanoTime();
-		long due = nextCleanup.get();
-		if (now - due >= 0 && nextCleanup.compareAndSet(due, now + ApacheClientTransport.KEEP_ALIVE.toNanoseconds())) {
-			connections.closeIdle(ApacheClientTransport.KEEP_ALIVE);
+		try {
+			do {
+				Thread.sleep(keepAlive.toMilliseconds());
+				connections.closeIdle(keepAlive);
+				if (isEmpty()) {
+					cleaning.set(false);
+				}
+				// a request which has just opened a connection may have seen that this thread runs
+			} while (cleaning.get() || !isEmpty() && cleaning.compareAndSet(false, true));
+		} catch (InterruptedException e) {
+			// the client is closed
 		}
+	}
+
+	private boolean isEmpty() {
+		PoolStats stats = connections.getTotalStats();
+		return stats.getAvailable() + stats.getLeased() == 0;
 	}
 
 	/** Characters from U+0080 to U+009F would arrive as question marks. */
@@ -287,6 +306,10 @@ final class ApacheConnector implements Connector {
 	public void close() {
 		if (deadlines != null) {
 			deadlines.close();
+		}
+		Thread running = cleaner;
+		if (running != null) {
+			running.interrupt();
 		}
 		http.close(CloseMode.IMMEDIATE);
 	}

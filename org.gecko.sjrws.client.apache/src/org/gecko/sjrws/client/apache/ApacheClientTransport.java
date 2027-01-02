@@ -143,6 +143,10 @@ public final class ApacheClientTransport implements ClientTransport {
 
 	@Override
 	public Connector connect(ClientOptions options) {
+		return connect(options, KEEP_ALIVE);
+	}
+
+	ApacheConnector connect(ClientOptions options, TimeValue keepAlive) {
 		Timeout connectTimeout = Timeout.ofMilliseconds(options.connectTimeout().toMillis());
 		PoolingHttpClientConnectionManager connections = PoolingHttpClientConnectionManagerBuilder.create()
 				.setTlsSocketStrategy(tls(options.tls()))
@@ -155,7 +159,7 @@ public final class ApacheClientTransport implements ClientTransport {
 						.setSocketTimeout(Timeout.DISABLED).setValidateAfterInactivity(1, TimeUnit.SECONDS).build())
 				.build();
 		RequestConfig config = RequestConfig.custom().setResponseTimeout(Timeout.DISABLED)
-				.setConnectionRequestTimeout(Timeout.DISABLED).setConnectionKeepAlive(KEEP_ALIVE)
+				.setConnectionRequestTimeout(Timeout.DISABLED).setConnectionKeepAlive(keepAlive)
 				.setProtocolUpgradeEnabled(false).setRedirectsEnabled(false).build();
 		HttpClientBuilder builder = HttpClientBuilder.create().setConnectionManager(connections)
 				.setDefaultRequestConfig(config).setRetryStrategy(new Retry()).disableCookieManagement()
@@ -167,7 +171,7 @@ public final class ApacheClientTransport implements ClientTransport {
 			builder.setProxy(new HttpHost(options.proxy().getHostString(), options.proxy().getPort()));
 		}
 		CloseableHttpClient http = builder.build();
-		return new ApacheConnector(http, connections, options.readTimeout());
+		return new ApacheConnector(http, connections, options.readTimeout(), keepAlive);
 	}
 
 	private static DefaultClientTlsStrategy tls(TlsOptions tls) {
