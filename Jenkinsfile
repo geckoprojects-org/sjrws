@@ -149,7 +149,16 @@ pipeline {
         // stops if it is not green, so nothing is built or published from an untested commit.
         stage('Wait for GitHub CI') {
             steps {
-                sh 'ci/wait-for-github.sh'
+                script {
+                    int result = sh(script: 'ci/wait-for-github.sh', returnStatus: true)
+                    if (result == 3) {
+                        // not red: nothing is wrong with the commit, a newer one has taken its place
+                        currentBuild.result = 'NOT_BUILT'
+                    }
+                    if (result != 0) {
+                        error 'Nothing is published, see the message above'
+                    }
+                }
             }
         }
 

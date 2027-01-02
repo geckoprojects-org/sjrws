@@ -440,6 +440,7 @@ public class TransportTest {
 			connector = null;
 		}
 		client.close();
+		assertEquals(List.of(), SjrwsThreads.left("sjrws"));
 		Set<Thread> left = Set.of();
 		for (int i = 0; i < 100; i++) {
 			left = platformThreads();

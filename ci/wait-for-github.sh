@@ -10,6 +10,14 @@ headers=$(mktemp) && trap 'rm -f "$headers"' EXIT
 header() { tr -d '\r' < "$headers" | sed -n "s/^$1: *//Ip" | tail -1; }
 field() { printf '%s' "$json" | grep -o "\"$1\": *\"[a-z_]*\"" | head -1 | sed 's/.*"\([a-z_]*\)"$/\1/'; }
 
+# GitHub cancels the running CI of a branch when there is a newer commit, and "verify" fails then
+superseded() {
+    local head
+    head=$(curl -fsS -m 30 -H 'Accept: application/vnd.github.sha' \
+        "https://api.github.com/repos/geckoprojects-org/sjrws/commits/${BRANCH_NAME:-snapshot}") || return 1
+    [ -n "$head" ] && [ "$head" != "$GIT_COMMIT" ]
+}
+
 while :; do
     wait=${GATE_SLEEP:-120}
     : > "$headers"
@@ -23,6 +31,10 @@ while :; do
         fi
         if [ "$status" = completed ]; then
             [ "$conclusion" = success ] && exit 0
+            if superseded; then
+                echo "GitHub stopped the CI of ${GIT_COMMIT}, because the branch is already further. This commit is not published, the build of the newer one does that" >&2
+                exit 3
+            fi
             echo "GitHub CI did not succeed, not publishing" >&2; exit 1
         fi
     elif [ "$(header x-ratelimit-remaining)" = 0 ]; then

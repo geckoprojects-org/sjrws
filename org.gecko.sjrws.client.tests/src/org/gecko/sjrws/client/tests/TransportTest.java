@@ -689,6 +689,7 @@ public class TransportTest {
 			assertTrue(running.get(3, TimeUnit.SECONDS));
 			assertThrows(IOException.class, () -> get("/"));
 		}
+		assertEquals(List.of(), SjrwsThreads.left("sjrws-client"));
 		Set<Thread> left = Set.of();
 		for (int i = 0; i < 100; i++) {
 			left = new HashSet<>(Thread.getAllStackTraces().keySet());

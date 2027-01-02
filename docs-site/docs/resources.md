@@ -108,7 +108,7 @@ From December 30, 2026 to January 2, 2027 SJRWS JDK and SJRWS Netty ran for 68 h
 | A change takes effect after, median | 9 ms | 14 ms |
 | Stopping all bundles at the end | 0.7 s | 0.7 s |
 
-- **No growth:** heap, threads and open files stayed the same from the first hour to the last. After stopping all bundles only threads of the JDK and of the OSGi framework were left.
+- **No growth:** heap, threads and open files stayed the same from the first hour to the last. After stopping all bundles only platform threads of the JDK and of the OSGi framework were left. Virtual threads were not counted in this run.
 - **Seven event streams of SJRWS JDK broke off** on three occasions, no other call failed. Each time the stream had just begun with an extension which was removed a moment later. SJRWS then ends the stream on purpose, because it works with an object which is gone. Today the log names this cause. An `EventSource` in the browser connects again by itself. This is not a matter of the transport.
 - The run used the state of December 30, before the last changes to `server.netty`.
 

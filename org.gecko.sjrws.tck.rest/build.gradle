@@ -99,8 +99,7 @@ def unpackTck = tasks.register('unpackTck', Sync) {
 // the ordinary build does not run the TCK
 test { enabled = false }
 
-tasks.register('tck', Test) {
-    description = 'Runs the TCK of Jakarta RESTful Web Services'
+tasks.withType(Test).matching { it.name.startsWith('tck') }.configureEach {
     group = 'verification'
     dependsOn unpackTck, tasks.named('testClasses')
     testClassesDirs = files(unpackTck)
@@ -109,15 +108,6 @@ tasks.register('tck', Test) {
         // The transport of the bundle cannot start a container. The one of its tests can, and it has to
         // come first: the ServiceLoader takes the first transport it finds.
         classpath = files("${rootDir}/org.gecko.sjrws.server.servlet/bin_test") + classpath
-    }
-    useJUnitPlatform {
-        // the security tests need users of a container, the others are for servlet containers and JAXB
-        excludeTags 'servlet', 'security', 'xml_binding'
-    }
-    include '**/*IT.class', '**/*IT*.class'
-    if (tck5) {
-        // need a CDI container and an implementation of Bean Validation
-        exclude '**/spec/context/cdi/**', '**/spec/validation/**'
     }
     // Every process has a port of its own: SjrwsPorts claims one and sets webServerPort
     maxParallelForks = 8
@@ -134,8 +124,8 @@ tasks.register('tck', Test) {
     systemProperty 'password', 'j2ee'
     systemProperty 'authuser', 'javajoe'
     systemProperty 'authpassword', 'javajoe'
-    reports.junitXml.outputLocation = layout.buildDirectory.dir('test-reports/tck')
-    reports.html.outputLocation = layout.buildDirectory.dir('reports/tck')
+    reports.junitXml.outputLocation = layout.buildDirectory.dir("test-reports/${name}")
+    reports.html.outputLocation = layout.buildDirectory.dir("reports/${name}")
     // A few tests of the TCK race against the server, for example "the future must not be done yet".
     // They get a second chance; more than a few failures are no race.
     retry {
@@ -143,4 +133,35 @@ tasks.register('tck', Test) {
         maxFailures = 10
     }
     testLogging { events 'failed' }
+}
+
+// The TCK marks this class as a test for servlet containers, but only one of its tests needs one
+def requestContext = '**/ee/rs/container/requestcontext/JAXRSClientIT.class'
+
+tasks.register('tckRequestContext', Test) {
+    description = 'Runs the tests of the TCK for ContainerRequestContext'
+    useJUnitPlatform()
+    include requestContext
+    filter {
+        // expects the property in the HttpServletRequest
+        excludeTestsMatching '*.setPropertyIsReflectedInServletRequestTest'
+        if (transport == 'jdk') {
+            // compares the names of headers with their case, and the server of the JDK writes "Header1"
+            excludeTestsMatching '*.getHeadersTest'
+        }
+    }
+}
+
+tasks.register('tck', Test) {
+    description = 'Runs the TCK of Jakarta RESTful Web Services'
+    dependsOn 'tckRequestContext'
+    useJUnitPlatform {
+        // the security tests need users of a container, the others are for servlet containers and JAXB
+        excludeTags 'servlet', 'security', 'xml_binding'
+    }
+    include '**/*IT.class', '**/*IT*.class'
+    if (tck5) {
+        // need a CDI container and an implementation of Bean Validation
+        exclude '**/spec/context/cdi/**', '**/spec/validation/**'
+    }
 }
