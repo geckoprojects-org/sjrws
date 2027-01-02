@@ -93,6 +93,8 @@ jobs:
           path: ~/.m2/repository
           key: bnd-codec-${{ hashFiles('cnf/**/*.mvn', 'cnf/**/*.bnd') }}
           restore-keys: bnd-codec-
+      # bnd does not ask again for a snapshot which is there, so the cache would keep the first one for ever
+      - run: if [ -d ~/.m2/repository ]; then find ~/.m2/repository -type d -name '*-SNAPSHOT' -prune -exec rm -r {} +; fi
       - run: $GRADLE :org.gecko.sjrws.codec:build :org.gecko.sjrws.codec.tests:build -Pcodec
       # Jenkins publishes this module with Javadoc, so its Javadoc has to build before the merge
       - env:
