@@ -140,6 +140,17 @@ public class TransportTest {
 				await(release);
 				exchange.getResponseBody().write('b');
 			}
+			case "/counted" -> {
+				exchange.sendResponseHeaders(200, 0);
+				byte[] block = new byte[40];
+				for (int i = 0; i < 2000 * block.length; i++) {
+					block[i % block.length] = (byte) (i % 101);
+					if (i % block.length == block.length - 1) {
+						exchange.getResponseBody().write(block);
+						exchange.getResponseBody().flush();
+					}
+				}
+			}
 			case "/large" -> {
 				exchange.sendResponseHeaders(200, 0);
 				byte[] block = new byte[64 * 1024];
@@ -324,6 +335,37 @@ public class TransportTest {
 		Thread.sleep(200);
 		response.body().close();
 		assertTrue(read.get(3, TimeUnit.SECONDS) < 0);
+	}
+
+	/** An event source is closed by another thread than the one which reads, at any point of a chunk. */
+	@Test
+	void closingTheBodyDuringReadsIsSafe() throws Exception {
+		for (int round = 0; round < 500; round++) {
+			TransportResponse response = get("/counted");
+			CountDownLatch started = new CountDownLatch(1);
+			CompletableFuture<Void> reader = CompletableFuture.runAsync(() -> {
+				byte[] buffer = new byte[64];
+				int position = 0;
+				try {
+					for (int n = response.body().read(buffer); n >= 0; n = response.body().read(buffer)) {
+						for (int i = 0; i < n; i++) {
+							assertEquals(position++ % 101, buffer[i]);
+						}
+						started.countDown();
+					}
+				} catch (IOException e) {
+					// closed
+				} finally {
+					started.countDown();
+				}
+			}, executor);
+			started.await();
+			for (int i = round * 20; i > 0; i--) {
+				Thread.onSpinWait();
+			}
+			response.body().close();
+			reader.get(5, TimeUnit.SECONDS);
+		}
 	}
 
 	/** Otherwise closing would take as long as the server sends. */

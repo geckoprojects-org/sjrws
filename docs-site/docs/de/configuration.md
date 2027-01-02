@@ -332,6 +332,8 @@ Der Client braucht genau wie der Server einen Transport. Jeder ist ein eigenes B
 | `client.jetty` | `jetty` | Jetty ist schon vorhanden | Jetty Client, in OSGi dazu die Bundles `jetty-compression-common` und `jetty-compression-gzip` |
 | `client.netty` | `netty` | Netty ist schon vorhanden | Netty |
 
+Ruft eine Anwendung oft, mit großen Bodys oder auf einem kleinen Gerät auf, nimm `apache`, siehe [die Messungen unter Last](./resources#der-client-unter-last).
+
 Alle außer `jdk` sprechen nur HTTP/1.1. `jdk` spricht HTTP/2 nur mit TLS.
 
 Was ein einzelner Aufruf den Aufrufer kostet, hängt vor allem vom Transport ab: davon, wie oft die Arbeit für einen Aufruf den Thread wechselt. Gemessen am 27.12.2026 auf einem Notebook (Java 25, ein Aufrufer, Aufrufe nacheinander an einen Server auf demselben Gerät, Median aus drei Läufen); die Verhältnisse zählen, nicht die absoluten Werte:
