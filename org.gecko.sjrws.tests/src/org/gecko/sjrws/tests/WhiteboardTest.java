@@ -15,16 +15,21 @@ import static org.gecko.sjrws.tests.WhiteboardFixture.await;
 import static org.gecko.sjrws.tests.WhiteboardFixture.with;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.ConnectException;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.util.Collections;
+import java.util.Dictionary;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +69,8 @@ import org.osgi.framework.ServiceFactory;
 import org.osgi.framework.ServiceListener;
 import org.osgi.framework.ServiceReference;
 import org.osgi.framework.ServiceRegistration;
+import org.osgi.service.cm.Configuration;
+import org.osgi.service.cm.ConfigurationAdmin;
 import org.osgi.service.jakartars.runtime.JakartarsServiceRuntime;
 import org.osgi.service.jakartars.runtime.dto.DTOConstants;
 import org.osgi.service.jakartars.runtime.dto.RuntimeDTO;
@@ -807,15 +814,45 @@ class WhiteboardTest {
 		CompletableFuture<HttpResponse<String>> stream = whiteboard.getAsync("events");
 		events.entered.await();
 		Bundle bundle = whiteboard.reference().getBundle();
+		URI address = URI.create(whiteboard.endpoint());
+		// in a servlet container the requests run in the threads of the container
+		assertEquals(isServlet(), serverThreads().isEmpty(), "the test does not find the threads of the server");
 
-		assertTrue(secondsFor(() -> stop(bundle)) < 3);
-		stream.handle((r, e) -> null).get(5, TimeUnit.SECONDS);
-		assertEquals(null, context.getServiceReference(JakartarsServiceRuntime.class));
-		assertEquals(null, registration.getReference().getUsingBundles());
-		assertEquals(0, Thread.getAllStackTraces().keySet().stream().filter(t -> t.getName().startsWith("sjrws-server")).count());
-
-		bundle.start();
+		try {
+			assertTrue(secondsFor(() -> stop(bundle)) < 3);
+			stream.handle((r, e) -> null).get(5, TimeUnit.SECONDS);
+			assertEquals(null, context.getServiceReference(JakartarsServiceRuntime.class));
+			assertEquals(null, registration.getReference().getUsingBundles());
+			await(() -> serverThreads().isEmpty());
+			if (!isServlet()) {
+				assertThrows(ConnectException.class, () -> new Socket(address.getHost(), address.getPort()).close());
+			}
+		} finally {
+			bundle.start();
+		}
 		await(() -> whiteboard.runtime() != null && whiteboard.status("hello") == 200);
+	}
+
+	/** The framework releases the services of a stopped bundle, so the whiteboard has to end while its bundle is active. */
+	@Test
+	void whiteboardReturnsItsServices() throws Exception {
+		ServiceRegistration<Hello> registration = whiteboard.add(Hello.class, new Hello("a"), RESOURCE);
+		assertEquals(200, whiteboard.status("hello"));
+		Bundle bundle = whiteboard.reference().getBundle();
+		assertTrue(isUsed(registration));
+		ServiceReference<ConfigurationAdmin> admin = context.getServiceReference(ConfigurationAdmin.class);
+		Configuration configuration = context.getService(admin).getConfiguration("org.gecko.sjrws.whiteboard", "?");
+		Dictionary<String, Object> properties = configuration.getProperties();
+		configuration.delete();
+		try {
+			await(() -> whiteboard.runtime() == null);
+			await(() -> bundle.getServicesInUse() == null);
+			assertEquals(Bundle.ACTIVE, bundle.getState());
+		} finally {
+			context.getService(admin).getConfiguration("org.gecko.sjrws.whiteboard", "?").update(properties);
+			context.ungetService(admin);
+			await(() -> whiteboard.runtime() != null && whiteboard.status("hello") == 200);
+		}
 	}
 
 	/** Without a change of the services the runtime is registered once and nothing is started twice. */
@@ -852,6 +889,18 @@ class WhiteboardTest {
 		assertEquals(null, context.getServiceReference(JakartarsServiceRuntime.class));
 		transport.start();
 		await(() -> whiteboard.runtime() != null && whiteboard.status("hello") == 200);
+	}
+
+	private boolean isServlet() {
+		return List.of(context.getBundles()).stream().anyMatch(b -> b.getSymbolicName().equals("org.gecko.sjrws.server.servlet"));
+	}
+
+	private static List<String> serverThreads() {
+		try {
+			return SjrwsThreads.running("sjrws").stream().filter(name -> !name.startsWith("sjrws-client")).toList();
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	private static boolean isUsed(ServiceRegistration<?> registration) {

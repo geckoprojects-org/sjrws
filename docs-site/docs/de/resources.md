@@ -108,7 +108,7 @@ Vom 30. Dezember 2026 bis zum 2. Januar 2027 liefen SJRWS JDK und SJRWS Netty 68
 | Ein Wechsel wirkt nach, Median | 9 ms | 14 ms |
 | Stoppen aller Bundles am Ende | 0,7 s | 0,7 s |
 
-- **Kein Wachstum:** Heap, Threads und offene Dateien blieben von der ersten bis zur letzten Stunde gleich. Nach dem Stoppen aller Bundles waren nur noch Threads des JDK und des OSGi-Frameworks übrig.
+- **Kein Wachstum:** Heap, Threads und offene Dateien blieben von der ersten bis zur letzten Stunde gleich. Nach dem Stoppen aller Bundles waren nur noch Plattform-Threads des JDK und des OSGi-Frameworks übrig. Virtuelle Threads zählte dieser Lauf nicht.
 - **Sieben Event-Ströme von SJRWS JDK brachen ab**, verteilt auf drei Zeitpunkte; kein anderer Aufruf schlug fehl. Jedes Mal hatte der Strom gerade mit einer Extension begonnen, die einen Augenblick später wegfiel. SJRWS beendet den Strom dann absichtlich, weil er mit einem Objekt arbeitet, das es nicht mehr gibt. Inzwischen nennt das Log diese Ursache. Eine `EventSource` im Browser verbindet sich von selbst neu. Am Transport liegt das nicht.
 - Der Lauf fand mit dem Stand vom 30. Dezember statt, vor den letzten Änderungen an `server.netty`.
 

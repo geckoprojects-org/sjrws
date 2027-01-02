@@ -21,6 +21,7 @@ import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
+import java.util.regex.Pattern;
 
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
@@ -29,11 +30,18 @@ import org.osgi.framework.ServiceReference;
 import org.osgi.framework.launch.Framework;
 import org.osgi.framework.launch.FrameworkFactory;
 
+import com.sun.management.HotSpotDiagnosticMXBean;
+import com.sun.management.HotSpotDiagnosticMXBean.ThreadDumpFormat;
+
 /**
  * Starts all bundles of a folder and creates a configuration: folder pid name=value... With the property
  * perf.release=file it stops all bundles as soon as that file exists, reports what is left, and ends.
  */
 public class Launcher {
+
+	private static final String APPLICATION = "perf.app";
+	private static final Pattern VIRTUAL = Pattern.compile("\"virtual\": true,\\s*\"name\": \"([^\"]*)\"");
+
 	public static void main(String[] args) throws Exception {
 		Map<String, String> properties = new HashMap<>();
 		System.getProperties().forEach((name, value) -> properties.put(name.toString(), value.toString()));
@@ -75,6 +83,7 @@ public class Launcher {
 		while (!new File(release).exists()) {
 			Thread.sleep(100);
 		}
+		configuration.getClass().getMethod("delete").invoke(configuration);
 		release(bundles);
 		framework.stop();
 		framework.waitForStop(10_000);
@@ -84,6 +93,19 @@ public class Launcher {
 	/** Stops the bundles in reverse order. What is still there afterwards was not given back. */
 	private static void release(List<Bundle> bundles) throws Exception {
 		System.out.println("released: before stop " + state());
+		// Without its configuration the whiteboard ends, but its bundle stays active. That shows whether it returns
+		// the services: when a bundle stops, the framework releases all services for it
+		Thread.sleep(3000);
+		for (Bundle bundle : bundles) {
+			ServiceReference<?>[] used = bundle.getServicesInUse();
+			if (used != null && !APPLICATION.equals(bundle.getSymbolicName())) {
+				for (ServiceReference<?> service : used) {
+					if (service.getBundle() != null && APPLICATION.equals(service.getBundle().getSymbolicName())) {
+						System.out.println("released: " + bundle.getSymbolicName() + " still uses " + service);
+					}
+				}
+			}
+		}
 		List<Bundle> reverse = new ArrayList<>(bundles);
 		Collections.reverse(reverse);
 		long start = System.nanoTime();
@@ -108,11 +130,21 @@ public class Launcher {
 				System.out.println("released: thread left: " + thread.getName());
 			}
 		}
-		for (Bundle bundle : bundles) {
-			ServiceReference<?>[] used = bundle.getServicesInUse();
-			if (used != null) {
-				System.out.println("released: " + bundle.getSymbolicName() + " still uses " + Arrays.toString(used));
-			}
+		for (String name : virtualThreads()) {
+			System.out.println("released: virtual thread left: " + name);
+		}
+	}
+
+	/** Only a thread dump contains the virtual threads. */
+	private static List<String> virtualThreads() throws IOException {
+		Path folder = Files.createTempDirectory("threads");
+		Path dump = folder.resolve("threads.json");
+		try {
+			ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class).dumpThreads(dump.toString(), ThreadDumpFormat.JSON);
+			return VIRTUAL.matcher(Files.readString(dump)).results().map(result -> '"' + result.group(1) + '"').toList();
+		} finally {
+			Files.deleteIfExists(dump);
+			Files.delete(folder);
 		}
 	}
 
