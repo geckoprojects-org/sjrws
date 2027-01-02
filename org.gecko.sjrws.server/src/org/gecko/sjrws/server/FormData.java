@@ -17,6 +17,7 @@ import org.gecko.sjrws.common.UriUtil;
 
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.core.EntityPart;
+import jakarta.ws.rs.core.MultivaluedMap;
 
 /** The form in a request entity, either URL encoded or multipart. */
 final class FormData {
@@ -25,6 +26,9 @@ final class FormData {
 
 	private final String encoded;
 	private final List<EntityPart> parts;
+	/** The parameters of an encoded form, which is parsed once and not for each of them. Only used by the thread of the request. */
+	private MultivaluedMap<String, String> decoded;
+	private MultivaluedMap<String, String> raw;
 
 	FormData(String encoded, List<EntityPart> parts) {
 		this.encoded = encoded;
@@ -43,7 +47,7 @@ final class FormData {
 	List<String> values(String name, boolean decode) {
 		try {
 			if (encoded != null) {
-				return UriUtil.parseQuery(encoded, decode).get(name);
+				return parameters(decode).get(name);
 			}
 			List<String> result = new ArrayList<>();
 			for (EntityPart part : parts(name)) {
@@ -51,7 +55,20 @@ final class FormData {
 			}
 			return result;
 		} catch (IllegalArgumentException | IOException e) {
-			throw new BadRequestException("The form is not valid", e);
+			throw new BadRequestException("The form is not valid: " + e.getMessage(), e);
 		}
+	}
+
+	private MultivaluedMap<String, String> parameters(boolean decode) {
+		if (decode) {
+			if (decoded == null) {
+				decoded = UriUtil.parseForm(encoded, true);
+			}
+			return decoded;
+		}
+		if (raw == null) {
+			raw = UriUtil.parseForm(encoded, false);
+		}
+		return raw;
 	}
 }

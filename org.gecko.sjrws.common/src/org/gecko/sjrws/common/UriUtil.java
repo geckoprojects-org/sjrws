@@ -25,6 +25,9 @@ import jakarta.ws.rs.core.MultivaluedMap;
 /** Percent encoding, normalization and resolution of URIs, RFC 3986. */
 public final class UriUtil {
 
+	/** More than any form which somebody fills in, and little memory: about 150 KB. */
+	static final int MAX_FORM_PARAMETERS = 1000;
+
 	/** The parts of a URI, which differ in the characters allowed unencoded. */
 	public enum Component {
 		SCHEME(""), USER_INFO("!$&'()*+,;=:"), HOST("!$&'()*+,;=:[]"), PATH("!$&'()*+,;=:@/"), PATH_SEGMENT("!$&'()*+,;=:@"),
@@ -246,19 +249,39 @@ public final class UriUtil {
 		return parsePairs(rawQuery, '&', decode, true);
 	}
 
+	/**
+	 * A form in an entity. An entity can be much larger than a query, and a short parameter needs a multiple of its
+	 * size in memory. So the number of the parameters is limited, not only the size of the entity (CWE-770).
+	 *
+	 * @throws IllegalArgumentException if the form has more parameters or is not valid
+	 */
+	public static MultivaluedMap<String, String> parseForm(String raw, boolean decode) {
+		return parsePairs(raw, '&', decode, true, MAX_FORM_PARAMETERS);
+	}
+
 	public static MultivaluedMap<String, String> parsePairs(String raw, char separator, boolean decode,
 			boolean plusIsSpace) {
+		return parsePairs(raw, separator, decode, plusIsSpace, Integer.MAX_VALUE);
+	}
+
+	private static MultivaluedMap<String, String> parsePairs(String raw, char separator, boolean decode,
+			boolean plusIsSpace, int limit) {
 		MultivaluedMap<String, String> result = new MultivaluedHashMap<>();
 		if (raw == null || raw.isEmpty()) {
 			return result;
 		}
 		int start = 0;
+		int count = 0;
 		while (start <= raw.length()) {
 			int end = raw.indexOf(separator, start);
 			if (end < 0) {
 				end = raw.length();
 			}
 			if (end > start) {
+				if (++count > limit) {
+					throw new IllegalArgumentException("it has more than " + limit + " parameters. Read the entity as String or "
+							+ "InputStream if a form needs more");
+				}
 				String pair = raw.substring(start, end);
 				int eq = pair.indexOf('=');
 				String name = decode(eq < 0 ? pair : pair.substring(0, eq), plusIsSpace);

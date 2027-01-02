@@ -27,6 +27,7 @@ import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -42,6 +43,8 @@ import javax.xml.transform.sax.SAXSource;
 import javax.xml.transform.stream.StreamSource;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.w3c.dom.Document;
 import org.xml.sax.SAXException;
 
@@ -321,5 +324,39 @@ class EntityTest {
 		for (byte[] array : content.seen) {
 			assertTrue(array.length <= 256 * 1024, "an array of " + array.length + " bytes for an entity of 10");
 		}
+	}
+
+	/** An uploaded entity is not for the other users of the machine (CWE-377, CWE-732). */
+	@Test
+	@EnabledOnOs({ OS.LINUX, OS.MAC })
+	void temporaryFilesCanOnlyBeReadByTheOwner() throws IOException {
+		List<Runnable> atEnd = new ArrayList<>();
+		try {
+			Path path = (Path) read(Path.class, "path", atEnd::add);
+			File file = (File) read(File.class, "file", atEnd::add);
+			assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(path)), "entity as Path");
+			assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath())), "entity as File");
+		} finally {
+			atEnd.forEach(Runnable::run);
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private static MultivaluedMap<String, String> readForm(String form) throws IOException {
+		return (MultivaluedMap<String, String>) MessageBodies.read(PROVIDERS, List.of(), MultivaluedMap.class,
+				new GenericType<MultivaluedMap<String, String>>() {
+				}.getType(), ResponseImpl.NO_ANNOTATIONS, MediaType.APPLICATION_FORM_URLENCODED_TYPE, new Headers<>(),
+				new ByteArrayInputStream(form.getBytes(StandardCharsets.US_ASCII)), new HashMap<>(), null);
+	}
+
+	/**
+	 * The memory of a request is planned with the size of its entity. A form of many short parameters needs up
+	 * to 36 times as much, so their number has a limit (CWE-770).
+	 */
+	@Test
+	void formsHaveALimitedNumberOfParameters() throws IOException {
+		assertEquals(1000, readForm("a&".repeat(1000)).get("a").size());
+		BadRequestException e = assertThrows(BadRequestException.class, () -> readForm("a&".repeat(1001)));
+		assertTrue(e.getMessage().contains("more than 1000 parameters"), e.getMessage());
 	}
 }

@@ -17,11 +17,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.lang.annotation.Annotation;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.lang.management.ManagementFactory;
 import java.lang.reflect.Proxy;
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +45,8 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
+import com.sun.management.ThreadMXBean;
+
 import org.gecko.sjrws.common.Config;
 import org.gecko.sjrws.common.Injector;
 import org.gecko.sjrws.common.InvalidComponentException;
@@ -54,6 +60,7 @@ import jakarta.annotation.PreDestroy;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.ApplicationPath;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.FormParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NameBinding;
 import jakarta.ws.rs.POST;
@@ -73,9 +80,12 @@ import jakarta.ws.rs.container.Suspended;
 import jakarta.ws.rs.core.Application;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
+import jakarta.ws.rs.ext.MessageBodyWriter;
 import jakarta.ws.rs.sse.OutboundSseEvent;
 import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
@@ -595,6 +605,29 @@ class RequestProcessingTest {
 		assertIdle(router, handler);
 	}
 
+	/** As if the bundle of a writer was stopped: its class cannot be loaded any more. */
+	public static class BrokenWriter implements MessageBodyWriter<Unwritable> {
+
+		@Override
+		public boolean isWriteable(Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType) {
+			return type == Unwritable.class;
+		}
+
+		@Override
+		public void writeTo(Unwritable t, Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType,
+				MultivaluedMap<String, Object> headers, OutputStream out) {
+			throw new NoClassDefFoundError("org/example/Stopped");
+		}
+	}
+
+	@Test
+	void errorOfAWriterEndsAnEventStream() throws InterruptedException {
+		ApplicationHandler handler = ApplicationHandler.of(application(Set.of(Events.class, BrokenWriter.class)), "");
+		Router router = router(handler);
+		assertTrue(get(router, "/sse/unwritable").await().aborted);
+		assertIdle(router, handler);
+	}
+
 	/** The application finds this in its log, so it has to say who ended the stream. */
 	@Test
 	void sinkOfAnEndedStreamNamesTheCause() throws InterruptedException {
@@ -1103,5 +1136,79 @@ class RequestProcessingTest {
 		assertTrue(pending.cancel());
 		assertEquals(503, own.await().status);
 		assertIdle(router, handler);
+	}
+
+	/** The protection from DNS rebinding of a server on the loopback interface is not switched off by an empty value. */
+	@Test
+	void emptyValueOfAllowedHostsDoesNotAllowEveryHost() {
+		ApplicationHandler handler = ApplicationHandler.of(application(Set.of(Uris.class)), "");
+		// the set-up: without the option a foreign name is rejected
+		FakeExchange foreign = new FakeExchange("GET", "/uris/x");
+		foreign.headers().putSingle("Host", "evil.example");
+		router(handler).handle(foreign);
+		assertEquals(421, foreign.status);
+
+		Router router = router(handler, Map.of(ServerOptions.ALLOWED_HOSTS, ""));
+		assertEquals(200, get(router, "/uris/x").status);
+		FakeExchange rebound = new FakeExchange("GET", "/uris/x");
+		rebound.headers().putSingle("Host", "evil.example");
+		router.handle(rebound);
+		assertEquals(421, rebound.status, rebound.toString());
+	}
+
+	@Path("forms")
+	public static class Forms {
+
+		@POST
+		@Path("one")
+		public String one(@FormParam("a") String a) {
+			return a;
+		}
+
+		@POST
+		@Path("eight")
+		public String eight(@FormParam("a") String a, @FormParam("b") String b, @FormParam("c") String c,
+				@FormParam("d") String d, @FormParam("e") String e, @FormParam("f") String f, @FormParam("g") String g,
+				@FormParam("h") String h) {
+			return a;
+		}
+	}
+
+	/** @return the bytes which this thread allocates for a request with the form */
+	private static long allocatedFor(Router router, String target, String form) {
+		ThreadMXBean threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+		long self = Thread.currentThread().threadId();
+		long least = Long.MAX_VALUE;
+		for (int i = 0; i < 5; i++) {
+			FakeExchange exchange = new FakeExchange("POST", target).body(form).header("Content-Type",
+					"application/x-www-form-urlencoded");
+			long before = threads.getThreadAllocatedBytes(self);
+			router.handle(exchange);
+			least = Math.min(least, threads.getThreadAllocatedBytes(self) - before);
+			assertEquals("1", exchange.text(), exchange.toString());
+		}
+		return least;
+	}
+
+	@Test
+	void formWithTooManyParametersIsRejected() {
+		FakeExchange exchange = new FakeExchange("POST", "/forms/one").body("a=1" + "&b".repeat(1000)).header("Content-Type",
+				"application/x-www-form-urlencoded");
+		router(Forms.class).handle(exchange);
+		assertEquals(400, exchange.status, exchange.toString());
+	}
+
+	/** The form is parsed once for a request, not once for each parameter which is taken from it. */
+	@Test
+	void formIsParsedOnceForAllItsParameters() {
+		Router router = router(Forms.class);
+		StringBuilder form = new StringBuilder("a=1&b=2&c=3&d=4&e=5&f=6&g=7&h=8");
+		for (int i = 0; i < 900; i++) {
+			form.append("&a-name-of-many-characters-").append(i).append('=').append("value".repeat(8));
+		}
+		long one = allocatedFor(router, "/forms/one", form.toString());
+		long eight = allocatedFor(router, "/forms/eight", form.toString());
+		assertTrue(eight < 2 * one, "a form of " + form.length() + " bytes costs " + one + " bytes of allocation with one "
+				+ "@FormParam and " + eight + " bytes with eight, which is " + (double) Math.round(10.0 * eight / one) / 10 + " times as much");
 	}
 }
