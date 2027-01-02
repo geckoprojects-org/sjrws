@@ -42,12 +42,14 @@ Parsson alone is not enough, it only knows JSON-P. In OSGi the two APIs find the
 
 ## EMF
 
-The module `codec` reads and writes EMF objects with Eclipse Fennec Codec. It is a copy of `org.eclipse.fennec.codec.rest` without Jersey and HK2. Package names, annotations such as `@CodecConfig` and error messages are the same, existing applications therefore run unchanged.
+The module `codec` connects Eclipse Fennec Codec with SJRWS, to read and write EMF objects without Jersey and HK2. The readers, the writers and annotations such as `@CodecConfig` come from the bundle `org.eclipse.fennec.codec.rest.base`, existing applications therefore run unchanged.
 
-- It replaces the original, only one of the two is installed.
-- Like the original, it applies to the default application and to applications with the property `emf=true`.
+- Install `codec` and `org.eclipse.fennec.codec.rest.base`, but **not** `org.eclipse.fennec.codec.rest`. That is the variant for Jersey and contains the base as well, so all readers and writers would exist twice. If a resolver chooses the bundles, exclude it there, in a bndrun with `-runblacklist`.
+- It applies to the default application and to applications with the property `emf=true`.
 - `@Context ResourceSet` supplies one `ResourceSet` per request. It is released as soon as the response is complete.
-- Needed are EMF, `org.eclipse.fennec.codec`, `.codec.api`, `.codec.metadata`, `org.eclipse.fennec.emf.osgi.metadata` and `.emf.osgi.component.minimal`.
+- The body of a request is data: no address which it names is opened, neither a namespace nor a schema location nor a reference to another document, and no class is loaded. Models have to be registered in the server. A reference to a document which is not loaded stays an unresolved proxy, and `@ValidateContent` then answers with 400. If an application trusts its clients, `@ResourceOption(key = "codec.loadReferencedResources", value = "true")` allows to load referenced documents.
+- A method that returns an `EObject` sends this object with its contents, not its container and not other roots of its resource.
+- Also needed are EMF, `org.eclipse.fennec.codec`, `.codec.api`, `.codec.metadata`, `org.eclipse.fennec.emf.osgi.metadata` and `.emf.osgi.component.minimal`.
 
 So far Fennec Codec exists only as a snapshot. Therefore the module is not part of releases of SJRWS and is built separately, see [Tests and conformance](./tests).
 

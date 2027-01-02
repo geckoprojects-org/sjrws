@@ -9,6 +9,5 @@ Source code: <https://github.com/geckoprojects-org/sjrws>
 
 | Where | Origin | License |
 |---|---|---|
-| `org.gecko.sjrws.codec`, packages `org.eclipse.fennec.codec.rest.*` | copied from [Eclipse Fennec Codec](https://github.com/eclipse-fennec/emf.codec), changes are listed in the README of the module | EPL-2.0 |
 | packages `org.osgi.service.jakartars.*` in the bundles `whiteboard` and `client` | [OSGi Working Group](https://github.com/osgi/osgi), `org.osgi.service.jakartars` 2.0.0, unchanged | Apache-2.0 |
 | bundle `org.gecko.sjrws.client.apache` | embeds [Apache HttpComponents](https://hc.apache.org) | Apache-2.0 |
