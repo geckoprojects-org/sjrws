@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -69,7 +70,28 @@ class ServerOptionsTest {
 	}
 
 	@Test
+	void emptyKeyStoreIsNoKeyStore() {
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ServerOptions.of(
+				Map.of(ServerOptions.TLS + "protocols", "TLSv1.3", ServerOptions.TLS + "keystore", " ")));
+		assertTrue(e.getMessage().startsWith("A server needs a key store"), e.getMessage());
+	}
+
+	@Test
 	void passwordsAreNotPrinted() {
 		assertFalse(ServerOptions.of(Map.of("sjrws.other.password", "secret")).toString().contains("secret"));
+	}
+
+	/**
+	 * A list without a name is no permission for every name: the protection from DNS rebinding stays, as the
+	 * documentation says ("An empty value counts as a missing one").
+	 */
+	@Test
+	void emptyListOfAllowedHostsKeepsTheNamesOfTheLoopbackInterface() {
+		Set<String> defaults = ServerOptions.of(Map.of()).allowedHosts();
+		assertTrue(defaults.contains("localhost") && !defaults.contains("evil.example"));
+		assertEquals(defaults, ServerOptions.of(Map.of(ServerOptions.ALLOWED_HOSTS, "")).allowedHosts(), "empty string");
+		assertEquals(defaults, ServerOptions.of(Map.of(ServerOptions.ALLOWED_HOSTS, " , ")).allowedHosts(), "only separators");
+		assertEquals(defaults, ServerOptions.of(Map.of(ServerOptions.ALLOWED_HOSTS, new String[0])).allowedHosts(), "empty array");
+		assertEquals(defaults, ServerOptions.of(Map.of(ServerOptions.ALLOWED_HOSTS, List.of())).allowedHosts(), "empty collection");
 	}
 }

@@ -72,7 +72,7 @@ public record ServerOptions(String host, int port, long maxEntitySize, int maxHe
 	/** Reads the options from a map. Values can be strings. */
 	public static ServerOptions of(Map<String, ?> properties) {
 		TlsOptions tls = TlsOptions.of(properties, TLS);
-		if (tls != null && properties.get(TLS + TlsOptions.KEYSTORE) == null) {
+		if (tls != null && new Settings(properties, TLS).text(TlsOptions.KEYSTORE) == null) {
 			throw new IllegalArgumentException("A server needs a key store: " + TLS + TlsOptions.KEYSTORE);
 		}
 		return of(properties, tls);
