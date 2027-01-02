@@ -29,7 +29,7 @@ Ein Parameter mit `@QueryParam`, `@PathParam`, `@HeaderParam`, `@CookieParam`, `
 
 ## Gesperrte Anwendungen
 
-Kann ein `ContainerRequestFilter`, `DynamicFeature` oder `Feature` nicht benutzt werden, sperrt SJRWS die Anwendungen, für die es bestimmt ist. Der Grund spielt keine Rolle: Die Extension lässt sich nicht einrichten, ihr Service ist nicht zu bekommen, oder ein anderer Service mit höherem Ranking hat denselben `osgi.jakartars.name`. Sonst wäre eine Anwendung ohne ihre Anmeldung erreichbar. Sie antwortet mit 404, bis die Extension repariert oder entfernt ist. Andere Anwendungen laufen weiter.
+Kann ein `ContainerRequestFilter`, `DynamicFeature` oder `Feature` nicht benutzt werden, sperrt SJRWS die Anwendungen, für die es bestimmt ist. Der Grund spielt keine Rolle: Die Extension lässt sich nicht einrichten, ihr Service ist nicht zu bekommen, eine Extension, die sie selbst mit `osgi.jakartars.extension.select` verlangt, fehlt, oder ein anderer Service mit höherem Ranking hat denselben `osgi.jakartars.name`. Sonst wäre eine Anwendung ohne ihre Anmeldung erreichbar. Sie antwortet mit 404, bis die Extension benutzbar oder entfernt ist. Andere Anwendungen laufen weiter.
 
 Andere Extensions, zum Beispiel ein `MessageBodyWriter`, fallen einzeln aus.
 

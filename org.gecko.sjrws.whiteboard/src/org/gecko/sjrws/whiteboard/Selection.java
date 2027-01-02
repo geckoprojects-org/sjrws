@@ -391,12 +391,16 @@ final class Selection {
 		for (Target target : targets) {
 			Candidate application = target.application;
 			if (!application.failed() && filter.applicationSelect.matches(application.selectable)) {
-				application.locked = true;
-				application.failure = new Failure(DTOConstants.FAILURE_REASON_REQUIRED_EXTENSIONS_UNAVAILABLE,
-						"it is locked, because it would run without the " + filter + ", which cannot be used: "
-								+ filter.failure.message() + ". Repair or remove this extension.");
+				lock(application, filter, filter.failure);
 			}
 		}
+	}
+
+	private static void lock(Candidate application, Candidate filter, Failure reason) {
+		application.locked = true;
+		application.failure = new Failure(DTOConstants.FAILURE_REASON_REQUIRED_EXTENSIONS_UNAVAILABLE,
+				"it is locked, because it would run without the " + filter + ", which cannot be used: " + reason.message()
+						+ ". Repair or remove this extension.");
 	}
 
 	/** Removes everything whose required extensions are missing, until all requirements are satisfied. */
@@ -417,6 +421,9 @@ final class Selection {
 		if (missing != null) {
 			// only a failure if there is no other application, see findUnused
 			candidate.incomplete = missingExtension(target, missing);
+			if (candidate.isFilter() && !target.application.failed()) {
+				lock(target.application, candidate, candidate.incomplete);
+			}
 		}
 		return missing != null;
 	}
