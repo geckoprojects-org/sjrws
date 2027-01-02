@@ -25,6 +25,7 @@ import java.io.FileOutputStream;
 import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.net.ConnectException;
@@ -181,6 +182,23 @@ public class TransportTest {
 				byte[] bytes = new byte[1024];
 				for (int i = 0; i < n; i += bytes.length) {
 					out.write(bytes);
+				}
+			};
+		}
+
+		/** Takes its time. */
+		@GET
+		@Path("drops")
+		public StreamingOutput drops() {
+			return out -> {
+				for (int i = 1; i <= 5; i++) {
+					out.write('0' + i);
+					out.flush();
+					try {
+						Thread.sleep(400);
+					} catch (InterruptedException e) {
+						throw new InterruptedIOException();
+					}
 				}
 			};
 		}
@@ -1134,6 +1152,55 @@ public class TransportTest {
 		try (Socket socket = lazyClient("GET /stream?n=50000000 HTTP/1.1\r\n" + HOST + "\r\n")) {
 			awaitStatus(200);
 		}
+	}
+
+	/**
+	 * Occupies the only request and reads some bytes again and again, which is never a pause long enough for a timeout.
+	 *
+	 * @return whether the server ended the request in time
+	 */
+	private boolean endsTheSlowReader(int seconds) throws Exception {
+		try (Socket socket = lazyClient("GET /stream?n=500000000 HTTP/1.1\r\n" + HOST + "\r\n")) {
+			Thread reader = Thread.startVirtualThread(() -> {
+				byte[] some = new byte[4096];
+				try {
+					while (socket.getInputStream().read(some) >= 0) {
+						Thread.sleep(40);
+					}
+				} catch (IOException | InterruptedException e) {
+					// ended by the server or by the test
+				}
+			});
+			try {
+				while (service.streamed.get() == 0) {
+					Thread.sleep(5);
+				}
+				// the client still gets what the system has buffered, so only another request shows the end
+				for (long begin = System.nanoTime(); System.nanoTime() - begin < TimeUnit.SECONDS.toNanos(seconds);) {
+					if (probe() == 200) {
+						return true;
+					}
+				}
+				return false;
+			} finally {
+				reader.interrupt();
+			}
+		}
+	}
+
+	/** Each part of a response has to be taken in time, so reading a little again and again is not enough. */
+	@Test
+	void clientWhichReadsVerySlowlyIsDisconnected() throws Exception {
+		assumeTrue(!isServletContainer(), "Timeouts are a matter of the container");
+		start(ServerOptions.MAX_REQUESTS, 1, ServerOptions.REQUEST_TIMEOUT, 1, ServerOptions.IDLE_TIMEOUT, 1);
+		assertTrue(endsTheSlowReader(15));
+	}
+
+	/** Only waiting for the client counts, and not what the application does between two parts. */
+	@Test
+	void slowApplicationIsNotEnded() throws Exception {
+		start(ServerOptions.REQUEST_TIMEOUT, 1, ServerOptions.IDLE_TIMEOUT, 1);
+		assertEquals("12345", target(client).path("drops").request().get(String.class));
 	}
 
 	/** @return the size of the body which arrives although the client has not read while it was sent */

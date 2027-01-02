@@ -27,6 +27,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -53,6 +54,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
+import java.util.logging.Logger;
 
 import org.gecko.sjrws.client.ClientImpl;
 import org.gecko.sjrws.client.Connections;
@@ -1526,4 +1528,105 @@ public class HostileServerTest {
 		assertEquals(2, received.size(), "the event behind the first connection was lost");
 	}
 
+	/** A server cannot make the source connect again without a pause. */
+	@Test
+	void eventSourcePausesAlthoughTheServerWantsNoPause() throws Exception {
+		handler = (socket, head) -> {
+			if (heads.size() == 1) {
+				events(socket, "retry: 0\n\ndata: first\n\n");
+			} else {
+				send(socket, "HTTP/1.1 503 Busy\r\nRetry-After: 0\r\nContent-Length: 0\r\n\r\n");
+			}
+		};
+		client = builder().build();
+		Seen seen = new Seen();
+		try (SseEventSource source = seen.listen(SseEventSource.target(client.target(base())).build())) {
+			source.open();
+			Thread.sleep(1000);
+			int attempts = heads.size();
+			assertTrue(attempts > 1 && attempts <= 12, attempts + " attempts in a second");
+		}
+	}
+
+	/** The server asks for a pause of days, and nobody but the client can end the source then. */
+	@Test
+	void waitingEventSourceEndsWithItsClient() throws Exception {
+		handler = (socket, head) -> events(socket, "retry: 999999999\n\ndata: first\n\n");
+		client = builder().build();
+		Seen seen = new Seen();
+		CountDownLatch received = new CountDownLatch(1);
+		SseEventSource source = SseEventSource.target(client.target(base())).build();
+		source.register(event -> received.countDown(), seen.errors::add, seen.complete::countDown);
+		source.open();
+		try {
+			assertTrue(received.await(10, TimeUnit.SECONDS));
+			Thread.sleep(200);
+			client.close();
+			assertTrue(seen.complete.await(5, TimeUnit.SECONDS), "the source still waits");
+			assertFalse(source.isOpen());
+		} finally {
+			source.close();
+		}
+	}
+
+	/** The HTML standard allows one byte order mark before the first line. */
+	@Test
+	void byteOrderMarkOfAnEventStreamIsIgnored() throws Exception {
+		handler = (socket, head) -> {
+			if (heads.size() == 1) {
+				socket.getOutputStream().write((EVENTS + "\ufeffdata: first\n\n").getBytes(StandardCharsets.UTF_8));
+				socket.close();
+			} else {
+				send(socket, "HTTP/1.1 204 No Content\r\n\r\n");
+			}
+		};
+		client = builder().build();
+		Seen seen = new Seen();
+		List<String> received = new CopyOnWriteArrayList<>();
+		try (SseEventSource source = SseEventSource.target(client.target(base())).reconnectingEvery(20, TimeUnit.MILLISECONDS).build()) {
+			source.register(event -> received.add(event.readData()), seen.errors::add, seen.complete::countDown);
+			source.open();
+			assertTrue(seen.complete.await(10, TimeUnit.SECONDS));
+		}
+		assertEquals(List.of("first"), received);
+	}
+
+	/** A value arrives as it is or the request is not sent, but never with other characters. */
+	@Test
+	void headerValuesArriveUnchangedOrNotAtAll() {
+		handler = (socket, head) -> send(socket, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
+		client = builder().build();
+		for (String value : List.of("plain", "M\u00fcller", "a\u0085b")) {
+			int before = heads.size();
+			try (Response response = client.target(base()).request().header("X-Name", value).get()) {
+				assertEquals(200, response.getStatus());
+				// the server of this test reads the head byte by byte
+				assertTrue(heads.get(before).contains("X-Name: " + value + "\r\n"), heads.get(before));
+			} catch (ProcessingException | IllegalArgumentException e) {
+				assertEquals(before, heads.size(), "the request was sent");
+				assertFalse("plain".equals(value), e.toString());
+				assertTrue(e.toString().contains("The value of a header contains a character which cannot be sent"), e.toString());
+			}
+		}
+	}
+
+	/** The address decides about the host. Who sets another one has to learn that it has no effect. */
+	@Test
+	void ignoredHostIsLogged() {
+		handler = (socket, head) -> send(socket, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
+		client = builder().build();
+		List<String> messages = new CopyOnWriteArrayList<>();
+		Logger logger = Logger.getLogger("org.gecko.sjrws.client.InvocationImpl");
+		logger.setFilter(entry -> {
+			messages.add(entry.getMessage() + Arrays.toString(entry.getParameters()));
+			return true;
+		});
+		try {
+			client.target(base()).request().header("Host", "virtual.example").get().close();
+		} finally {
+			logger.setFilter(null);
+		}
+		assertFalse(heads.get(0).contains("virtual.example"), heads.get(0));
+		assertTrue(messages.stream().anyMatch(m -> m.toLowerCase(Locale.ROOT).contains("host")), messages.toString());
+	}
 }

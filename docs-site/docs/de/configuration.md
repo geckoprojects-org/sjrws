@@ -89,14 +89,14 @@ Alle Werte sind Sekunden.
 
 | Eigenschaft | Standard | Bereich | Bedeutung |
 |---|---|---|---|
-| `sjrws.request.timeout` | `30` | `1` bis `86400` | bis ein Request mit Headern und Body ganz empfangen sein muss. Genauso lange wartet der Server auf einen Client, der die Antwort nicht abnimmt. Danach schließt er die Verbindung |
+| `sjrws.request.timeout` | `30` | `1` bis `86400` | bis ein Request mit Headern und Body ganz empfangen sein muss. Genauso lange wartet der Server jeweils darauf, dass der Client den nächsten Teil der Antwort abnimmt. Danach schließt er die Verbindung. Bei Jetty gilt dafür `sjrws.idle.timeout`. Für die ganze Antwort gibt es keine Frist |
 | `sjrws.idle.timeout` | `30` | `1` bis `86400` | so lange bleibt eine unbenutzte Verbindung offen. In diesem Abstand bekommt ein stiller Event-Stream eine Kommentarzeile |
 | `sjrws.suspend.timeout` | `60` | `0` bis `86400` | danach bekommt ein wartender Request ohne eigenes Zeitlimit 503, `0` für kein Limit |
 | `sjrws.shutdown.timeout` | `5` | `0` bis `3600` | so lange bekommen laufende Requests beim Stoppen noch. Neue Requests werden in dieser Zeit abgelehnt. Wartende Requests bekommen sofort 503, Event-Streams werden beendet |
 
 | Eigenschaft | Warum dieser Standard | Wann ändern, und was es kostet |
 |---|---|---|
-| `sjrws.request.timeout` | schützt vor Clients, die absichtlich langsam senden oder lesen und so Verbindungen und Requests belegen | erhöhen, wenn große Uploads oder Downloads über langsame Leitungen in 30 Sekunden nicht fertig werden. Ein langsamer Client hält seine Verbindung dann entsprechend länger |
+| `sjrws.request.timeout` | schützt vor Clients, die absichtlich langsam senden oder lesen und so Verbindungen und Requests belegen | erhöhen, wenn große Uploads über langsame Leitungen in 30 Sekunden nicht fertig werden. Downloads dürfen länger dauern, solange der Client stetig liest. Ein langsamer Client hält seine Verbindung dann entsprechend länger |
 | `sjrws.idle.timeout` | Eine unbenutzte Verbindung belegt eine der `sjrws.max.connections`. 30 Sekunden decken Clients ab, die in kurzen Abständen fragen | erhöhen, wenn Clients seltener fragen und der neue Verbindungsaufbau stört, etwa mit TLS. Senken, wenn die Verbindungen knapp sind |
 | `sjrws.suspend.timeout` | Eine Anwendung, die eine `AsyncResponse` nie fortsetzt, würde Request und Verbindung für immer halten | erhöhen für Long Polling, das länger als eine Minute warten darf, oder dort `AsyncResponse.setTimeout` setzen. Mit `0` erkennt niemand vergessene Requests, sie belegen ihren Platz in `sjrws.max.suspended` weiter |
 | `sjrws.shutdown.timeout` | Fünf Sekunden reichen für übliche Requests und halten das Stoppen kurz | erhöhen, wenn Requests länger laufen und nicht abgebrochen werden dürfen. Das Stoppen des Whiteboards, jede Änderung der Konfiguration und das Abmelden eines Service warten dann bis zu so lange, das Stoppen insgesamt höchstens doppelt so lange, siehe [Dynamik](./dynamics) |
@@ -307,7 +307,8 @@ Ein Server kann mehr schicken, als in den Speicher passt, oder nie fertig werden
 - Der Read-Timeout begrenzt nur jedes einzelne Warten. Gegen einen Server, der alle paar Sekunden ein Byte schickt und den Aufruf so offen hält, gibt es `sjrws.client.min.data.rate`: Liefert der Body weniger als so viele Bytes je Sekunde, wird der Aufruf mit einer `ProcessingException` beendet. Gezählt wird nur die Zeit, in der der Client auf den Server wartet, und erst, wenn diese Wartezeit den Read-Timeout überschreitet (ohne Read-Timeout 30 Sekunden). Ein großer Download, der vorankommt, läuft also beliebig lange, und eine Anwendung, die selbst langsam liest, wird nicht beendet. Wer einen Stream liest, der absichtlich nur selten wenige Bytes liefert, setzt den Wert auf `0` oder fragt nach Server-Sent Events: Ohne `Accept: text/event-stream` im Request gilt die Grenze auch für eine Antwort, die sich selbst als Event-Stream bezeichnet.
 - `sjrws.client.total.timeout` begrenzt zusätzlich die gesamte Dauer. Es ist nicht voreingestellt, weil es auch große Downloads beenden würde.
 - Eine Antwort mit mehreren verschiedenen `Content-Length` wird abgelehnt.
-- Methode und Header-Namen eines Requests müssen Token nach RFC 9110 sein, Header-Werte dürfen keine Steuerzeichen und keine Zeichen jenseits von ISO-8859-1 enthalten. Sonst wird der Request nicht gesendet.
+- Methode und Header-Namen eines Requests müssen Token nach RFC 9110 sein, Header-Werte dürfen keine Steuerzeichen und keine Zeichen jenseits von ISO-8859-1 enthalten. Der Transport `jdk` nimmt nur ASCII-Zeichen an, `apache` keine von U+0080 bis U+009F. Sonst wird der Request nicht gesendet.
+- `Host`, `Connection`, `Content-Length`, `Transfer-Encoding`, `Expect` und `Upgrade` setzt der Client selbst. Werte der Anwendung dafür werden nicht gesendet. Bei `Host`, `Expect` und `Upgrade` steht je einmal eine Warnung im Log.
 
 Eine Response hält ihre Verbindung, bis ihr Body gelesen oder sie geschlossen ist. Deshalb gehört jede Response in ein `try`-with-resources. Vergisst die Anwendung das, räumt der Client die Verbindung auf, sobald der Garbage Collector die Response verworfen hat, spätestens bei `Client.close()`.
 
@@ -319,7 +320,7 @@ Für Entities, die als Stream gesendet werden (`InputStream`, `StreamingOutput`,
 
 Schlägt ein Request fehl, sagt die Meldung der `ProcessingException` bei jedem Transport dasselbe: was passiert ist, ob der Request den Server erreicht haben kann und was zu prüfen ist. Die Exception des HTTP-Clients ist die Ursache (`getCause()`). Die Meldungen und was zu tun ist, stehen unter [Betrieb](./operations#meldungen-des-clients).
 
-Ein `SseEventSource` meldet Fehler über `onError`. Bei `503` mit `Retry-After` wartet er so lange wie verlangt, höchstens eine Stunde, und danach wieder mit dem eingestellten Abstand. Beim Wiederverbinden sendet er die ID des letzten Events. Eine ID mit einem Steuerzeichen lässt sich nicht senden, mit den Transporten `jdk` und `apache` auch keine mit Zeichen außerhalb von ASCII: Dann verbindet er sich ohne sie und schreibt eine Warnung ins Log, weil Events fehlen können.
+Ein `SseEventSource` meldet Fehler über `onError`. Bei `503` mit `Retry-After` wartet er so lange wie verlangt, höchstens eine Stunde, und danach wieder mit dem eingestellten Abstand. Eine Zeile `retry` im Stream ändert diesen Abstand, auf mindestens 100 Millisekunden und höchstens eine Stunde. Wird der Client geschlossen, enden seine Quellen. Beim Wiederverbinden sendet er die ID des letzten Events. Eine ID mit einem Steuerzeichen lässt sich nicht senden, mit dem Transport `jdk` auch keine mit Zeichen außerhalb von ASCII, mit `apache` viele davon nicht: Dann verbindet er sich ohne sie und schreibt eine Warnung ins Log, weil Events fehlen können.
 
 ### Transporte
 

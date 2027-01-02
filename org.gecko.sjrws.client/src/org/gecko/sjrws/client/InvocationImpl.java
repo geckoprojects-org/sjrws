@@ -16,6 +16,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.Reader;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -24,9 +26,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 
 import org.gecko.sjrws.client.ClientImpl.Lease;
+import org.gecko.sjrws.client.transport.ClientTransport.Connector;
 import org.gecko.sjrws.client.transport.TransportRequest;
 import org.gecko.sjrws.client.transport.TransportResponse;
 import org.gecko.sjrws.common.Config;
@@ -69,9 +73,15 @@ import jakarta.ws.rs.core.StreamingOutput;
 /** A prepared request. */
 final class InvocationImpl implements Invocation {
 
+	private static final Logger LOG = System.getLogger(InvocationImpl.class.getName());
+
 	/** Headers which the HTTP client sets itself. */
 	private static final Set<String> MANAGED = Set.of("connection", "content-length", "expect", "host", "upgrade",
 			"transfer-encoding");
+	/** Those of them which change the meaning of a request. The others only describe the connection. */
+	private static final Set<String> MISSED = Set.of("expect", "host", "upgrade");
+	/** The ones which are in the log already. */
+	private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 	private static final String COOKIE = "Cookie";
 	private static final String USER_AGENT = "User-Agent";
 	private static final String TRANSFER_ENCODING = "Transfer-Encoding";
@@ -210,10 +220,20 @@ final class InvocationImpl implements Invocation {
 		return value;
 	}
 
-	/** Some HTTP clients only send the lower byte of a character, which can be a line break. */
-	private static String value(String value) {
+	/** The name is one of {@link #MANAGED}, so the header of the application is not sent. */
+	private static void ignored(String name, List<String> values, URI target) {
+		if (MISSED.contains(name) && !(name.equals("host") && values.size() == 1 && values.get(0).equalsIgnoreCase(target.getRawAuthority()))
+				&& REPORTED.add(name)) {
+			LOG.log(Level.WARNING, "The header {0} which the application has set is not sent, the client sets it itself. {1} This "
+					+ "message appears once", name, name.equals("host") ? "The host is the one of the address, so use an address "
+							+ "with that name." : "It has no effect.");
+		}
+	}
+
+	/** Some HTTP clients only send the lower byte of a character, which can be a line break, or replace it. */
+	private static String value(String value, Connector connector) {
 		for (int i = 0; i < value.length(); i++) {
-			if (value.charAt(i) > 0xff) {
+			if (value.charAt(i) > 0xff || !connector.sendsInHeader(value.charAt(i))) {
 				throw new IllegalArgumentException("The value of a header contains a character which cannot be sent, at index "
 						+ i + ". The request was not sent. Encode the value, for example as in RFC 8187");
 			}
@@ -228,13 +248,16 @@ final class InvocationImpl implements Invocation {
 		Body body = body(runtime, request);
 		boolean success = false;
 		try {
+			Connector connector = client.connector();
 			Headers<String> sent = new Headers<>();
 			request.getStringHeaders().forEach((name, values) -> {
 				token(name, "name of a header");
 				if (name.equalsIgnoreCase(COOKIE)) {
-					sent.putSingle(name, value(String.join("; ", values)));
-				} else if (!MANAGED.contains(name.toLowerCase(Locale.ROOT))) {
-					values.forEach(v -> sent.add(name, value(v)));
+					sent.putSingle(name, value(String.join("; ", values), connector));
+				} else if (MANAGED.contains(name.toLowerCase(Locale.ROOT))) {
+					ignored(name.toLowerCase(Locale.ROOT), values, request.getUri());
+				} else {
+					values.forEach(v -> sent.add(name, value(v, connector)));
 				}
 			});
 			if (!sent.containsKey(USER_AGENT)) {
@@ -244,7 +267,7 @@ final class InvocationImpl implements Invocation {
 			Connections connections = client.connections();
 			TransportResponse response;
 			try {
-				response = client.connector().send(new TransportRequest(verb, request.getUri(), sent, body.content(), body.length()));
+				response = connector.send(new TransportRequest(verb, request.getUri(), sent, body.content(), body.length()));
 			} catch (IOException e) {
 				throw new ProcessingException(Failures.describe(e, request.getUri(), connections.options(), client.isClosed()), e);
 			}

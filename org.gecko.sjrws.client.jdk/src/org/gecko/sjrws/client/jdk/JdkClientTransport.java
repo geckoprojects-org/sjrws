@@ -93,8 +93,8 @@ public final class JdkClientTransport implements ClientTransport {
 
 		/** All other characters would arrive as question marks. */
 		@Override
-		public boolean asciiHeaders() {
-			return true;
+		public boolean sendsInHeader(char character) {
+			return character < 0x80;
 		}
 
 		/** A timeout is an interrupted I/O as well, but nobody has interrupted the caller then. */
