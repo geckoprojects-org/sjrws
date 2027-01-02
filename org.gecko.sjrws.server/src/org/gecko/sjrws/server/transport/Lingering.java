@@ -31,6 +31,63 @@ public final class Lingering {
 	private Lingering() {
 	}
 
+	/**
+	 * The body of a request, which is only opened when somebody reads it. A client which sent
+	 * {@code Expect: 100-continue} only sends the body when it is told to, and a server does that as soon as the body
+	 * is read, or already when it is opened.
+	 */
+	public static final class RequestBody extends InputStream {
+
+		/** Gets the body from the server. */
+		@FunctionalInterface
+		public interface Source {
+			InputStream open() throws IOException;
+		}
+
+		private final Source source;
+		private volatile InputStream in;
+
+		public RequestBody(Source source) {
+			this.source = source;
+		}
+
+		/** Whether somebody has read from it. */
+		public boolean isOpen() {
+			return in != null;
+		}
+
+		private InputStream in() throws IOException {
+			InputStream current = in;
+			if (current == null) {
+				current = source.open();
+				in = current;
+			}
+			return current;
+		}
+
+		@Override
+		public int read() throws IOException {
+			return in().read();
+		}
+
+		@Override
+		public int read(byte[] target, int offset, int length) throws IOException {
+			return in().read(target, offset, length);
+		}
+
+		@Override
+		public int available() throws IOException {
+			return in == null ? 0 : in.available();
+		}
+
+		@Override
+		public void close() throws IOException {
+			if (in != null) {
+				in.close();
+			}
+		}
+	}
+
 	/** Whether the response headers of the handler say that the connection ends with this response. */
 	public static boolean announced(MultivaluedMap<String, String> responseHeaders) {
 		List<String> values = responseHeaders.get("Connection");
