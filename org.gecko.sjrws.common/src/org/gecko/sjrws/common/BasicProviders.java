@@ -30,7 +30,6 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -274,7 +273,10 @@ final class BasicProviders {
 		Path file = Files.createTempFile("sjrws", ".tmp");
 		boolean success = false;
 		try {
-			Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
+			// not Files.copy, which would replace the file by one that others can read
+			try (OutputStream out = Files.newOutputStream(file)) {
+				in.transferTo(out);
+			}
 			success = true;
 		} finally {
 			if (!success) {
@@ -415,9 +417,9 @@ final class BasicProviders {
 
 	static MultivaluedMap<String, String> readForm(InputStream in, boolean decode) throws IOException {
 		try {
-			return UriUtil.parseQuery(new String(in.readAllBytes(), StandardCharsets.UTF_8), decode);
+			return UriUtil.parseForm(new String(in.readAllBytes(), StandardCharsets.UTF_8), decode);
 		} catch (IllegalArgumentException e) {
-			throw new BadRequestException("The form is not valid", e);
+			throw new BadRequestException("The form is not valid: " + e.getMessage(), e);
 		}
 	}
 

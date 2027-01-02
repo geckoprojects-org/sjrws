@@ -38,60 +38,133 @@ final class JdkExchange implements Exchange, Watchdog.Watched {
 	private final HttpExchange exchange;
 	private final Headers<String> headers;
 	private final Watchdog watchdog;
-	private final long writeTimeoutNanos;
+	private final long timeoutNanos;
+	/** Whether the time for the body of the request is watched here. */
+	private final boolean bodyTimeout;
+	/** Until when the body of the request has to be complete, a value of {@link System#nanoTime()}. */
+	private final long bodyEnd;
 	private final CountDownLatch ended = new CountDownLatch(1);
 	private final AtomicBoolean complete = new AtomicBoolean();
 	private volatile boolean broken;
 
-	/** The thread which sends a part of the response right now. Guarded by this, like the two below. */
-	private Thread writer;
-	private long writeStarted;
-	private boolean stuck;
+	private final Operation reading = new Operation("The client does not send the request in time");
+	private final Operation writing = new Operation("The client does not read the response");
 
 	/**
-	 * @param watchdog         ends writes which take too long, {@code null} if the server is not ours
-	 * @param writeTimeoutNanos how long a part of the response may take
+	 * Something which waits for the client. The server of the JDK has no timeout for a write, only
+	 * one for the whole response, which would also end event streams. So the thread is interrupted
+	 * if it takes too long. That closes the socket and the server forgets the connection.
 	 */
-	JdkExchange(HttpExchange exchange, Watchdog watchdog, long writeTimeoutNanos) {
-		this.exchange = exchange;
-		this.headers = Headers.copyOf(exchange.getRequestHeaders());
-		this.watchdog = watchdog;
-		this.writeTimeoutNanos = writeTimeoutNanos;
+	private static final class Operation {
+
+		private final String failure;
+		/** The thread which waits right now. Guarded by this, like the two below. */
+		private Thread thread;
+		private long end;
+		private boolean stuck;
+
+		Operation(String failure) {
+			this.failure = failure;
+		}
+
+		synchronized void begin(long deadline) {
+			thread = Thread.currentThread();
+			end = deadline;
+		}
+
+		synchronized void done() throws IOException {
+			thread = null;
+			if (stuck) {
+				// the interrupt was meant for this operation only
+				Thread.interrupted();
+				throw new IOException(failure);
+			}
+		}
+
+		synchronized void check(long now) {
+			if (thread != null && !stuck && now - end >= 0) {
+				stuck = true;
+				thread.interrupt();
+			}
+		}
 	}
 
 	/**
-	 * Before a part of the response is sent. The server of the JDK has no timeout for a write, only
-	 * one for the whole response, which would also end event streams. So the thread is interrupted
-	 * if the client does not read. That closes the socket and the server forgets the connection.
+	 * @param watchdog     ends what takes too long, {@code null} if the server is not ours
+	 * @param timeoutNanos how long a part of the response may take, and the body of the request
+	 * @param bodyTimeout  whether the server of the JDK has another timeout for the request, or none
 	 */
+	JdkExchange(HttpExchange exchange, Watchdog watchdog, long timeoutNanos, boolean bodyTimeout) {
+		this.exchange = exchange;
+		this.headers = Headers.copyOf(exchange.getRequestHeaders());
+		this.watchdog = watchdog;
+		this.timeoutNanos = timeoutNanos;
+		this.bodyTimeout = bodyTimeout && watchdog != null;
+		this.bodyEnd = System.nanoTime() + timeoutNanos;
+	}
+
+	/** Before a part of the response is sent. */
 	private void beforeWrite() {
 		if (watchdog != null) {
-			synchronized (this) {
-				writer = Thread.currentThread();
-				writeStarted = System.nanoTime();
-			}
+			writing.begin(System.nanoTime() + timeoutNanos);
 		}
 	}
 
 	/** After a part of the response was sent or failed. */
 	private void afterWrite() throws IOException {
 		if (watchdog != null) {
-			synchronized (this) {
-				writer = null;
-				if (stuck) {
-					// the interrupt was meant for the write only
-					Thread.interrupted();
-					throw new IOException("The client does not read the response");
-				}
-			}
+			writing.done();
 		}
 	}
 
 	@Override
-	public synchronized void check(long now) {
-		if (writer != null && !stuck && now - writeStarted >= writeTimeoutNanos) {
-			stuck = true;
-			writer.interrupt();
+	public void check(long now) {
+		reading.check(now);
+		writing.check(now);
+	}
+
+	/** The body of the request, which has to be complete in time. */
+	private final class TimedBody extends InputStream {
+
+		private final InputStream in;
+
+		TimedBody(InputStream in) {
+			this.in = in;
+		}
+
+		@Override
+		public int available() throws IOException {
+			return in.available();
+		}
+
+		@Override
+		public void close() throws IOException {
+			reading.begin(bodyEnd);
+			try {
+				in.close();
+			} finally {
+				reading.done();
+			}
+		}
+
+		@Override
+		public int read() throws IOException {
+			reading.begin(bodyEnd);
+			try {
+				return in.read();
+			} finally {
+				reading.done();
+			}
+		}
+
+		@Override
+		public int read(byte[] bytes, int offset, int length) throws IOException {
+			reading.begin(bodyEnd);
+			try {
+				return in.read(bytes, offset, length);
+			} finally {
+				reading.done();
+			}
 		}
 	}
 
@@ -168,7 +241,12 @@ final class JdkExchange implements Exchange, Watchdog.Watched {
 
 	@Override
 	public InputStream body() {
-		return exchange.getRequestBody();
+		InputStream body = exchange.getRequestBody();
+		if (!bodyTimeout) {
+			return body;
+		}
+		watchdog.add(this);
+		return new TimedBody(body);
 	}
 
 	@Override

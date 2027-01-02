@@ -51,6 +51,10 @@ final class Broadcaster implements SseBroadcaster {
 	public void register(SseEventSink sink) {
 		open();
 		sinks.add(sink);
+		if (sink instanceof EventSink own) {
+			// a broadcaster which rarely sends would otherwise keep every client that has ever been there
+			own.whenEnded(this::remove);
+		}
 	}
 
 	@Override

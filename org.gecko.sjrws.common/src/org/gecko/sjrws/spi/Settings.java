@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Reads typed values from configuration properties. Numbers and lists can also be strings, as they
@@ -70,7 +71,7 @@ public final class Settings {
 		return value;
 	}
 
-	/** An array, a collection or a comma separated string. {@code null} if the property is missing. */
+	/** An array, a collection or a comma separated string. {@code null} if the property is missing or has no element. */
 	public List<String> list(String name) {
 		Object value = properties.get(prefix + name);
 		Collection<?> values = switch (value) {
@@ -79,6 +80,11 @@ public final class Settings {
 		case Collection<?> collection -> collection;
 		default -> Arrays.asList(value.toString().split(","));
 		};
-		return values == null ? null : values.stream().map(v -> v.toString().trim()).filter(v -> !v.isEmpty()).toList();
+		if (values == null) {
+			return null;
+		}
+		List<String> result = values.stream().filter(Objects::nonNull).map(v -> v.toString().trim()).filter(v -> !v.isEmpty()).toList();
+		// an empty list is no permission for everything
+		return result.isEmpty() ? null : result;
 	}
 }

@@ -11,6 +11,7 @@ package org.gecko.sjrws.server.netty;
 
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
+import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -30,6 +31,7 @@ import io.netty.handler.codec.http.DefaultFullHttpResponse;
 import io.netty.handler.codec.http.HttpContent;
 import io.netty.handler.codec.http.HttpHeaderNames;
 import io.netty.handler.codec.http.HttpHeaderValues;
+import io.netty.handler.codec.http.HttpHeaders;
 import io.netty.handler.codec.http.HttpRequest;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpVersion;
@@ -233,6 +235,11 @@ final class Connection extends ChannelInboundHandlerAdapter {
 			reject(context, HttpResponseStatus.BAD_REQUEST);
 			return;
 		}
+		if (ambiguousLength(request.headers())) {
+			// here and not later, as a busy server answers without a look at the headers, and would go on with the rest
+			reject(context, HttpResponseStatus.BAD_REQUEST);
+			return;
+		}
 		bodyComplete = false;
 		// the thread of the request need not ask for a body which is not there
 		boolean empty = !request.headers().contains(HttpHeaderNames.CONTENT_LENGTH)
@@ -244,6 +251,16 @@ final class Connection extends ChannelInboundHandlerAdapter {
 		} catch (RejectedExecutionException e) {
 			context.close();
 		}
+	}
+
+	/**
+	 * Whether a proxy in front of the server could see another end of the request (CWE-444): with two lengths, or with a
+	 * transfer coding other than chunked, whose end nobody knows, see RFC 9112, section 6.3.
+	 */
+	private static boolean ambiguousLength(HttpHeaders headers) {
+		List<String> codings = headers.getAll(HttpHeaderNames.TRANSFER_ENCODING);
+		return !codings.isEmpty() && (headers.contains(HttpHeaderNames.CONTENT_LENGTH) || codings.size() != 1
+				|| !HttpHeaderValues.CHUNKED.contentEqualsIgnoreCase(codings.get(0).strip()));
 	}
 
 	private static HttpResponseStatus status(Throwable cause) {

@@ -29,7 +29,7 @@ A parameter with `@QueryParam`, `@PathParam`, `@HeaderParam`, `@CookieParam`, `@
 
 ## Locked applications
 
-If a `ContainerRequestFilter`, `DynamicFeature` or `Feature` cannot be used, SJRWS locks the applications it is intended for. The reason does not matter: the extension cannot be set up, its service cannot be obtained, or another service with a higher ranking has the same `osgi.jakartars.name`. Otherwise an application would be reachable without its authentication. It responds with 404 until the extension is repaired or removed. Other applications keep running.
+If a `ContainerRequestFilter`, `DynamicFeature` or `Feature` cannot be used, SJRWS locks the applications it is intended for. The reason does not matter: the extension cannot be set up, its service cannot be obtained, an extension it requires with its own `osgi.jakartars.extension.select` is missing, or another service with a higher ranking has the same `osgi.jakartars.name`. Otherwise an application would be reachable without its authentication. It responds with 404 until the extension can be used or is removed. Other applications keep running.
 
 Other extensions, for example a `MessageBodyWriter`, fail individually.
 
