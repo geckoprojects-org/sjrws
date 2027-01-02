@@ -76,12 +76,14 @@ final class NettyExchange implements Exchange {
 	@Override
 	public String rawPath() {
 		String target = request.uri();
-		int scheme = target.startsWith("/") ? -1 : target.indexOf("://");
+		// only at the beginning, otherwise a part of the query would become the path
+		int scheme = target.regionMatches(true, 0, "http://", 0, 7) ? 4 : target.regionMatches(true, 0, "https://", 0, 8) ? 5 : -1;
+		int query = target.indexOf('?');
 		int start = scheme < 0 ? 0 : target.indexOf('/', scheme + 3);
-		if (start < 0) {
+		if (start < 0 || query >= 0 && query < start) {
 			return "/";
 		}
-		int end = target.indexOf('?', start);
+		int end = query;
 		return target.substring(start, end < 0 ? target.length() : end);
 	}
 

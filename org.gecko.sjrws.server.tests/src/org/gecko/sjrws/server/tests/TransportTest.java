@@ -881,6 +881,64 @@ public class TransportTest {
 		}
 	}
 
+	/** Nobody knows where such a request ends, see RFC 9112, section 6.3. */
+	@Test
+	void unknownTransferCodingClosesTheConnection() throws Exception {
+		start();
+		try (Socket socket = connect()) {
+			send(socket, "POST /length HTTP/1.1\r\n" + HOST + "Content-Type: application/octet-stream\r\n"
+					+ "Transfer-Encoding: gzip\r\n\r\nGET /?n=7 HTTP/1.1\r\n" + HOST + "\r\n");
+			Reply first = reply(socket);
+			assertTrue(first.status() == 400 || first.status() == 501, () -> "status " + first.status());
+			assertNull(reply(socket), "the rest must not be processed as a request");
+		}
+	}
+
+	/** The target is neither a path nor a URI, and a part of its query must not become the path. */
+	@Test
+	void targetWithoutASlashIsNotTakenApart() throws Exception {
+		start();
+		try (Socket socket = connect()) {
+			send(socket, "GET http://localhost/?n=7 HTTP/1.1\r\n" + HOST + "\r\n");
+			assertEquals(200, reply(socket).status(), "the absolute form is allowed");
+		}
+		try (Socket socket = connect()) {
+			send(socket, "GET x?y://z/?n=7 HTTP/1.1\r\n" + HOST + "\r\n");
+			Reply reply = reply(socket);
+			assertTrue(reply == null || reply.status() == 400 || reply.status() == 404, () -> "status " + reply.status());
+		}
+	}
+
+	/**
+	 * The same while the server is busy: the request is then answered before anybody has looked at its lengths,
+	 * and a proxy which trusts the Content-Length has sent the rest as a part of it (CWE-444).
+	 */
+	@Test
+	void ambiguousLengthClosesTheConnectionOfARejectedRequest() throws Exception {
+		start(ServerOptions.MAX_REQUESTS, 1);
+		String smuggled = "GET /?n=7 HTTP/1.1\r\n" + HOST + "\r\n";
+		String ambiguous = "POST /length HTTP/1.1\r\n" + HOST + "Content-Type: application/octet-stream\r\n"
+				+ "Content-Length: " + (5 + smuggled.length()) + "\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n" + smuggled;
+		CompletableFuture<String> busy = CompletableFuture
+				.supplyAsync(() -> target(client).path("wait").request().get(String.class));
+		service.entered.await();
+		try (Socket plain = connect(); Socket socket = connect()) {
+			// the set-up: a request with one length is rejected and its connection can be used again
+			send(plain, "POST /length HTTP/1.1\r\n" + HOST + "Content-Type: application/octet-stream\r\nContent-Length: 4\r\n\r\nabcd");
+			assertEquals(503, reply(plain).status());
+
+			send(socket, ambiguous);
+			Reply first = reply(socket);
+			assertTrue(first.status() == 400 || first.status() == 503, () -> "status " + first.status());
+			Reply second = reply(socket);
+			assertNull(second, () -> "after " + first.status() + " with the headers " + first.headers()
+					+ " the rest was processed as a request and answered with " + second.status());
+		} finally {
+			service.release.countDown();
+			assertEquals("done", busy.get(10, TimeUnit.SECONDS));
+		}
+	}
+
 	@Test
 	void requestWithoutHostIsRejected() throws Exception {
 		start();
