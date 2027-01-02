@@ -15,9 +15,9 @@ The code is compiled against Jakarta REST 4.0. The same bundles also run with 5.
 | | Jakarta REST 4.0.1 | Jakarta REST 5.0-M2 | OSGi 151 |
 |---|---|---|---|
 | Tests included | 2804 | 2875 | 58 |
-| Executed | 2662 | 2666 | 58 |
+| Executed | 2701 | 2704 | 58 |
 | Excluded: JAXB | 94 | 97 | |
-| Excluded: servlet container | 40 | 45 | |
+| Excluded: servlet container | 1 | 7 | |
 | Excluded: user management | 7 | 7 | |
 | Excluded: CDI and Bean Validation | | 59 | |
 | Disabled in the TCK itself | 128 | 0 | |
@@ -25,7 +25,7 @@ The code is compiled against Jakarta REST 4.0. The same bundles also run with 5.
 
 One test of both REST TCKs has a return value and is therefore never executed by JUnit. In the OSGi TCK the test of the session isolation is omitted without a servlet container, and one requires the capability `osgi.contract`, which the API of Jakarta REST does not have.
 
-For the Servlet column the Jakarta REST TCK runs with `-Ptck.transport=servlet` against `RestServlet` in a Jetty that the tests of `server.servlet` start. The 40 tests of the TCK that presuppose a servlet container with `web.xml` and user management stay excluded there as well. The own tests in OSGi and the OSGi TCK run in the Servlet Whiteboard of Apache Felix HTTP, there also with several `HttpServiceRuntime`, a foreign servlet on `/*` and client certificates that the container checks.
+For the Servlet column the Jakarta REST TCK runs with `-Ptck.transport=servlet` against `RestServlet` in a Jetty that the tests of `server.servlet` start. The TCK marks 40 tests for `ContainerRequestContext` as tests for servlet containers. 39 of them do not need one and are run with every transport. With `server.jdk` one of these is omitted: it compares the names of headers with their case, and the server of the JDK writes `Header1` for `header1`, which HTTP allows. The one which expects a property in the `HttpServletRequest` and the 7 tests with user management stay excluded everywhere. The own tests in OSGi and the OSGi TCK run in the Servlet Whiteboard of Apache Felix HTTP, there also with several `HttpServiceRuntime`, a foreign servlet on `/*` and client certificates that the container checks.
 
 Because of the excluded tests SJRWS is not certified as compliant with Jakarta REST.
 
