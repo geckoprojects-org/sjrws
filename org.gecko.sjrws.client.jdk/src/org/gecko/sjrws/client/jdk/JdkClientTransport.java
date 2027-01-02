@@ -91,6 +91,12 @@ public final class JdkClientTransport implements ClientTransport {
 			return new TransportResponse(response.statusCode(), response.headers().map(), response.body());
 		}
 
+		/** All other characters would arrive as question marks. */
+		@Override
+		public boolean asciiHeaders() {
+			return true;
+		}
+
 		/** A timeout is an interrupted I/O as well, but nobody has interrupted the caller then. */
 		private static boolean interruptedWhileReading(Throwable failure) {
 			for (Throwable cause = failure; cause != null; cause = cause.getCause()) {

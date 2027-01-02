@@ -52,6 +52,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Stream;
 
 import org.gecko.sjrws.client.ClientImpl;
 import org.gecko.sjrws.client.Connections;
@@ -494,7 +495,8 @@ public class HostileServerTest {
 			}
 			silence.await(30, TimeUnit.SECONDS);
 		};
-		Invocation.Builder request = request(builder().readTimeout(500, TimeUnit.MILLISECONDS));
+		Invocation.Builder request = request(builder().readTimeout(500, TimeUnit.MILLISECONDS))
+				.accept(MediaType.SERVER_SENT_EVENTS);
 		try (Response response = request.get(); InputStream in = response.readEntity(InputStream.class)) {
 			assertEquals(12 * 13, in.readNBytes(12 * 13).length);
 			// the read timeout counts between two reads, so a stream that became silent is noticed
@@ -949,7 +951,8 @@ public class HostileServerTest {
 			}
 			silence.await(30, TimeUnit.SECONDS);
 		};
-		Invocation.Builder request = request(builder().readTimeout(500, TimeUnit.MILLISECONDS));
+		Invocation.Builder request = request(builder().readTimeout(500, TimeUnit.MILLISECONDS))
+				.accept(MediaType.SERVER_SENT_EVENTS);
 		try (Response response = request.get(); InputStream in = response.readEntity(InputStream.class)) {
 			for (int i = 0; i < pieces; i++) {
 				assertEquals(PIECE, new String(in.readNBytes(PIECE.length()), StandardCharsets.ISO_8859_1), "piece " + i);
@@ -1290,4 +1293,237 @@ public class HostileServerTest {
 		assertFalse(head.contains("expect:"), head);
 		assertFalse(head.contains("connection: close"), head);
 	}
+
+	/** What the server got of the entity whose writer failed: its bytes if it took the body for complete, otherwise -1. */
+	private long sentBy(Throwable failure) throws Exception {
+		AtomicLong complete = new AtomicLong(-1);
+		handler = (socket, head) -> {
+			complete.set(body(socket.getInputStream(), head));
+			send(socket, OK);
+		};
+		StreamingOutput broken = out -> {
+			out.write("0123456789".getBytes(StandardCharsets.ISO_8859_1));
+			out.flush();
+			switch (failure) {
+			case IOException e -> throw e;
+			case RuntimeException e -> throw e;
+			case Error e -> throw e;
+			default -> throw new IllegalArgumentException(failure);
+			}
+		};
+		Invocation.Builder request = request(builder().readTimeout(3, TimeUnit.SECONDS));
+		assertThrows(ProcessingException.class, () -> request.post(Entity.entity(broken, MediaType.APPLICATION_OCTET_STREAM)).close(),
+				() -> "the writer of the entity failed with " + failure + ", and the server took " + complete.get()
+						+ " bytes for the whole entity");
+		// the server may not even have got the head, but if it did it must not wait for the rest
+		await(sockets::isEmpty, "the connection of the request which failed is still open");
+		return complete.get();
+	}
+
+	/** A writer which fails must not leave a request which looks complete: the server would work with half an entity. */
+	@Test
+	void entityWhoseWriterFailsIsNotSentAsComplete() throws Exception {
+		assertEquals(-1, sentBy(new IOException("The source broke")));
+	}
+
+	@Test
+	void entityWhoseWriterFailsWithARuntimeExceptionIsNotSentAsComplete() throws Exception {
+		assertEquals(-1, sentBy(new IllegalStateException("The source broke")));
+	}
+
+	/** The same for an error, as a class which is missing after a bundle was refreshed or a full heap. */
+	@Test
+	void entityWhoseWriterFailsWithAnErrorIsNotSentAsComplete() throws Exception {
+		assertEquals(-1, sentBy(new AssertionError("The source broke")));
+	}
+
+	/**
+	 * The application asked for a text and not for events, so a server must not switch off the data rate
+	 * with a header of its own.
+	 */
+	@Test
+	void drippingBodyWhichClaimsToBeAnEventStreamIsEndedByTheDataRate() {
+		handler = (socket, head) -> {
+			send(socket, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n");
+			// never reaches the read timeout, and ends after four seconds so that the test does
+			for (int i = 0; i < 80; i++) {
+				send(socket, "a");
+				Thread.sleep(50);
+			}
+			socket.close();
+		};
+		Invocation.Builder request = request(builder().readTimeout(500, TimeUnit.MILLISECONDS));
+		long start = System.nanoTime();
+		AtomicReference<String> read = new AtomicReference<>();
+		ProcessingException e = assertThrows(ProcessingException.class, () -> read.set(request.get(String.class)),
+				() -> "the whole dripping body was read, " + read.get().length() + " bytes in "
+						+ TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start) + " ms");
+		assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(3));
+		assertTrue(e.getMessage().contains("sjrws.client.min.data.rate"), e.getMessage());
+	}
+
+	private static final int HUGE = 4 * 1024 * 1024;
+
+	/**
+	 * Sends a response of which one part is far longer than any honest server needs, and expects the client
+	 * to give up instead of collecting it.
+	 *
+	 * @param before what comes before the huge part
+	 * @param fill   the text the huge part is made of
+	 * @param after  what ends the response, so that a client without a limit gets a valid one
+	 */
+	private void assertRefused(String before, String fill, String after) {
+		AtomicLong written = new AtomicLong();
+		handler = (socket, head) -> {
+			send(socket, before);
+			byte[] block = fill.repeat(8 * 1024 / fill.length()).getBytes(StandardCharsets.ISO_8859_1);
+			OutputStream out = socket.getOutputStream();
+			for (int sent = 0; sent < HUGE; sent += block.length) {
+				out.write(block);
+				written.addAndGet(block.length);
+			}
+			send(socket, after);
+		};
+		Invocation.Builder request = request(builder().readTimeout(10, TimeUnit.SECONDS));
+		AtomicReference<String> read = new AtomicReference<>();
+		assertThrows(ProcessingException.class, () -> read.set(request.get(String.class)),
+				() -> "the client took all " + written.get() + " bytes and returned \"" + read.get() + "\"");
+	}
+
+	/** Otherwise a server fills the memory of the client with a single line. */
+	@Test
+	void endlessHeaderLineIsRefused() {
+		assertRefused("HTTP/1.1 200 OK\r\nX-Long: ", "a", "\r\nContent-Length: 2\r\n\r\nok");
+	}
+
+	@Test
+	void endlessNumberOfHeadersIsRefused() {
+		assertRefused("HTTP/1.1 200 OK\r\n", "X-Many: a\r\n", "Content-Length: 2\r\n\r\nok");
+	}
+
+	@Test
+	void endlessLineOfAChunkSizeIsRefused() {
+		assertRefused("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nTransfer-Encoding: chunked\r\n\r\n2;ext=", "a",
+				"\r\nok\r\n0\r\n\r\n");
+	}
+
+	@Test
+	void endlessTrailersAreRefused() {
+		assertRefused("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n0\r\n",
+				"X-Many: a\r\n", "\r\n");
+	}
+
+	/** @return how the call ended: the status, or the failure */
+	private Object endOf(String response) throws Exception {
+		CountDownLatch end = new CountDownLatch(1);
+		handler = (socket, head) -> {
+			send(socket, response);
+			end.await(40, TimeUnit.SECONDS);
+		};
+		Invocation.Builder request = request(builder().readTimeout(500, TimeUnit.MILLISECONDS));
+		CompletableFuture<Object> call = new CompletableFuture<>();
+		Thread caller = Thread.ofPlatform().daemon().start(() -> {
+			try (Response received = request.get()) {
+				call.complete(received.getStatus());
+			} catch (Throwable e) {
+				call.complete(e);
+			}
+		});
+		try {
+			return call.get(10, TimeUnit.SECONDS);
+		} catch (TimeoutException e) {
+			throw new AssertionError("The call has not ended after 10 s with a read timeout of 500 ms, it waits in "
+					+ Stream.of(caller.getStackTrace()).filter(f -> f.getClassName().startsWith("org.gecko.")).limit(3).toList(), e);
+		} finally {
+			end.countDown();
+		}
+	}
+
+	private static final String NOTHING_AND_CHUNKS = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nTransfer-Encoding: chunked\r\n\r\n";
+
+	/** The setup of the next test, with the end of the chunks: every transport comes to an end with it. */
+	@Test
+	void lengthZeroWithCompleteChunksComesToAnEnd() throws Exception {
+		Object end = endOf(NOTHING_AND_CHUNKS + "0\r\n\r\n");
+		assertTrue(Integer.valueOf(200).equals(end) || end instanceof ProcessingException, String.valueOf(end));
+	}
+
+	/**
+	 * A response which announces no entity and chunks at once, and then nothing: the transport may wait for
+	 * the chunks, so the call must have its timeouts here as well.
+	 */
+	@Test
+	void lengthZeroWithChunksWhichNeverComeIsEndedByATimeout() throws Exception {
+		Object end = endOf(NOTHING_AND_CHUNKS);
+		assertTrue(Integer.valueOf(200).equals(end) || end instanceof ProcessingException, String.valueOf(end));
+	}
+
+	/** @return the heads of the requests of an event source whose first connection ended behind an event with this id */
+	private List<String> reconnectsAfter(String id, List<String> received, Seen seen) throws Exception {
+		handler = (socket, head) -> {
+			if (heads.size() == 1) {
+				socket.getOutputStream().write((EVENTS + "id: " + id + "\ndata: first\n\n").getBytes(StandardCharsets.UTF_8));
+				socket.close();
+			} else if (heads.size() == 2) {
+				events(socket, "data: second\n\n");
+			} else {
+				send(socket, "HTTP/1.1 204 No Content\r\n\r\n");
+			}
+		};
+		client = builder().build();
+		try (SseEventSource source = SseEventSource.target(client.target(base())).reconnectingEvery(100, TimeUnit.MILLISECONDS).build()) {
+			source.register(event -> received.add(event.getId() + " " + event.readData()), seen.errors::add, seen.complete::countDown);
+			source.open();
+			// ten attempts are enough to see whether one of them reaches the server
+			seen.complete.await(3, TimeUnit.SECONDS);
+		}
+		return List.copyOf(heads);
+	}
+
+	/** The setup of the next two tests with an id which every header can carry. */
+	@Test
+	void eventSourceConnectsAgainAfterAnId() throws Exception {
+		List<String> received = new CopyOnWriteArrayList<>();
+		Seen seen = new Seen();
+		List<String> requests = reconnectsAfter("order-1", received, seen);
+		assertEquals(List.of(), seen.errors);
+		assertEquals(3, requests.size());
+		assertEquals(List.of("order-1 first", "order-1 second"), received);
+		assertTrue(requests.get(1).contains("Last-Event-ID: order-1\r\n"), requests.get(1));
+	}
+
+	/** An event stream is UTF-8, so an id may have any character. The HTML standard sends it back as UTF-8. */
+	@Test
+	void eventSourceConnectsAgainAfterAnIdWhichIsNotLatin() throws Exception {
+		String id = "\u8ba2\u53551";
+		List<String> received = new CopyOnWriteArrayList<>();
+		Seen seen = new Seen();
+		List<String> requests = reconnectsAfter(id, received, seen);
+		assertEquals(List.of(), seen.errors.stream().map(Throwable::toString).distinct().toList(), "errors of " + seen.errors.size()
+				+ " attempts, requests at the server: " + requests.size());
+		assertEquals(3, requests.size());
+		assertEquals(id + " first", received.get(0));
+		assertEquals(2, received.size(), "the event behind the first connection was lost");
+		// the server of this test reads the head byte by byte
+		String sent = new String(id.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);
+		if (Set.of("jdk", "apache").contains(ServiceLoader.load(ClientTransport.class).iterator().next().name())) {
+			// they would send question marks, which is the id of another event or of none
+			assertFalse(requests.get(1).contains("Last-Event-ID"), requests.get(1));
+		} else {
+			assertTrue(requests.get(1).contains("Last-Event-ID: " + sent + "\r\n"), requests.get(1));
+		}
+	}
+
+	/** Whether the id is sent or dropped, the source must connect again: a server could silence it for ever. */
+	@Test
+	void eventSourceConnectsAgainAfterAnIdWithAControlCharacter() throws Exception {
+		List<String> received = new CopyOnWriteArrayList<>();
+		Seen seen = new Seen();
+		List<String> requests = reconnectsAfter("a\u0001b", received, seen);
+		assertEquals(List.of(), seen.errors.stream().map(Throwable::toString).distinct().toList(), "errors of " + seen.errors.size()
+				+ " attempts, requests at the server: " + requests.size());
+		assertEquals(3, requests.size());
+		assertEquals(2, received.size(), "the event behind the first connection was lost");
+	}
+
 }

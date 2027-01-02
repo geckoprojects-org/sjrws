@@ -133,7 +133,7 @@ public final class JettyClientTransport implements ClientTransport {
 
 		@Override
 		public int read() throws IOException {
-			int result = super.read();
+			int result = checked(super::read);
 			if (result >= 0) {
 				listener.arrived.decrementAndGet();
 			}
@@ -147,12 +147,26 @@ public final class JettyClientTransport implements ClientTransport {
 				// Jetty would wait for the next piece, readNBytes asks like this after its last byte
 				return 0;
 			}
-			int result = super.read(bytes, offset, length);
+			int result = checked(() -> super.read(bytes, offset, length));
 			if (result > 0) {
 				listener.arrived.addAndGet(-result);
 			}
 			ended |= result < 0;
 			return result;
+		}
+
+		private interface Read {
+
+			int run() throws IOException;
+		}
+
+		/** If assertions are enabled, Jetty fails with an error when a response exceeds its limits. */
+		private static int checked(Read read) throws IOException {
+			try {
+				return read.run();
+			} catch (AssertionError e) {
+				throw new IOException("The response is not valid", e);
+			}
 		}
 
 		@Override
