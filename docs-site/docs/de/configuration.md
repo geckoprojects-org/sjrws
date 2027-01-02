@@ -89,14 +89,14 @@ Alle Werte sind Sekunden.
 
 | Eigenschaft | Standard | Bereich | Bedeutung |
 |---|---|---|---|
-| `sjrws.request.timeout` | `30` | `1` bis `86400` | bis ein Request mit Headern und Body ganz empfangen sein muss. Genauso lange wartet der Server auf einen Client, der die Antwort nicht abnimmt. Danach schließt er die Verbindung |
+| `sjrws.request.timeout` | `30` | `1` bis `86400` | bis ein Request mit Headern und Body ganz empfangen sein muss. Genauso lange wartet der Server jeweils darauf, dass der Client den nächsten Teil der Antwort abnimmt. Danach schließt er die Verbindung. Für die ganze Antwort gibt es keine Frist |
 | `sjrws.idle.timeout` | `30` | `1` bis `86400` | so lange bleibt eine unbenutzte Verbindung offen. In diesem Abstand bekommt ein stiller Event-Stream eine Kommentarzeile |
 | `sjrws.suspend.timeout` | `60` | `0` bis `86400` | danach bekommt ein wartender Request ohne eigenes Zeitlimit 503, `0` für kein Limit |
 | `sjrws.shutdown.timeout` | `5` | `0` bis `3600` | so lange bekommen laufende Requests beim Stoppen noch. Neue Requests werden in dieser Zeit abgelehnt. Wartende Requests bekommen sofort 503, Event-Streams werden beendet |
 
 | Eigenschaft | Warum dieser Standard | Wann ändern, und was es kostet |
 |---|---|---|
-| `sjrws.request.timeout` | schützt vor Clients, die absichtlich langsam senden oder lesen und so Verbindungen und Requests belegen | erhöhen, wenn große Uploads oder Downloads über langsame Leitungen in 30 Sekunden nicht fertig werden. Ein langsamer Client hält seine Verbindung dann entsprechend länger |
+| `sjrws.request.timeout` | schützt vor Clients, die absichtlich langsam senden oder lesen und so Verbindungen und Requests belegen | erhöhen, wenn große Uploads über langsame Leitungen in 30 Sekunden nicht fertig werden. Downloads dürfen länger dauern, solange der Client stetig liest. Ein langsamer Client hält seine Verbindung dann entsprechend länger |
 | `sjrws.idle.timeout` | Eine unbenutzte Verbindung belegt eine der `sjrws.max.connections`. 30 Sekunden decken Clients ab, die in kurzen Abständen fragen | erhöhen, wenn Clients seltener fragen und der neue Verbindungsaufbau stört, etwa mit TLS. Senken, wenn die Verbindungen knapp sind |
 | `sjrws.suspend.timeout` | Eine Anwendung, die eine `AsyncResponse` nie fortsetzt, würde Request und Verbindung für immer halten | erhöhen für Long Polling, das länger als eine Minute warten darf, oder dort `AsyncResponse.setTimeout` setzen. Mit `0` erkennt niemand vergessene Requests, sie belegen ihren Platz in `sjrws.max.suspended` weiter |
 | `sjrws.shutdown.timeout` | Fünf Sekunden reichen für übliche Requests und halten das Stoppen kurz | erhöhen, wenn Requests länger laufen und nicht abgebrochen werden dürfen. Das Stoppen des Whiteboards, jede Änderung der Konfiguration und das Abmelden eines Service warten dann bis zu so lange, das Stoppen insgesamt höchstens doppelt so lange, siehe [Dynamik](./dynamics) |
