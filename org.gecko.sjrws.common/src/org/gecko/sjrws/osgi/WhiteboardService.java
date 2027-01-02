@@ -14,6 +14,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
@@ -64,11 +65,11 @@ public final class WhiteboardService {
 			return filters.size() < 2 ? single : FrameworkUtil.createFilter("(|" + String.join("", filters) + ")");
 		}
 
-		/** The type {@code String+}. */
+		/** The type {@code String+}. An element which is {@code null} becomes a text that is no valid filter, so it is reported. */
 		public List<String> texts(String name) {
 			return switch (values.get(name)) {
 			case String s -> List.of(s);
-			case String[] array -> List.of(array);
+			case String[] array -> Arrays.stream(array).map(Objects::toString).toList();
 			case Iterable<?> i -> {
 				Stream.Builder<String> result = Stream.builder();
 				i.forEach(v -> result.add(String.valueOf(v)));

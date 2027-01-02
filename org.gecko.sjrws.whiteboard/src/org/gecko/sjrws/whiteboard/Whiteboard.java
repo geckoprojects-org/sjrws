@@ -432,11 +432,21 @@ public final class Whiteboard implements Selection.Inspector {
 			return null;
 		}
 		try {
-			return candidate.holder.type() != null ? null
-					: fail(candidate, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, null, null);
+			if (candidate.holder.type() == null) {
+				return fail(candidate, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, null, null);
+			}
 		} catch (RuntimeException | LinkageError e) {
 			return fail(candidate, DTOConstants.FAILURE_REASON_SERVICE_NOT_GETTABLE, e, null);
 		}
+		if (candidate.role == Role.APPLICATION) {
+			try {
+				readBase(candidate);
+			} catch (RuntimeException | LinkageError e) {
+				return fail(candidate, DTOConstants.FAILURE_REASON_VALIDATION_FAILED,
+						new IllegalArgumentException("its base path cannot be used: " + e, e), null);
+			}
+		}
+		return null;
 	}
 
 	/** Logs what does not work since the last update, and what works again. */
@@ -476,6 +486,15 @@ public final class Whiteboard implements Selection.Inspector {
 
 	@Override
 	public String base(Candidate application) {
+		try {
+			return readBase(application);
+		} catch (RuntimeException | LinkageError e) {
+			// already reported as the failure of the application
+			return null;
+		}
+	}
+
+	private static String readBase(Candidate application) {
 		String base = ApplicationHandler.normalizeBase(
 				String.valueOf(application.properties.values().get(JakartarsWhiteboardConstants.JAKARTA_RS_APPLICATION_BASE)));
 		// the type is known since the service was inspected, also if it is unregistered in the meantime

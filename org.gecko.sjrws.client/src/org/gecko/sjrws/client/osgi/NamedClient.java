@@ -44,7 +44,6 @@ import org.osgi.service.jakartars.whiteboard.JakartarsWhiteboardConstants;
 import jakarta.ws.rs.RuntimeType;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.ClientBuilder;
-import jakarta.ws.rs.core.Feature;
 
 /**
  * Provides the services of one client: a {@link ClientBuilder}, and a {@link Client} which is ready to
@@ -113,15 +112,23 @@ final class NamedClient {
 			unregister();
 			definition = wanted;
 		}
-		failure = updateExtensions(services);
-		String transport = failure == null ? Transports.problem(definition.settings()) : null;
-		if (transport != null) {
-			failure = new Failure(ClientFailure.TRANSPORT_UNAVAILABLE, transport);
+		try {
+			failure = updateExtensions(services);
+			String transport = failure == null ? Transports.problem(definition.settings()) : null;
+			if (transport != null) {
+				failure = new Failure(ClientFailure.TRANSPORT_UNAVAILABLE, transport);
+			}
+			if (failure == null && registrations.isEmpty()) {
+				register();
+			}
+		} catch (RuntimeException | LinkageError e) {
+			// whatever it is, the other clients have nothing to do with it
+			failure = new Failure(ClientFailure.VALIDATION_FAILED, "it cannot be set up: " + e, List.of(), e);
+			current = List.of();
+			replace(null);
 		}
 		if (failure != null) {
 			unregister();
-		} else if (registrations.isEmpty()) {
-			register();
 		}
 	}
 
@@ -210,38 +217,59 @@ final class NamedClient {
 
 	private boolean create(List<Candidate> selected, List<Use> uses) {
 		List<ExtensionSet.Extension> instances = new ArrayList<>();
-		boolean validate = false;
 		for (Candidate candidate : selected) {
-			Object instance = candidate.service().acquire();
+			Object instance = null;
+			Throwable cause = null;
+			try {
+				instance = candidate.service().acquire();
+			} catch (RuntimeException | LinkageError e) {
+				cause = e;
+			}
 			if (instance == null) {
-				failed.put(candidate.properties(), new Failure(ClientFailure.SERVICE_NOT_GETTABLE, "the service cannot be obtained"));
+				failed.put(candidate.properties(), new Failure(ClientFailure.SERVICE_NOT_GETTABLE,
+						"the service cannot be obtained" + (cause == null ? "" : ": " + cause), List.of(), cause));
 				return false;
 			}
 			uses.add(new Use(candidate.service(), instance));
-			List<Class<?>> contracts = ClientExtensions.contracts(candidate.service());
-			validate |= contracts.contains(Feature.class);
-			instances.add(new ExtensionSet.Extension(instance, contracts));
+			instances.add(new ExtensionSet.Extension(instance, ClientExtensions.contracts(candidate.service())));
 		}
 		ExtensionSet set = new ExtensionSet(instances);
-		if (validate) {
+		if (!instances.isEmpty()) {
 			try {
 				set.validate(new Config(RuntimeType.CLIENT));
-			} catch (InvalidComponentException e) {
-				for (int i = 0; i < instances.size(); i++) {
-					if (instances.get(i).instance() == e.component()) {
-						failed.put(selected.get(i).properties(), new Failure(ClientFailure.VALIDATION_FAILED,
-								"it cannot be set up: " + e.getCause(), List.of(), e.getCause()));
-						return false;
-					}
-				}
-				// a feature which was registered by another one
-				throw e;
+			} catch (RuntimeException | LinkageError e) {
+				Throwable cause = e instanceof InvalidComponentException ? e.getCause() : e;
+				failed.put(selected.get(culprit(instances, e)).properties(),
+						new Failure(ClientFailure.VALIDATION_FAILED, "it cannot be set up: " + cause, List.of(), cause));
+				return false;
 			}
 		}
 		current = selected;
 		replace(set);
 		release = () -> uses.forEach(u -> u.service().giveBack(u.instance()));
 		return true;
+	}
+
+	/**
+	 * Finds the service because of which the extensions cannot be set up. If the failure does not tell it, for example
+	 * because a feature registers another one that fails, they are set up again with more and more services.
+	 */
+	private static int culprit(List<ExtensionSet.Extension> instances, Throwable failure) {
+		if (failure instanceof InvalidComponentException e) {
+			for (int i = 0; i < instances.size(); i++) {
+				if (instances.get(i).instance() == e.component()) {
+					return i;
+				}
+			}
+		}
+		for (int i = 1; i < instances.size(); i++) {
+			try {
+				new ExtensionSet(instances.subList(0, i)).validate(new Config(RuntimeType.CLIENT));
+			} catch (RuntimeException | LinkageError e) {
+				return i - 1;
+			}
+		}
+		return instances.size() - 1;
 	}
 
 	/** Returns the services of {@link #extensions}. */
