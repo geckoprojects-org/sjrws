@@ -90,6 +90,30 @@ Heap, threads and open files did not grow on any of them. The long run of SJRWS 
 
 The raw data is in `performance/results/notebook-load-2026-12-31/`.
 
+## Three days on a Raspberry Pi 5
+
+From December 30, 2026 to January 2, 2027 SJRWS JDK and SJRWS Netty ran for 68 hours on a Raspberry Pi 5, next to a smart home which was in use, with `performance/steady.sh`: 32 MB of heap and the other settings for small devices below. Each server received a good four requests per second, including 200 KB uploads and 1 MB responses, kept four event streams open and had services come and go every five minutes (3,278 changes per server):
+
+| | SJRWS JDK | SJRWS Netty |
+|---|---:|---:|
+| Requests | 1,028,671 | 1,028,604 |
+| Events | 981,184 | 981,192 |
+| Memory of the process after 1 hour | 85 MB | 96 MB |
+| Memory of the process after 24 hours | 86 MB | 97 MB |
+| Memory of the process at the end, also the maximum | 87 MB | 97 MB |
+| Heap after a collection, after 1 hour and at the end | 7.5 and 7.4 MB | 8.9 and 8.3 MB |
+| Threads | 22 | 17 |
+| Open files | 37 | 47 |
+| Processor time, share of one core | 0.5 % | 0.5 % |
+| A change takes effect after, median | 9 ms | 14 ms |
+| Stopping all bundles at the end | 0.7 s | 0.7 s |
+
+- **No growth:** heap, threads and open files stayed the same from the first hour to the last. After stopping all bundles only threads of the JDK and of the OSGi framework were left.
+- **Seven event streams of SJRWS JDK broke off** on three occasions, no other call failed. Each time the stream had just begun with an extension which was removed a moment later. SJRWS then ends the stream on purpose, because it works with an object which is gone. Today the log names this cause. An `EventSource` in the browser connects again by itself. This is not a matter of the transport.
+- The run used the state of December 30, before the last changes to `server.netty`.
+
+The raw data is in `performance/results/raspberry-pi-5-steady-2026-12-30/`.
+
 ## The client under load
 
 Measured on the notebook in the night to January 2, 2027, with `MODE=client performance/matrix.sh`: 512 MB of heap, four cores for the client, four for the server (always SJRWS Netty), three rounds of 4 seconds per case, median. All callers share one client and call again as soon as they have read the response. "Jersey" is the Jersey client 3.1.3 with its default connector. With one caller the table shows the processor time per call from a platform thread, with 16 and 200 callers the calls per second from virtual threads:

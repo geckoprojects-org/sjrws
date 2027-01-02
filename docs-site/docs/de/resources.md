@@ -90,6 +90,30 @@ Heap, Threads und offene Dateien wuchsen bei keinem. Der lange Lauf von SJRWS Ne
 
 Die Rohdaten liegen in `performance/results/notebook-load-2026-12-31/`.
 
+## Drei Tage auf einem Raspberry Pi 5
+
+Vom 30. Dezember 2026 bis zum 2. Januar 2027 liefen SJRWS JDK und SJRWS Netty 68 Stunden auf einem Raspberry Pi 5, neben einem Smart Home in Betrieb, mit `performance/steady.sh`: 32 MB Heap und die übrigen Einstellungen für kleine Geräte weiter unten. Jeder Server bekam gut vier Requests je Sekunde, darunter Uploads mit 200 KB und Antworten mit 1 MB, hielt vier Event-Ströme offen, und alle fünf Minuten kamen und gingen Services (3.278 Wechsel je Server):
+
+| | SJRWS JDK | SJRWS Netty |
+|---|---:|---:|
+| Requests | 1.028.671 | 1.028.604 |
+| Events | 981.184 | 981.192 |
+| Speicher des Prozesses nach 1 Stunde | 85 MB | 96 MB |
+| Speicher des Prozesses nach 24 Stunden | 86 MB | 97 MB |
+| Speicher des Prozesses am Ende, zugleich das Maximum | 87 MB | 97 MB |
+| Heap nach einer Bereinigung, nach 1 Stunde und am Ende | 7,5 und 7,4 MB | 8,9 und 8,3 MB |
+| Threads | 22 | 17 |
+| Offene Dateien | 37 | 47 |
+| Prozessorzeit, Anteil eines Kerns | 0,5 % | 0,5 % |
+| Ein Wechsel wirkt nach, Median | 9 ms | 14 ms |
+| Stoppen aller Bundles am Ende | 0,7 s | 0,7 s |
+
+- **Kein Wachstum:** Heap, Threads und offene Dateien blieben von der ersten bis zur letzten Stunde gleich. Nach dem Stoppen aller Bundles waren nur noch Threads des JDK und des OSGi-Frameworks übrig.
+- **Sieben Event-Ströme von SJRWS JDK brachen ab**, verteilt auf drei Zeitpunkte; kein anderer Aufruf schlug fehl. Jedes Mal hatte der Strom gerade mit einer Extension begonnen, die einen Augenblick später wegfiel. SJRWS beendet den Strom dann absichtlich, weil er mit einem Objekt arbeitet, das es nicht mehr gibt. Inzwischen nennt das Log diese Ursache. Eine `EventSource` im Browser verbindet sich von selbst neu. Am Transport liegt das nicht.
+- Der Lauf fand mit dem Stand vom 30. Dezember statt, vor den letzten Änderungen an `server.netty`.
+
+Die Rohdaten liegen in `performance/results/raspberry-pi-5-steady-2026-12-30/`.
+
 ## Der Client unter Last
 
 Gemessen auf dem Notebook in der Nacht zum 2. Januar 2027 mit `MODE=client performance/matrix.sh`: 512 MB Heap, vier Kerne für den Client, vier für den Server (immer SJRWS Netty), drei Runden zu 4 Sekunden je Fall, Median. Alle Aufrufer teilen sich einen Client und rufen erneut auf, sobald sie die Antwort gelesen haben. „Jersey“ ist der Jersey-Client 3.1.3 mit seinem Standard-Connector. Bei einem Aufrufer zeigt die Tabelle die Prozessorzeit je Aufruf aus einem Plattform-Thread, bei 16 und 200 Aufrufern die Aufrufe je Sekunde aus virtuellen Threads:
